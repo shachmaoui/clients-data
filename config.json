@@ -1,18 +1,18 @@
 {
   "version": 1,
-  "brand": {
-    "name": "NostraStream",
-    "whatsapp": "212724484535",
-    "whatsapp_display": "00212 724 484 535",
-    "trial_hours": 24,
-    "prices": { "MA": "250 DH", "EU": "39 EUR", "US": "39 USD" }
+  "info": {
+    "title": "Clients TV",
+    "description": "NostraStream - إدارة الزبناء والاشتراكات"
   },
   "panels": [
-    { "name": "main", "url": "http://mag.france-ott.net", "api": "http://mag.france-ott.net/player_api.php" }
+    { "name": "Main panel", "url": "https://mag.france-ott.net" }
   ],
   "hosts": [],
   "texts": {
-    "trial": "تجربة 24 ساعة مرة واحدة لكل رقم",
-    "after_trial": "من بعد التجربة: الأداء أو لا شيء"
+    "renewal": {
+      "en": "Hi {name}, your subscription ends on {date}.",
+      "ar": "سلام {name}، الاشتراك ديالك كيسالي نهار {date}.",
+      "fr": "Bonjour {name}, votre abonnement se termine le {date}."
+    }
   }
 }
