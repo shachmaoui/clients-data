@@ -1,8 +1,8 @@
 {
   "version": 1,
   "info": {
-    "title": "Clients TV",
-    "description": "NostraStream - إدارة الزبناء والاشتراكات"
+    "title": "NostraStream Clients TV",
+    "description": "NostraStream — إدارة الزبناء والاشتراكات"
   },
   "panels": [
     { "name": "Main panel", "url": "https://mag.france-ott.net" }
@@ -10,9 +10,9 @@
   "hosts": [],
   "texts": {
     "renewal": {
-      "en": "Hi {name}, your subscription ends on {date}.",
       "ar": "سلام {name}، الاشتراك ديالك كيسالي نهار {date}.",
-      "fr": "Bonjour {name}, votre abonnement se termine le {date}."
+      "fr": "Bonjour {name}, votre abonnement se termine le {date}.",
+      "en": "Hi {name}, your subscription ends on {date}."
     }
   }
 }
