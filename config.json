@@ -1,0 +1,18 @@
+{
+  "version": 1,
+  "brand": {
+    "name": "NostraStream",
+    "whatsapp": "212724484535",
+    "whatsapp_display": "00212 724 484 535",
+    "trial_hours": 24,
+    "prices": { "MA": "250 DH", "EU": "39 EUR", "US": "39 USD" }
+  },
+  "panels": [
+    { "name": "main", "url": "http://mag.france-ott.net", "api": "http://mag.france-ott.net/player_api.php" }
+  ],
+  "hosts": [],
+  "texts": {
+    "trial": "تجربة 24 ساعة مرة واحدة لكل رقم",
+    "after_trial": "من بعد التجربة: الأداء أو لا شيء"
+  }
+}
