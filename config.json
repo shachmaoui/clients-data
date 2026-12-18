@@ -67,9 +67,9 @@
     }
   },
   "update": {
-    "version": "3.20",
-    "url": "https://shachmaoui.github.io/clients-data/apk/ClientsTV-3.20.apk",
-    "sha256": "797bbc461a58da61d57cf1c21504271e7008acc12e1561387a5e39042d89f697",
-    "notes": "الأرقام محلية + حذف التقييم"
+    "version": "3.21",
+    "url": "https://shachmaoui.github.io/clients-data/apk/ClientsTV-3.21.apk",
+    "sha256": "c4b2ca468ae6411e5e13ae0ae0959ccbfe61b5b6ad84fc15e2fd888086e30059",
+    "notes": "إصلاح النصوص + «NostraTv» + تاريخ النهاية + التحقق sha256"
   }
 }
