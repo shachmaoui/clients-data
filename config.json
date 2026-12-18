@@ -23,7 +23,28 @@
         {
           "name": "line.ottcst.org",
           "url": "http://line.ottcst.org",
-          "note": "خدام"
+          "note": "خدام (crystal)"
+        },
+        {
+          "name": "line.ottcst.com:80",
+          "url": "http://line.ottcst.com:80",
+          "note": "خدام (crystal)"
+        }
+      ]
+    },
+    {
+      "name": "Xtream",
+      "note": "من بلايليستات IBO و BobPlayer",
+      "hosts": [
+        {
+          "name": "nsc6he.space",
+          "url": "http://nsc6he.space",
+          "note": "خدام (Xtream)"
+        },
+        {
+          "name": "ni0een.space",
+          "url": "http://ni0een.space",
+          "note": "خدام (Xtream)"
         }
       ]
     },
@@ -47,8 +68,8 @@
   },
   "update": {
     "version": "3.20",
-    "url": "https://shachmaoui.github.io/clients-data/apk/ClientsTV-3.20.apk",
+    "url": "https://shachmaoui.github.io/clients-data/api/ClientsTV-3.20.apk",
     "sha256": "797bbc461a58da61d57cf1c21504271e7008acc12e1561387a5e39042d89f697",
-    "notes": "الأرقام محلية + حذف التقييم"
+    "notes": "الأرفام محلية + حذف التقييم"
   }
 }
