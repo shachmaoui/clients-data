@@ -46,9 +46,9 @@
     }
   },
   "update": {
-    "version": "3.16",
-    "url": "https://github.com/shachmaoui/clientstv-build/releases/download/src39/ClientsTV-3.16-3d638666.apk",
-    "sha256": "dcb045c159ded4694db5c0382cbc762c2ccbc3ed7e3e831f3f0e97b0b36c7bad",
-    "notes": "3.16: بلا بلان شهر واحد للزبناء الجداد (اللي عندو شهر محفوظ كيبقى)، وإصلاح لتاريخ الانتهاء من الشيت."
+    "version": "3.17",
+    "url": "https://github.com/shachmaoui/clientstv-build/releases/download/src39/ClientsTV-3.17.apk",
+    "sha256": "9ca5b45c428f85c1a92b82c4afdc21d2790fe12340712c00f57af0967a6ba2ae",
+    "notes": "جيب من الشيت كيحدّث الكليان + التحقق من البصمة"
   }
 }
