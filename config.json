@@ -46,9 +46,9 @@
     }
   },
   "update": {
-    "version": "3.17",
-    "url": "https://shachmaoui.github.io/clients-data/apk/ClientsTV-3.17.apk",
-    "sha256": "9ca5b45c428f85c1a92b82c4afdc21d2790fe12340712c00f57af0967a6ba2ae",
-    "notes": "جيب من الشيت كيحدّث الكليان + التحقق من البصمة"
+    "version": "3.20",
+    "url": "https://shachmaoui.github.io/clients-data/apk/ClientsTV-3.20.apk",
+    "sha256": "797bbc461a58da61d57cf1c21504271e7008acc12e1561387a5e39042d89f697",
+    "notes": "الأرقام محلية + حذف التقييم"
   }
 }
