@@ -47,7 +47,7 @@
   },
   "update": {
     "version": "3.17",
-    "url": "https://github.com/shachmaoui/clientstv-build/releases/download/src39/ClientsTV-3.17.apk",
+    "url": "https://shachmaoui.github.io/clients-data/apk/ClientsTV-3.17.apk",
     "sha256": "9ca5b45c428f85c1a92b82c4afdc21d2790fe12340712c00f57af0967a6ba2ae",
     "notes": "جيب من الشيت كيحدّث الكليان + التحقق من البصمة"
   }
