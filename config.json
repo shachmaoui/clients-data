@@ -68,7 +68,7 @@
   },
   "update": {
     "version": "3.20",
-    "url": "https://github.com/shachmaoui/clientstv-build/releases/download/src39/ClientsTV-3.20-bb1a6d3a.apk",
+    "url": "https://shachmaoui.github.io/clients-data/apk/ClientsTV-3.20.apk",
     "sha256": "797bbc461a58da61d57cf1c21504271e7008acc12e1561387a5e39042d89f697",
     "notes": "الأرقام محلية + حذف التقييم"
   }
