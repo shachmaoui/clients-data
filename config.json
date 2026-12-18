@@ -14,10 +14,5 @@
       "fr": "Bonjour {name}, votre abonnement se termine le {date}.",
       "en": "Hi {name}, your subscription ends on {date}."
     }
-  },
-  "update": {
-    "version": "3.13",
-    "url": "https://github.com/shachmaoui/clientstv-build/releases/download/src39/ClientsTV-3.13.apk",
-    "notes": "تحديث 3.13"
   }
 }
