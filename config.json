@@ -67,9 +67,9 @@
     }
   },
   "update": {
-    "version": "3.23",
-    "url": "https://shachmaoui.github.io/clients-data/apk/ClientsTV-3.23.apk",
-    "sha256": "79d3a0e580e6c60494f96a8964d3101bd1d9e5c15c8503b41fa629159ebb5664",
-    "notes": "كل تعديل فالتطبيق كيدوز للشيت مباشرة + مزامنة الخطوط وMAC وDevice Key"
+    "version": "3.24",
+    "url": "https://shachmaoui.github.io/clients-data/apk/ClientsTV-3.24.apk",
+    "sha256": "c495a176b0bfa09b812feb59db1516276ab8c360db9a088dc69996c6f0a23484",
+    "notes": "تجربة 24 ساعة بلا مدة + عدّاد ساعات"
   }
 }
