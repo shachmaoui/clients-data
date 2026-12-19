@@ -67,9 +67,11 @@
     }
   },
   "update": {
-    "version": "3.26",
-    "url": "https://shachmaoui.github.io/clients-data/apk/ClientsTV-3.26.apk",
-    "sha256": "9bfccdf198288ab6747536991998f4ca2ac96615e0f53e923b72482386f6ea32",
-    "notes": "المدة المدفوعة (أيام) ولّات تتكتب + تعمير تلقائي لتاريخ الانتهاء + التجربة كتحفظ الأيام"
-  }
+    "version": "3.27",
+    "url": "https://shachmaoui.github.io/clients-data/apk/ClientsTV-3.27.apk",
+    "sha256": "8e911bda6317ad17d0e270f2edc5b8070a9df3340d975509800c7a8e794a0b9e",
+    "notes": "قفل بكود + تحقق من السيرفر (Android ID) + الشارة ولّات v3.27"
+  },
+  "appCode": "861464",
+  "verifyUrl": "https://script.google.com/macros/s/AKfycby6FCTzS5v0fAeCniyS_xS9NZqUwqlpOoK4wXpeYwcf8hZ4HmZ1IQTUxG5xs1Rs2tNR9w/exec"
 }
