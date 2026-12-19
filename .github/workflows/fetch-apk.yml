@@ -1,0 +1,19 @@
+name: fetch-apk
+on: push
+permissions:
+  contents: write
+jobs:
+  fetch:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Download and commit apk
+        run: |
+          mkdir -p apk
+          curl -fsSL -o apk/ClientsTV-3.26.apk "https://github.com/shachmaoui/clients-data/releases/download/apk-tmp/ClientsTV-3.26.apk"
+          echo "9bfccdf198288ab6747536991998f4ca2ac96615e0f53e923b72482386f6ea32  apk/ClientsTV-3.26.apk" | sha256sum -c -
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add apk/ClientsTV-3.26.apk
+          git commit -m "Add ClientsTV-3.26.apk"
+          git push
