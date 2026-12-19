@@ -1,0 +1,75 @@
+{
+  "version": 1,
+  "info": {
+    "title": "NostraStream Clients TV",
+    "description": "NostraStream — إدارة الزبناء والاشتراكات"
+  },
+  "panels": [
+    {
+      "name": "Main panel",
+      "url": "https://mag.france-ott.net"
+    }
+  ],
+  "hosts": [],
+  "servers": [
+    {
+      "name": "Main panel",
+      "hosts": [
+        {
+          "name": "mag.france-ott.net",
+          "url": "http://mag.france-ott.net",
+          "note": "خدام (crystal)"
+        },
+        {
+          "name": "line.ottcst.org",
+          "url": "http://line.ottcst.org",
+          "note": "خدام (crystal)"
+        },
+        {
+          "name": "line.ottcst.com:80",
+          "url": "http://line.ottcst.com:80",
+          "note": "خدام (crystal)"
+        }
+      ]
+    },
+    {
+      "name": "Xtream",
+      "note": "من بلايليستات IBO و BobPlayer",
+      "hosts": [
+        {
+          "name": "nsc6he.space",
+          "url": "http://nsc6he.space",
+          "note": "خدام (Xtream)"
+        },
+        {
+          "name": "ni0een.space",
+          "url": "http://ni0een.space",
+          "note": "خدام (Xtream)"
+        }
+      ]
+    },
+    {
+      "name": "Reseller",
+      "hosts": [
+        {
+          "name": "nova4k.xyz",
+          "url": "http://nova4k.xyz:80",
+          "note": "ديال الريسيلر (الملف ما وصلش)"
+        }
+      ]
+    }
+  ],
+  "texts": {
+    "renewal": {
+      "ar": "سلام {name}، الاشتراك ديالك كيسالي نهار {date}.",
+      "fr": "Bonjour {name}, votre abonnement se termine le {date}.",
+      "en": "Hi {name}, your subscription ends on {date}."
+    }
+  },
+  "update": {
+    "version": "3.26",
+    "url": "https://shachmaoui.github.io/clients-data/apk/ClientsTV-3.26.apk",
+    "sha256": "9bfccdf198288ab6747536991998f4ca2ac96615e0f53e923b72482386f6ea32",
+    "notes": "المدة المدفوعة (أيام) ولّات تتكتب + تعمير تلقائي لتاريخ الانتهاء + التجربة كتحفظ الأيام"
+  }
+}
