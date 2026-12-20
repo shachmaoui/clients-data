@@ -68,7 +68,7 @@
   },
   "update": {
     "version": "3.28",
-    "url": "https://shachmaoui.github.io/clients-data/apk/ClientsTV-3.28.apk",
+    "url": "https://github.com/shachmaoui/clients-data/releases/download/v3.28/ClientsTV-3.28-signed.apk",
     "sha256": "8b923a2517ece555717525df7a495a53a62ff89c3e3b1bc230092d40e472c7ba",
     "notes": "الكود كيتطلب غير مرة وحدة للجهاز + إصلاحات"
   },
