@@ -1,8 +1,8 @@
 {
-  "version": "1.0.38",
-  "versionCode": 39,
-  "url": "https://drive.usercontent.google.com/download?id=1OuqeFGKoXV5Ayaefk8-FacRWUsOSjGyF&export=download&confirm=t",
-  "sha256": "c2ee4c32cba367e444b3450ca119f1a397bd27288abb97a395d931e77a2b62cd",
-  "notes": "تحديث Lecture Nostra 1.0.38.",
+  "version": "1.0.39",
+  "versionCode": 40,
+  "url": "https://drive.usercontent.google.com/download?id=1-_c4y72qEgv2SHrpV4Ax5Pg7z1fnwGsQ&export=download&confirm=t",
+  "sha256": "6606bc9474125eb6727a5b2b0d76318a6b557d8fc40ae6cef5a7f31ef5730c82",
+  "notes": "إصلاح اختفاء لوحة المفاتيح أثناء البحث، وإبقاء مشغل الفيديو ظاهرًا فوقها.",
   "size": 18799809
 }
