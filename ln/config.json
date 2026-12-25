@@ -1,8 +1,8 @@
 {
-  "version": "1.0.29",
-  "versionCode": 30,
-  "url": "https://drive.usercontent.google.com/download?id=1_GO8N4kKHoDaa15OGkVl9muOvB-TMA8f&export=download&confirm=t",
-  "sha256": "44359f55126bc43d8fa420b02df44ee302978a960bdce225936a1994d4fad059",
-  "notes": "اللائحة الأصلية: كترجع اللائحة الأولى إلا تخربقات · تسخين المشغل قبل ما تدق على القناة · قنوات مشابهة، و عرض شبكة ولا قائمة · إشعار ملي يكون تحديث واجد · تخطي القنوات الميتة بوحدو · الحجم و ملء الشاشة كيتفكرو لكل قناة · أزرار السماعات كتحكم فالتشغيل · رجوع 10 دقايق للقنوات اللي كتدعم الرجوع",
-  "size": 39528787
+  "version": "1.0.32",
+  "versionCode": 33,
+  "url": "https://drive.usercontent.google.com/download?id=1VAtI80Fe65ZXHVevy_fMF2_2NyAI8pWM&export=download&confirm=t",
+  "sha256": "cf2c2105dbd3a306c28617a7f66913405f1735303e542b37d154e97ff8ce8a46",
+  "notes": "VLC تحيد نهائيا؛ mpv هو الافتراضي؛ زر للتبديل بين mpv و ExoPlayer؛ إصلاح الصورة الفوقانية والشريط اللي كان كيغطي اللائحة.",
+  "size": 18659526
 }
