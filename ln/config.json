@@ -1,8 +1,8 @@
 {
-  "version": "1.0.39",
-  "versionCode": 40,
-  "url": "https://drive.usercontent.google.com/download?id=1-_c4y72qEgv2SHrpV4Ax5Pg7z1fnwGsQ&export=download&confirm=t",
-  "sha256": "6606bc9474125eb6727a5b2b0d76318a6b557d8fc40ae6cef5a7f31ef5730c82",
-  "notes": "إصلاح اختفاء لوحة المفاتيح أثناء البحث، وإبقاء مشغل الفيديو ظاهرًا فوقها.",
+  "version": "1.0.40",
+  "versionCode": 41,
+  "url": "https://drive.usercontent.google.com/download?id=1NU7vgQmRTjudBQWI-_S98A0IA_lOdxXW&export=download&confirm=t",
+  "sha256": "24b6e742b7cfc170b7bee38b789858d2571af0827ed6099b9d10f994d3bf91fa",
+  "notes": "الكيبورد ما بقاش كيتسد وقت البحث، والفيديو كيبقى باين لفوق والكيبورد محلول. التطبيق كيفتح بألوانو كاملة من الأول.",
   "size": 18799809
 }
