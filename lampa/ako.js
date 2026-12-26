@@ -80,8 +80,8 @@
         return {
             id: m.id,
             title: m.name || '',
-            poster: img(m.poster || m.landscapePoster, 220),
-            img: img(m.poster || m.landscapePoster, 220),
+            poster: img(m.poster || m.landscapePoster, 300),
+            img: img(m.poster || m.landscapePoster, 300),
             background_image: img(m.background || m.poster || m.landscapePoster, 600),
             overview: m.description || '',
             release_date: String(m.releaseInfo || m.year || ''),
@@ -142,7 +142,7 @@
         if (!cards.length) return null;
         return {
             title: row.t,
-            results: cards.slice(0, 15),
+            results: cards,
             url: 'ako:' + row.k,
             source: SRC,
             row_name: row.k,
@@ -323,9 +323,132 @@
         }
     }
 
+    /* ---- title resolution: when a card has no AKO id, find it by name ----
+       Strict by design: every meaningful word of the card title must be present in the
+       catalogue title, the catalogue title may add only a few words, an episode is never
+       accepted for a film card, and a year that contradicts the card kills the match.
+       A wrong film with a play button is worse than no button. */
+    var NOISE = {};
+    (function () {
+        var w = ('فيلم مسلسل الجزء الحلقة حلقة حلقات مترجم مترجمة مدبلج كامل كاملة جميع افلام مسلسلات ' +
+            'the a an of and in on to for with part hd sd 720p 1080p 4k جديد').split(' ');
+        for (var i = 0; i < w.length; i++) NOISE[w[i]] = 1;
+    })();
+    function nrm(s) {
+        var v = String(s || '').toLowerCase();
+        v = v.replace(/[\u064B-\u0652]/g, '');
+        v = v.replace(/[^0-9a-z\u0600-\u06FF]+/g, ' ');
+        return v.replace(/^\s+|\s+$/g, '').replace(/\s+/g, ' ');
+    }
+    function twords(s) {
+        var p = nrm(s).split(' '), out = [], i;
+        for (i = 0; i < p.length; i++) if (p[i].length > 1 && !NOISE[p[i]]) out.push(p[i]);
+        return out;
+    }
+    function yr(s) {
+        var m = String(s || '').match(/(19|20)\d{2}/);
+        return m ? parseInt(m[0], 10) : 0;
+    }
+    function matchScore(title, cand) {
+        var cid = String((cand && cand.id) || '');
+        var ct = twords(title), nw = nrm(cand && cand.name).split(' '), i;
+        if (!ct.length || !nw.length) return null;
+        for (i = 0; i < ct.length; i++) if (nw.indexOf(ct[i]) < 0) return null;
+        if (nw.length > ct.length + 4) return null;
+        var cy = yr(title), ny = yr((cand && cand.releaseInfo) || (cand && cand.name));
+        if (cy && ny && Math.abs(cy - ny) > 1) return null;
+        return [(cid.indexOf(':ep~') >= 0 ? 1 : 0), (nrm(cand.name) === nrm(title) ? 0 : 1), nw.length];
+    }
+    function pickBest(title, cands) {
+        var i, sc, best = null, bestSc = null;
+        for (i = 0; i < (cands || []).length; i++) {
+            sc = matchScore(title, cands[i]);
+            if (!sc) continue;
+            if (!bestSc || sc[0] < bestSc[0] || (sc[0] === bestSc[0] && (sc[1] < bestSc[1] || (sc[1] === bestSc[1] && sc[2] < bestSc[2])))) {
+                best = cands[i]; bestSc = sc;
+            }
+        }
+        return best;
+    }
+    function searchCat(typ, cat, q, cb) {
+        getJSON(BASE + '/catalog/' + typ + '/' + cat + '/search=' + encodeURIComponent(q) + '.json', function (d) {
+            cb((d && d.metas) || []);
+        }, function () { cb([]); }, 8000);
+    }
+    function scanCat(typ, cat, skip, cb) {
+        getJSON(BASE + '/catalog/' + typ + '/' + cat + '/skip=' + (skip || 0) + '.json', function (d) {
+            cb((d && d.metas) || []);
+        }, function () { cb([]); }, 8000);
+    }
+    function resolveByTitle(title, isSeries, cb) {
+        var q = String(title || '');
+        if (!q) { cb(null); return; }
+        var ck = 'ako_res_' + nrm(q).slice(0, 60);
+        var memo = storeGet(ck);
+        if (memo && memo.t && (Date.now() - memo.t) < 604800000) {
+            if (!memo.id) { cb(null); return; }
+            cb({ id: memo.id, name: memo.n || '', type: memo.ty || (isSeries ? 'series' : 'movie') });
+            return;
+        }
+        var cats = isSeries ? [['series', 'esheeeq-series'], ['series', 'shoofvod-series']]
+            : [['movie', 'esheeeq-movies'], ['movie', 'shoofvod-movies']];
+        var all = [], left = cats.length, done = false;
+        function finish() {
+            if (done) return;
+            done = true;
+            var hit = pickBest(q, all), epHit = null;
+            if (hit && isSeries && String(hit.id).indexOf(':ep~') >= 0) { epHit = hit; hit = null; }
+            if (hit) { diag('title hit ' + hit.id); storeSet(ck, { t: Date.now(), id: hit.id, n: hit.name || '', ty: hit.type || '' }); cb(hit); return; }
+            if (!isSeries) { diag('title miss ' + q); storeSet(ck, { t: Date.now(), id: '' }); cb(null); return; }
+            /* series: the search ranks episodes first, so scan the series catalogues for the series itself */
+            var scan = [['series', 'esheeeq-series'], ['series', 'shoofvod-series']], got = [], pend = 6, idx = 0;
+            function push(list) {
+                got = got.concat(list); pend--;
+                if (pend > 0) return;
+                var h2 = pickBest(q, got);
+                if (h2 && String(h2.id).indexOf(':ep~') >= 0) h2 = null;
+                diag('series scan ' + (h2 ? h2.id : (epHit ? 'episode only' : 'miss')));
+                var out2 = h2 || epHit || null;
+                storeSet(ck, { t: Date.now(), id: out2 ? out2.id : '', n: out2 ? (out2.name || '') : '', ty: out2 ? (out2.type || '') : '' });
+                cb(out2);
+            }
+            for (var i = 0; i < scan.length; i++) for (var k = 0; k < 3; k++) scanCat(scan[i][0], scan[i][1], k * 24, push);
+        }
+        for (var i = 0; i < cats.length; i++) {
+            (function (typ, cat) {
+                searchCat(typ, cat, q, function (list) { all = all.concat(list); left--; if (left <= 0) finish(); });
+            })(cats[i][0], cats[i][1]);
+        }
+    }
+    try {
+        window.__AKO_RESOLVE = resolveByTitle;
+        window.__AKO_CAT = function (type, cat, skip, cb) {
+            scanCat(type, cat, skip || 0, function (metas) {
+                var out = [], i, c;
+                for (i = 0; i < metas.length; i++) {
+                    c = cardOf(metas[i], type);
+                    if (c) out.push(c);
+                }
+                cb(out);
+            });
+        };
+    } catch (e0) { }
+
     function openStreams(movie, card) {
         var target = resolveId(movie, card);
-        if (!target) return;
+        var title = (movie && (movie.title || movie.name)) || (card && card.title) || '';
+        var isSeries = !!(movie && movie.number_of_seasons) || !!(target && target.type === 'series');
+        if (!target) {
+            /* no id at all: go straight to the title search */
+            resolveByTitle(title, isSeries, function (hit) {
+                if (!hit) { Lampa.Noty.show('ما لقيتش مصدر خدام لهاد الفيلم'); diag('no id, no title hit'); return; }
+                openStreamsAt({ type: (hit.type === 'series' ? 'series' : 'movie'), id: String(hit.id) }, hit.name || title, movie, card, false);
+            });
+            return;
+        }
+        openStreamsAt(target, title, movie, card, true);
+    }
+    function openStreamsAt(target, title, movie, card, allowFallback) {
         diag('resolve ' + target.id);
         Lampa.Noty.show('كنقلب على المصادر...');
         getJSON(BASE + '/stream/' + target.type + '/' + encodeURIComponent(target.id) + '.json', function (d) {
@@ -335,8 +458,20 @@
                 if (usable(s)) good.push({ title: labelOf(s), url: s.url, _s: s });
             }
             if (!good.length) {
-                Lampa.Noty.show('ما لقيتش مصدر خدام لهاد الفيلم');
                 diag('none for ' + target.id);
+                if (allowFallback) {
+                    /* the id does not play: try to find the same title in the catalogues */
+                    resolveByTitle(title, target.type === 'series', function (hit) {
+                        if (!hit || String(hit.id) === String(target.id)) {
+                            Lampa.Noty.show('ما لقيتش مصدر خدام لهاد الفيلم');
+                            return;
+                        }
+                        Lampa.Noty.show('لقيت نسخة خدامة');
+                        openStreamsAt({ type: (hit.type === 'series' ? 'series' : 'movie'), id: String(hit.id) }, hit.name || title, movie, card, false);
+                    });
+                    return;
+                }
+                Lampa.Noty.show('ما لقيتش مصدر خدام لهاد الفيلم');
                 return;
             }
             var items = [], j;
