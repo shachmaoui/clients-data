@@ -14,9 +14,10 @@
 (function () {
     'use strict';
 
-    var BUILD = '20261227b';
+    var BUILD = '20261227c';
     var BASE = 'https://shachmaoui.github.io/clients-data/lampa/';
     var BUNDLE = 'ar_pack.js';
+    var SNAPSHOT = 'rows.json';
     var CACHE = 'ar_bundle_';
     var TTL = 10 * 24 * 3600 * 1000;
 
@@ -34,6 +35,25 @@
     var ready = {};
     var startedAt = 0;
     var subsWanted = false;
+    var snapReady = false;
+    var snapDeadline = 0;
+
+    var SNAP_MAX_AGE = 21 * 24 * 3600 * 1000;
+
+    function applySnapshot(text) {
+        snapReady = true;
+        if (!text) return;
+        try {
+            var snap = JSON.parse(text);
+            /* a forgotten regeneration must not live forever: an old snapshot is ignored
+               and the core falls back to its cached or baked cards */
+            if (snap && snap.built) {
+                var age = Date.now() - new Date(snap.built).getTime();
+                if (age > SNAP_MAX_AGE) { log('snapshot too old, ignored'); return; }
+            }
+            window.__AR_SNAPSHOT = snap;
+        } catch (e) { log('snapshot parse'); }
+    }
 
     function log(m) {
         try { if (window.console && console.log) console.log('ar_pack: ' + m); } catch (e) { }
@@ -59,6 +79,13 @@
             if (window.Lampa && Lampa.Storage) { Lampa.Storage.set(CACHE + key, payload); return; }
         } catch (e) { }
         try { window.localStorage.setItem(CACHE + key, payload); } catch (e2) { }
+    }
+
+    function cachedText(key, min) {
+        var v = storeGet(key);
+        if (!v || v.b !== BUILD) return '';
+        if (v.d && (Date.now() - v.d) > TTL) return '';
+        return (typeof v.t === 'string' && v.t.length > (min || 200)) ? v.t : '';
     }
 
     function cachedBundle() {
@@ -87,6 +114,7 @@
 
     function pump() {
         var i;
+        if (!snapReady && Date.now() < snapDeadline) return;   /* let rows.json land first */
         for (i = 0; i < NOW.length; i++) {
             if (ready[NOW[i]]) continue;
             if (!codes[NOW[i]]) return;
@@ -143,6 +171,28 @@
         for (i = 0; i < NOW.length; i++) fetchOne(NOW[i]);
     }
 
+    function fetchSnapshot() {
+        var url = BASE + SNAPSHOT + '?v=' + BUILD;
+        var x = null, done = false;
+        function fin(ok, text) {
+            if (done) return;
+            done = true;
+            if (ok && text && text.length > 500 && text.indexOf('"rows"') > 0) { storeSet('rows', text); applySnapshot(text); }
+            else { var back = cachedText('rows', 500); applySnapshot(back || ''); }
+            pump();
+        }
+        try { x = new XMLHttpRequest(); } catch (e) { fin(false); return; }
+        try { x.open('GET', url, true); } catch (e2) { fin(false); return; }
+        try { x.timeout = 12000; } catch (e3) { }
+        x.onload = function () {
+            if (x.status >= 200 && x.status < 300 && x.responseText) fin(true, x.responseText);
+            else fin(false);
+        };
+        x.onerror = function () { fin(false); };
+        x.ontimeout = function () { fin(false); };
+        try { x.send(); } catch (e4) { fin(false); }
+    }
+
     function fetchBundle() {
         var url = BASE + BUNDLE + '?v=' + BUILD;
         var x = null, done = false;
@@ -185,6 +235,7 @@
         var text = cachedBundle();
         if (text) {
             log('warm ' + BUILD);
+            applySnapshot(cachedText('rows', 500));
             splitBundle(text);
             pump();
             laterRun();
@@ -192,6 +243,8 @@
             return;
         }
         watchFull();
+        snapDeadline = Date.now() + 700;
+        fetchSnapshot();
         fetchBundle();
     }
 
