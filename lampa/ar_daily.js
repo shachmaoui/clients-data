@@ -8,18 +8,17 @@
 (function () {
     'use strict';
 
-    var BUILD = '20261226e';
+    var BUILD = '20261226f';
     var BASE = 'https://shachmaoui.github.io/clients-data/lampa/';
     var PARTS = [
         { key: 'core', file: 'ar_daily_core.js' },
-        { key: 'ako', file: 'ako_rows.js' },
         { key: 'lang', file: 'arabic_lang.js' },
         { key: 'ui', file: 'arabic_ui.js' },
         { key: 'menu', file: 'cub_menu_ar.js' },
-        { key: 'subs', file: 'arabic_subs.js' }
+        { key: 'subs', file: 'arabic_subs.js' },
+        { key: 'fix', file: 'ar_fix.js' }
     ];
     var CACHE = 'ar_pack_';
-    var WAIT_MAIN = 8000;
 
     function store(key, value) {
         try {
@@ -37,31 +36,6 @@
 
     function log(msg) {
         try { if (window.console && console.log) console.log('ar_pack: ' + msg); } catch (e) { }
-    }
-
-    /* Hold the home screen for a few seconds so the rows are registered before
-       Lampa asks the source for its lines. Without this the app can build the
-       home screen first and the rows arrive too late. */
-    function holdMain() {
-        var Api = window.Lampa && Lampa.Api;
-        if (!Api || typeof Api.main !== 'function') return false;
-        if (Api.__ardHold) return true;
-        var orig = Api.main;
-        Api.main = function () {
-            var args = arguments;
-            var waited = 0;
-            var go = function () { return orig.apply(Api, args); };
-            if (window.__ARD_READY) return go();
-            var iv = setInterval(function () {
-                waited = waited + 100;
-                if (window.__ARD_READY || waited > WAIT_MAIN) {
-                    clearInterval(iv);
-                    go();
-                }
-            }, 100);
-        };
-        Api.__ardHold = true;
-        return true;
     }
 
     var codes = {};
@@ -92,12 +66,6 @@
         }
     }
 
-    function release() {
-        if (finished) return;
-        finished = true;
-        try { window.__ARD_READY = true; } catch (e) { }
-    }
-
     function fetchPart(p) {
         var url = BASE + p.file + '?v=' + BUILD;
         var x = null;
@@ -114,7 +82,6 @@
                 else { ready[p.key] = true; log(p.key + ' ما تحملش'); }
             }
             run(p.key);
-            if ((p.key === 'core' || p.key === 'ako') && codes.core && codes.ako) release();
         }
         try { x = new XMLHttpRequest(); } catch (e) { finish(false); return; }
         try { x.open('GET', url, true); } catch (e2) { finish(false); return; }
@@ -131,7 +98,6 @@
     function start() {
         var i;
         for (i = 0; i < PARTS.length; i++) fetchPart(PARTS[i]);
-        setTimeout(release, 3000);
     }
 
     var tries = 0;
@@ -142,7 +108,6 @@
             start();
         } else if (tries > 300) {
             clearInterval(timer);
-            release();
         }
     }, 100);
 })();

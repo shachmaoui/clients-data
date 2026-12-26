@@ -1,7 +1,8 @@
 /*!
  * Lampa: يوتيوب مغربي — أفلام مغربية، مسرحيات، سكيتشات (ES5)
- * الصفوف الأولى فالرئيسية. كيقرا الكتالوغ من GitHub Pages ويتحدث كل يوم بوحدو.
- * كيخدم بلا headers (YouTube iframe player اللي ف Lampa نفسها).
+ * صفوف عادية فLampa (ContentRows + مصدر mayt). ما كيمسّش Api.main وما كيستناش.
+ * الكتالوغ كيتقرا من GitHub Pages ويتحدث كل يوم بوحدو.
+ * كيخدم بلا headers (YouTube player المدمج ف Lampa).
  */
 (function () {
     'use strict';
@@ -16,7 +17,6 @@
     var CAT_URL2 = 'https://cdn.jsdelivr.net/gh/shachmaoui/clients-data@main/lampa/ma_yt_catalog.json';
     var CACHE_KEY = ID + '_catalog_v1';
     var CACHE_TTL = 6 * 3600 * 1000;
-    var HOLD_MS = 3000;
     var ICON = '<svg viewBox="0 0 24 24" fill="currentColor"><path d="M23 7.5a3 3 0 0 0-2.1-2.1C19 4.8 12 4.8 12 4.8s-7 0-8.9.6A3 3 0 0 0 1 7.5 31 31 0 0 0 .5 12 31 31 0 0 0 1 16.5a3 3 0 0 0 2.1 2.1c1.9.6 8.9.6 8.9.6s7 0 8.9-.6a3 3 0 0 0 2.1-2.1 31 31 0 0 0 .5-4.5 31 31 0 0 0-.5-4.5zM9.8 15.3V8.7L15.5 12z"/></svg>';
 
     var TITLES = { films: 'أفلام مغربية HD', plays: 'مسرحيات مغربية', sketches: 'سكيتشات مغربية' };
@@ -82,27 +82,23 @@
     }
 
     var catalog = BAKED;
-    var catReady = false;
-
     function startCatalog() {
         var cached = storeGet(CACHE_KEY);
         if (cached && valid(cached)) {
             catalog = cached;
-            if (cached.t && (Date.now() - cached.t) < CACHE_TTL) { catReady = true; return; }
+            if (cached.t && (Date.now() - cached.t) < CACHE_TTL) return;
         }
         var urls = [CAT_URL, CAT_URL2, BASE + 'ma_yt_catalog.json'];
         var idx = 0;
-        var done = false;
-        function finish() { if (done) return; done = true; catReady = true; }
         function attempt() {
-            if (idx >= urls.length) { finish(); return; }
+            if (idx >= urls.length) return;
             var u = urls[idx++];
             var x = null;
             var step = false;
             function next(ok) {
                 if (step) return;
                 step = true;
-                if (ok) finish(); else attempt();
+                if (!ok) attempt();
             }
             try { x = new XMLHttpRequest(); } catch (e) { next(false); return; }
             try { x.open('GET', u + (u.indexOf('?') >= 0 ? '&' : '?') + 'v=' + Math.floor(Date.now() / 3600000), true); } catch (e2) { next(false); return; }
@@ -111,7 +107,7 @@
                 if (x.status >= 200 && x.status < 300) {
                     try {
                         var d = JSON.parse(x.responseText);
-                        if (valid(d)) { d.t = Date.now(); catalog = d; storeSet(CACHE_KEY, d); diag('catalog ok ' + (d.updated || '') + ' ' + (idx)); next(true); return; }
+                        if (valid(d)) { d.t = Date.now(); catalog = d; storeSet(CACHE_KEY, d); diag('catalog ok ' + (d.updated || '') + ' ' + idx); next(true); return; }
                         diag('catalog bad shape');
                     } catch (e4) { diag('catalog json fail'); }
                 } else diag('catalog http ' + x.status);
@@ -122,7 +118,6 @@
             try { x.send(); } catch (e5) { next(false); return; }
         }
         attempt();
-        setTimeout(finish, HOLD_MS + 2500);
     }
 
     function fmtNum(n) {
@@ -173,66 +168,34 @@
         return { title: TITLES[kind], results: results, url: 'mayt:' + kind, source: SRC, total_pages: 1 };
     }
 
-    function ourLines() {
-        var out = [], i, k, ord = kindOrder();
+    var rowsDone = false;
+    function registerRows() {
+        if (rowsDone) return true;
+        if (!window.Lampa || !Lampa.ContentRows || typeof Lampa.ContentRows.add !== 'function') return false;
+        var ord = kindOrder(), i, kind, idx = 0;
         for (i = 0; i < ord.length; i++) {
-            k = ord[i];
-            if (filtered(k).length) out.push(lineFor(k));
+            kind = ord[i];
+            if (!filtered(kind).length) continue;
+            (function (k, n) {
+                Lampa.ContentRows.add({
+                    name: 'mayt_' + k,
+                    title: TITLES[k],
+                    index: n,
+                    screen: ['main'],
+                    call: function () {
+                        if (!isOn('show_' + k)) return [];
+                        var line = lineFor(k);
+                        if (!line || !line.results || !line.results.length) return [];
+                        line.row_name = 'mayt_' + k;
+                        line.row_title = TITLES[k];
+                        return line;
+                    }
+                });
+            })(kind, idx);
+            idx++;
         }
-        return out;
-    }
-
-    function prependRows(data) {
-        try {
-            if (!data) return data;
-            var list = null;
-            if (typeof data.length === 'number') list = data;
-            else if (data.results && typeof data.results.length === 'number') list = data.results;
-            if (!list) return data;
-            var i, has = false;
-            for (i = 0; i < list.length; i++) {
-                var l = list[i];
-                if (l && typeof l === 'object' && String(l.url || '').indexOf('mayt:') === 0) { has = true; break; }
-            }
-            if (has) return data;
-            var add = ourLines();
-            for (i = add.length - 1; i >= 0; i--) {
-                try { list.splice(0, 0, add[i]); } catch (e) { }
-            }
-        } catch (e2) { }
-        return data;
-    }
-
-    var origMain = null;
-    var ourMain = null;
-    function installMainWrapper() {
-        var L = window.Lampa;
-        if (!L || !L.Api) return false;
-        var Api = L.Api;
-        if (typeof Api.main !== 'function') {
-            Api.main = function (params, complete) { if (complete) complete([]); };
-        }
-        if (ourMain && Api.main === ourMain) return true;
-        origMain = Api.main;
-        ourMain = function (params, complete, error) {
-            var self = this;
-            function callOrig() {
-                var wrapped = function (data) {
-                    var out = prependRows(data);
-                    if (complete) complete(out);
-                };
-                try { return origMain.call(self, params, wrapped, error); }
-                catch (e) { try { if (error) error(e); } catch (e2) { } }
-            }
-            if (catReady) return callOrig();
-            var waited = 0;
-            var iv = setInterval(function () {
-                waited += 100;
-                if (catReady || waited >= HOLD_MS) { clearInterval(iv); callOrig(); }
-            }, 100);
-        };
-        ourMain.__mayt = true;
-        Api.main = ourMain;
+        rowsDone = true;
+        diag('rows registered ' + idx);
         return true;
     }
 
@@ -251,7 +214,6 @@
                     id: card.id || ('yt:' + a.id),
                     title: card.title || a.t || '',
                     original_title: card.title || a.t || '',
-                    name: card.name || card.title || a.t || '',
                     source: SRC,
                     method: 'movie',
                     poster: card.poster || ('https://i.ytimg.com/vi/' + a.id + '/hqdefault.jpg'),
@@ -411,7 +373,7 @@
     function boot() {
         if (!window.Lampa || !Lampa.Api) return false;
         registerSource();
-        installMainWrapper();
+        registerRows();
         return true;
     }
     if (!boot()) {
@@ -421,15 +383,12 @@
             if (boot() || tries > 300) clearInterval(timer);
         }, 200);
     }
-
-    var pw = 0;
-    var pwTimer = setInterval(function () {
-        pw++;
-        if (pw > 300) { clearInterval(pwTimer); return; }
-        try {
-            if (window.Lampa && Lampa.Api && ourMain && Lampa.Api.main !== ourMain) installMainWrapper();
-        } catch (e) { }
-    }, 1000);
+    var rowsTries = 0;
+    var rowsTimer = setInterval(function () {
+        rowsTries++;
+        if (rowsDone || rowsTries > 300) { clearInterval(rowsTimer); return; }
+        try { registerRows(); } catch (e) { }
+    }, 250);
 
     if (window.appready) init();
     else if (window.Lampa && Lampa.Listener && Lampa.Listener.follow) {
