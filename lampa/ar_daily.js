@@ -8,10 +8,11 @@
 (function () {
     'use strict';
 
-    var BUILD = '20261226d';
+    var BUILD = '20261226e';
     var BASE = 'https://shachmaoui.github.io/clients-data/lampa/';
     var PARTS = [
         { key: 'core', file: 'ar_daily_core.js' },
+        { key: 'ako', file: 'ako_rows.js' },
         { key: 'lang', file: 'arabic_lang.js' },
         { key: 'ui', file: 'arabic_ui.js' },
         { key: 'menu', file: 'cub_menu_ar.js' },
@@ -113,7 +114,7 @@
                 else { ready[p.key] = true; log(p.key + ' ما تحملش'); }
             }
             run(p.key);
-            if (p.key === 'core') release();
+            if ((p.key === 'core' || p.key === 'ako') && codes.core && codes.ako) release();
         }
         try { x = new XMLHttpRequest(); } catch (e) { finish(false); return; }
         try { x.open('GET', url, true); } catch (e2) { finish(false); return; }
