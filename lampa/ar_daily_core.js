@@ -1,6 +1,6 @@
 /*!
  * Lampa: أفلام و مسلسلات عربية يومية — public Arabic catalog addon
- * v1.1.0 — ES5 only, two hosts, visible diagnostics for old TVs
+ * v1.2.0 — ES5 only, two hosts, visible diagnostics for old TVs
  */
 (function () {
     'use strict';
@@ -16,6 +16,8 @@
     var PAGE = 50;
     var ROW_PAGES = 1;
     var CHANNEL_ROW_LIMIT = 80;
+    var LIST_PAGES = 40;
+    var listSeen = {};
     var IMG_BLOCKED = /akwam|dl365/i;
     var CACHE_TTL = 2 * 3600 * 1000;
     var TMDB_KEY = '4ef0d7355d9ffb5151e987764708ce96';
@@ -597,27 +599,32 @@
         };
     }
 
+    var ROW_WAIT = 6000;
+
+    function rowData(r, cards) {
+        return {
+            title: r.title,
+            results: cards && cards.length ? cards : [emptyCard(r)],
+            url: 'ard:' + (r.cat || r.name),
+            source: SRC,
+            total_pages: 2
+        };
+    }
+
     function runRow(r, done) {
+        var sent = false;
+        function finish(cards) {
+            if (sent) return;
+            sent = true;
+            done(rowData(r, cards));
+        }
         try {
             if (r.kind === 'history') {
-                fetchHistory(r, function (cards) {
-                    if (!cards || !cards.length) { done({ title: r.title, results: [emptyCard(r)], url: 'ard:' + r.name, source: SRC }); return; }
-                    done({ title: r.title, results: cards, url: 'ard:' + r.name, source: SRC });
-                }, function () { done({ title: r.title, results: [emptyCard(r)], url: 'ard:' + r.name, source: SRC }); });
+                fetchHistory(r, function (cards) { finish(cards); }, function () { finish(null); });
                 return;
             }
-            if (r.type === 'channel') {
-                fetchCatalog(r, 1, function (cards) {
-                    if (!cards || !cards.length) { done({ title: r.title, results: [emptyCard(r)], url: 'ard:' + (r.cat || r.name), source: SRC }); return; }
-                    done({ title: r.title, results: cards.slice(0, CHANNEL_ROW_LIMIT), url: 'ard:' + (r.cat || r.name), source: SRC });
-                }, function () { done({ title: r.title, results: [emptyCard(r)], url: 'ard:' + (r.cat || r.name), source: SRC }); });
-                return;
-            }
-            fetchRowPages(r, ROW_PAGES, function (cards) {
-                if (!cards || !cards.length) { done({ title: r.title, results: [emptyCard(r)], url: 'ard:' + (r.cat || r.name), source: SRC }); return; }
-                done({ title: r.title, results: cards, url: 'ard:' + (r.cat || r.name), source: SRC });
-            }, function () { done({ title: r.title, results: [emptyCard(r)], url: 'ard:' + (r.cat || r.name), source: SRC }); });
-        } catch (e) { done({ title: r.title, results: [emptyCard(r)], url: 'ard:' + r.name, source: SRC }); }
+            fetchRowPages(r, ROW_PAGES, function (cards) { finish(cards); }, function () { finish(null); });
+        } catch (e) { finish(null); }
     }
 
     function addOne(r) {
@@ -628,19 +635,22 @@
             screen: ['main'],
             call: function () {
                 return function (done) {
+                    var sent = false;
+                    var watch = null;
+                    function finish(cards) {
+                        if (sent) return;
+                        sent = true;
+                        try { clearTimeout(watch); } catch (e) { }
+                        done(rowData(r, cards));
+                    }
+                    try { watch = setTimeout(function () { finish(null); }, ROW_WAIT); } catch (e2) { }
                     try {
-                        if (r.type === 'channel') {
-                            fetchCatalog(r, 1, function (cards) {
-                                if (!cards || !cards.length) { done(null); return; }
-                                done({ title: r.title, results: cards.slice(0, CHANNEL_ROW_LIMIT), url: 'ard:' + (r.cat || r.name), source: SRC });
-                            }, function () { done(null); });
+                        if (r.kind === 'history') {
+                            fetchHistory(r, function (cards) { finish(cards); }, function () { finish(null); });
                             return;
                         }
-                        fetchRowPages(r, ROW_PAGES, function (cards) {
-                            if (!cards || !cards.length) { done(null); return; }
-                            done({ title: r.title, results: cards, url: 'ard:' + (r.cat || r.name), source: SRC });
-                        }, function () { done(null); });
-                    } catch (e) { done(null); }
+                        fetchRowPages(r, ROW_PAGES, function (cards) { finish(cards); }, function () { finish(null); });
+                    } catch (e3) { finish(null); }
                 };
             }
         });
@@ -828,24 +838,35 @@
         });
     }
 
-    var tmdbHidden = false;
+    var rowsPatched = false;
     function hideTmdbRows() {
-        if (tmdbHidden) return;
-        try {
-            var src = Lampa.Api && Lampa.Api.sources && Lampa.Api.sources.tmdb;
-            if (!src || !src.main) return;
-            var orig = src.main;
-            src.main = function (params, done, fail) {
-                try {
-                    orig.call(src, params, function (data) {
-                        if (data && data.results) data.results = [];
-                        done(data);
-                    }, fail);
-                } catch (e) { if (fail) fail(); }
-            };
-            tmdbHidden = true;
-            diag('تم إخفاء صفوف TMDB');
-        } catch (e) { }
+        if (rowsPatched) return;
+        var Api = (window.Lampa && Lampa.Api) ? Lampa.Api : null;
+        if (!Api || typeof Api.partNext !== 'function') return;
+        var orig = Api.partNext;
+        Api.partNext = function (parts, limit, loaded, empty) {
+            try {
+                if (parts && parts.length) {
+                    var keep = [], ours = 0, i, p, n;
+                    for (i = 0; i < parts.length; i++) {
+                        p = parts[i];
+                        if (!p) continue;
+                        n = p.row_name;
+                        if (n && /^(tmdb_|cub_)/.test(n)) continue;
+                        if (!n && typeof p === 'function') continue;
+                        if (n && /^r\d+$/.test(n)) ours = ours + 1;
+                        keep.push(p);
+                    }
+                    if (ours > 0 && keep.length) {
+                        parts.length = 0;
+                        for (i = 0; i < keep.length; i++) parts.push(keep[i]);
+                    }
+                }
+            } catch (e) { }
+            return orig.call(Api, parts, 100, loaded, empty);
+        };
+        rowsPatched = true;
+        diag('تم تعطيل صفوف TMDB');
     }
 
     var sourceReady = false;
@@ -895,24 +916,45 @@
                 var cat = url.indexOf('ard:') === 0 ? url.slice(4) : '';
                 var page = parseInt((params && params.page) || 1, 10) || 1;
                 var row = rowByCat(cat);
-                if (!row) { done({ results: [] }); return; }
-                if (row.kind === 'tmdb' || row.kind === 'archive') {
-                    fetchCatalog(row, page, function (cards) {
-                        done({ results: cards || [], page: page, total_pages: (cards && cards.length) ? page + 1 : page });
-                    }, function () { done({ results: [] }); });
-                    return;
+                if (!row) { done({ results: [], page: page, total_pages: page }); return; }
+                if (row.kind === 'history') { done({ results: [], page: page, total_pages: 1 }); return; }
+                var seen = listSeen[cat];
+                if (!seen || page <= 1) { seen = {}; listSeen[cat] = seen; }
+                function clean(cards) {
+                    var out = [], i, c;
+                    for (i = 0; i < (cards || []).length; i++) {
+                        c = cards[i];
+                        if (!c || !c.id) continue;
+                        if (seen[c.id]) continue;
+                        seen[c.id] = 1;
+                        out.push(c);
+                    }
+                    return out;
+                }
+                function stop() {
+                    try { if (params) params.page = 999999; } catch (e) { }
+                }
+                function fail() {
+                    stop();
+                    done({ results: [], page: page, total_pages: page });
                 }
                 if (row.type === 'channel') {
                     fetchCatalog(row, 1, function (all) {
+                        var list = all || [];
                         var from = (page - 1) * PAGE;
-                        var slice = all.slice(from, from + PAGE);
-                        done({ results: slice, page: page, total_pages: (from + PAGE < all.length) ? page + 1 : page });
-                    }, function () { done({ results: [] }); });
+                        var slice = list.slice(from, from + PAGE);
+                        var more = list.length > from + PAGE;
+                        if (!more) stop();
+                        done({ results: clean(slice), page: page, total_pages: more ? LIST_PAGES : page });
+                    }, fail);
                     return;
                 }
                 fetchCatalog(row, page, function (cards) {
-                    done({ results: cards, page: page, total_pages: (cards && cards.length) ? page + 1 : page });
-                }, function () { done({ results: [] }); });
+                    var out = clean(cards);
+                    var more = out.length > 0;
+                    if (!more) stop();
+                    done({ results: out, page: page, total_pages: more ? LIST_PAGES : page });
+                }, fail);
             },
             category: function (p, done) { done({ results: [] }); },
             search: function (p, done) { done({ results: [] }); },
@@ -1049,6 +1091,7 @@
         hideTmdbRows();
         if (!addRows()) return false;
         earlyDone = true;
+        try { window.__ARD_READY = true; } catch (e) { }
         return true;
     }
     if (!bootEarly()) {
