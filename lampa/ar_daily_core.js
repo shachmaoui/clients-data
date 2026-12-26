@@ -1036,6 +1036,28 @@
         return null;
     }
 
+    function dedupeLines(lines) {
+        var seen = {}, out = [], i, j, l, cards, keep, id, n;
+        for (i = 0; i < lines.length; i++) {
+            l = lines[i];
+            if (!l || !l.results) { out.push(l); continue; }
+            cards = l.results;
+            keep = [];
+            for (j = 0; j < cards.length; j++) {
+                id = String((cards[j] && cards[j].id) || '');
+                if (!id) { keep.push(cards[j]); continue; }
+                if (seen[id]) continue;
+                seen[id] = 1;
+                keep.push(cards[j]);
+            }
+            /* a row thinned too far keeps its own cards: a short row is worse than a repeat */
+            if (keep.length < 8 && cards.length >= 8) { keep = cards; }
+            l.results = keep;
+            out.push(l);
+        }
+        return out;
+    }
+
     function buildLines() {
         var rows = [], lines = [], i, snap;
         for (i = 0; i < ROWS.length; i++) if (ROWS[i].main) rows.push(ROWS[i]);
@@ -1045,7 +1067,7 @@
                 lines.push(rowData(rows[i], snap || instantCards(rows[i])));
             } catch (e) { }
         }
-        return lines;
+        return dedupeLines(lines);
     }
 
     function isTmdbLine(l) {
@@ -1126,6 +1148,12 @@
     function refreshRows() {
         if (refreshStarted) return;
         refreshStarted = true;
+        /* 57: refresh the catalogues once a day, not on every start */
+        try {
+            var last = parseInt(Lampa.Storage.get('ar_refresh_at', 0), 10) || 0;
+            if (last && (Date.now() - last) < 24 * 3600 * 1000) return;
+            Lampa.Storage.set('ar_refresh_at', Date.now());
+        } catch (e) { }
         var rows = [], i = 0, k;
         for (k = 0; k < ROWS.length; k++) if (ROWS[k].main) rows.push(ROWS[k]);
         function step() {
