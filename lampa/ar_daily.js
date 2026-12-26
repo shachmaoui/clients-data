@@ -8,7 +8,7 @@
 (function () {
     'use strict';
 
-    var BUILD = '20261226g';
+    var BUILD = '20261226h';
     var BASE = 'https://shachmaoui.github.io/clients-data/lampa/';
     var PARTS = [
         { key: 'core', file: 'ar_daily_core.js' },
@@ -47,6 +47,7 @@
         var code = codes[key];
         if (!code) return false;
         ready[key] = true;
+        if (key === 'core') release();
         try {
             (0, eval)(code);
             return true;
@@ -56,15 +57,21 @@
         }
     }
 
+    var draining = false;
     function drain() {
-        var i, p, k;
+        if (draining) return;
+        var i, p, k, nextKey = null;
         for (i = 0; i < PARTS.length; i++) {
             p = PARTS[i];
             k = p.key;
             if (ready[k]) continue;
-            if (codes[k]) { run(k); continue; }
+            if (codes[k]) { nextKey = k; break; }
             return;
         }
+        if (!nextKey) return;
+        draining = true;
+        run(nextKey);
+        setTimeout(function () { draining = false; drain(); }, 200);
     }
 
     function fetchPart(p) {
@@ -82,7 +89,7 @@
                 if (back) { codes[p.key] = back; log(p.key + ' من الكاش'); }
                 else { ready[p.key] = true; log(p.key + ' ما تحملش'); }
             }
-            run(p.key);
+            drain();
         }
         try { x = new XMLHttpRequest(); } catch (e) { finish(false); return; }
         try { x.open('GET', url, true); } catch (e2) { finish(false); return; }
@@ -104,7 +111,7 @@
     var tries = 0;
     var timer = setInterval(function () {
         tries = tries + 1;
-        if (window.Lampa && Lampa.Storage && Lampa.Api) {
+        if (window.Lampa && Lampa.Storage) {
             clearInterval(timer);
             start();
         } else if (tries > 300) {
