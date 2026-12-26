@@ -203,6 +203,9 @@
 
     var rowsDone = false, regKinds = {};
     function registerRows() {
+        /* the core owns the three YouTube rows now; registering here would duplicate them */
+        rowsDone = true;
+        return true;
         if (rowsDone) return true;
         if (!window.Lampa || !Lampa.ContentRows || typeof Lampa.ContentRows.add !== 'function') return false;
         var ord = kindOrder(), i, kind, idx = 0.4;   /* top of the home, in order */
@@ -233,6 +236,12 @@
         for (j0 = 0; j0 < ord.length; j0++) if (!regKinds[ord[j0]]) allReg = false;
         rowsDone = allReg;
         try {
+            window.__MAYT_LINE = function (k) {
+                try {
+                    var l = lineFor(k);
+                    return (l && l.results && l.results.length) ? l : null;
+                } catch (e) { return null; }
+            };
             window.__MAYT_LINES = function () {
                 var out = [], i, k, line;
                 for (i = 0; i < KINDS.length; i++) {
@@ -432,7 +441,7 @@
     function boot() {
         if (!window.Lampa || !Lampa.Api) return false;
         registerSource();
-        registerRows();
+        /* rows are registered by the core now, so the three YouTube rows keep their place on the home */
         return true;
     }
     if (!boot()) {
