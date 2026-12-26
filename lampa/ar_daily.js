@@ -1,6 +1,6 @@
 /*!
  * Lampa: أفلام و مسلسلات عربية يومية — public Arabic catalog addon
- * v1.0.0 — rows on the main screen, no account, no key, updated by the addon itself
+ * v1.1.0 — ES5 only, two hosts, visible diagnostics for old TVs
  */
 (function () {
     'use strict';
@@ -8,22 +8,37 @@
     var ID = 'ar_daily';
     var NAME = 'أفلام عربية يومية';
     var SRC = 'ardaily';
-    var ADDON = 'https://arabic-nuvio-addon.arabic-nuvio.workers.dev';
+    var HOSTS = [
+        'https://arabic-nuvio-addon.arabic-nuvio.workers.dev',
+        'https://raw.githubusercontent.com/SafaaSalam/Arabic-Nuvio/data/addon'
+    ];
     var ROW_LIMIT = 30;
     var PAGE = 50;
     var CACHE_TTL = 2 * 3600 * 1000;
     var ICON = '<svg viewBox="0 0 24 24" fill="currentColor"><path d="M3 5h18a1 1 0 0 1 1 1v12a1 1 0 0 1-1 1H3a1 1 0 0 1-1-1V6a1 1 0 0 1 1-1zm1 2v10h16V7H4zm2 2h4.5v4.5H6V9zm6 0h6v2h-6V9zm0 3h6v1.5h-6V12z"/></svg>';
 
     var ROWS = [
-        { name: 'ard_latest_films',  title: 'أفلام عربية — الجديد',  type: 'movie',  cat: 'arabic_latest_movies', index: 1 },
-        { name: 'ard_latest_series', title: 'مسلسلات عربية — الجديد', type: 'series', cat: 'arabic_latest_series', index: 2 },
-        { name: 'ard_akwam_films',   title: 'أفلام أكوام',            type: 'movie',  cat: 'src_akwam_movies', index: 3 },
-        { name: 'ard_akwam_series',  title: 'مسلسلات أكوام',          type: 'series', cat: 'src_akwam_series', index: 4 },
-        { name: 'ard_shahid_films',  title: 'أفلام شاهد وبس',         type: 'movie',  cat: 'src_shahidwbas_movies', index: 5 },
-        { name: 'ard_myseed_films',  title: 'أفلام ماي سيد — الجديد', type: 'movie',  cat: 'src_myseed_movies', index: 6 }
+        { name: 'ard_latest_films',  title: 'أفلام عربية — الجديد',   type: 'movie',  cat: 'arabic_latest_movies', index: 1 },
+        { name: 'ard_latest_series', title: 'مسلسلات عربية — الجديد',  type: 'series', cat: 'arabic_latest_series', index: 2 },
+        { name: 'ard_akwam_films',   title: 'أفلام أكوام',             type: 'movie',  cat: 'src_akwam_movies', index: 3 },
+        { name: 'ard_akwam_series',  title: 'مسلسلات أكوام',           type: 'series', cat: 'src_akwam_series', index: 4 },
+        { name: 'ard_shahid_films',  title: 'أفلام شاهد وبس',          type: 'movie',  cat: 'src_shahidwbas_movies', index: 5 },
+        { name: 'ard_myseed_films',  title: 'أفلام ماي سيد — الجديد',  type: 'movie',  cat: 'src_myseed_movies', index: 6 }
     ];
 
     var mem = {};
+    var DIAG = [];
+    var rowsReady = false;
+    var lastLoad = 'لم يجرّب بعد';
+
+    function diag(m) {
+        DIAG.push(m);
+        if (DIAG.length > 40) DIAG.shift();
+        try { if (window.console && console.log) console.log('ar_daily: ' + m); } catch (e) { }
+    }
+    function diagText() {
+        return DIAG.join('\n');
+    }
 
     function sget(k, d) {
         try {
@@ -50,24 +65,26 @@
     function clearCache() {
         for (var i = 0; i < ROWS.length; i++) sset('cache_' + ROWS[i].cat, '');
         mem = {};
+        lastLoad = 'تم مسح الكاش';
     }
 
     function getJSON(url, ok, fail) {
-        var x = new XMLHttpRequest();
+        var x = null;
         var done = false;
         function finish(fn, arg) { if (done) return; done = true; if (fn) fn(arg); }
-        try { x.open('GET', url, true); } catch (e) { return finish(fail, 'open'); }
-        x.timeout = 25000;
+        try { x = new XMLHttpRequest(); } catch (e) { finish(fail, 'no xhr'); return; }
+        try { x.open('GET', url, true); } catch (e2) { finish(fail, 'open'); return; }
+        try { x.timeout = 20000; } catch (e3) { }
         x.onload = function () {
             if (x.status >= 200 && x.status < 300) {
                 var d = null;
-                try { d = JSON.parse(x.responseText); } catch (e) { return finish(fail, 'json'); }
+                try { d = JSON.parse(x.responseText); } catch (e4) { finish(fail, 'json'); return; }
                 finish(ok, d);
             } else finish(fail, 'HTTP ' + x.status);
         };
         x.onerror = function () { finish(fail, 'net'); };
         x.ontimeout = function () { finish(fail, 'timeout'); };
-        try { x.send(); } catch (e) { finish(fail, 'send'); }
+        try { x.send(); } catch (e5) { finish(fail, 'send'); }
     }
 
     function esc(s) {
@@ -99,8 +116,8 @@
         return card;
     }
 
-    function catalogUrl(cat, type, skip) {
-        return ADDON + '/catalog/' + encodeURIComponent(type) + '/' + encodeURIComponent(cat) + (skip ? '/skip=' + skip : '') + '.json';
+    function catalogPath(cat, type, skip) {
+        return '/catalog/' + encodeURIComponent(type) + '/' + encodeURIComponent(cat) + (skip ? '/skip=' + skip : '') + '.json';
     }
 
     function fetchCatalog(row, page, ok, fail) {
@@ -110,31 +127,41 @@
             var cached = cacheRead(row.cat);
             if (cached && cached.length) { mem[key] = cached; ok(cached, null); return; }
         }
-        getJSON(catalogUrl(row.cat, row.type, (page - 1) * PAGE), function (data) {
-            var metas = (data && data.metas) || [], cards = [], i, c;
-            for (i = 0; i < metas.length; i++) {
-                c = cardOf(metas[i]);
-                if (c) cards.push(c);
-            }
-            mem[key] = cards;
-            if (page === 1 && cards.length) cacheWrite(row.cat, cards);
-            ok(cards, metas.length);
-        }, function (e) { fail(e); });
+        var skip = (page - 1) * PAGE;
+        var i = 0;
+        function attempt() {
+            if (i >= HOSTS.length) { fail('all hosts'); return; }
+            var host = HOSTS[i];
+            var url = host + catalogPath(row.cat, row.type, (i === 0 ? skip : 0));
+            getJSON(url, function (data) {
+                var metas = (data && data.metas) || [], cards = [], k, c;
+                for (k = 0; k < metas.length; k++) {
+                    c = cardOf(metas[k]);
+                    if (c) cards.push(c);
+                }
+                mem[key] = cards;
+                if (page === 1 && cards.length) cacheWrite(row.cat, cards);
+                diag('OK ' + row.cat + ' من ' + host.replace(/^https:\/\//, '').split('/')[0] + ' · ' + cards.length);
+                lastLoad = row.title + ': ' + cards.length + ' عنصر';
+                ok(cards, metas.length);
+            }, function (e) {
+                diag('FAIL ' + row.cat + ' · ' + host.replace(/^https:\/\//, '').split('/')[0] + ' · ' + e);
+                i = i + 1;
+                attempt();
+            });
+        }
+        attempt();
     }
 
-    function rowById(name) {
-        for (var i = 0; i < ROWS.length; i++) if (ROWS[i].name === name) return ROWS[i];
-        return null;
-    }
     function rowByCat(cat) {
         for (var i = 0; i < ROWS.length; i++) if (ROWS[i].cat === cat) return ROWS[i];
         return null;
     }
 
-    var rowsReady = false;
     function addRows() {
         if (rowsReady) return true;
-        if (!window.Lampa || !Lampa.ContentRows || !Lampa.ContentRows.add) return false;
+        if (!window.Lampa) { diag('Lampa غير موجود'); return false; }
+        if (!Lampa.ContentRows || !Lampa.ContentRows.add) { diag('ContentRows غير موجود فهاد النسخة'); return false; }
         for (var i = 0; i < ROWS.length; i++) {
             (function (r) {
                 Lampa.ContentRows.add({
@@ -154,6 +181,7 @@
             })(ROWS[i]);
         }
         rowsReady = true;
+        diag('تم تسجيل ' + ROWS.length + ' صفوف');
         return true;
     }
 
@@ -193,7 +221,7 @@
     }
 
     function streamUrl(type, id) {
-        return ADDON + '/stream/' + encodeURIComponent(type) + '/' + encodeURIComponent(id) + '.json';
+        return HOSTS[0] + '/stream/' + encodeURIComponent(type) + '/' + encodeURIComponent(id) + '.json';
     }
 
     function playFilm(x, title) {
@@ -205,22 +233,22 @@
                 s = streams[i];
                 if (s && s.url) list.push({ title: (title || x.name || '') + (s.name ? ' — ' + s.name : ''), url: s.url });
             }
-            if (!list.length) { Lampa.Noty.show('ما لقيتش رابط لهاد الفيلم دابا'); return; }
+            if (!list.length) { Lampa.Noty.show('ما لقيتش رابط لهاد الفيلم دابا'); diag('لا رابط: ' + x.id); return; }
+            diag('رابط: ' + x.id + ' · ' + (list[0].url.indexOf('https://') === 0 ? 'https' : 'http'));
             playList(list, 0);
-        }, function () { Lampa.Noty.show('تعذر الاتصال بالسيرفر'); });
+        }, function (e) { Lampa.Noty.show('تعذر الاتصال بالسيرفر'); diag('فشل جلب الرابط: ' + e); });
     }
 
     function openEpisodes(x, title) {
         Lampa.Noty.show('جارٍ جلب الحلقات…');
-        getJSON(ADDON + '/meta/series/' + encodeURIComponent(x.id) + '.json', function (data) {
+        getJSON(HOSTS[0] + '/meta/series/' + encodeURIComponent(x.id) + '.json', function (data) {
             var vids = (data && data.meta && data.meta.videos) || [];
             if (!vids.length) { Lampa.Noty.show('ما لقيتش حلقات'); return; }
             var items = [], i, v;
             for (i = 0; i < vids.length; i++) {
                 v = vids[i];
                 items.push({
-                    title: v.title || ('الحلقة ' + (v.episode || i + 1)),
-                    subtitle: 'الموسم ' + (v.season || 1) + ' · الحلقة ' + (v.episode || i + 1),
+                    title: (v.title || ('الحلقة ' + (v.episode || i + 1))) + ' · الموسم ' + (v.season || 1) + ' · الحلقة ' + (v.episode || i + 1),
                     _id: v.id
                 });
             }
@@ -249,7 +277,7 @@
     var sourceReady = false;
     function registerSource() {
         if (sourceReady) return true;
-        if (!window.Lampa || !Lampa.Api || !Lampa.Api.sources) return false;
+        if (!window.Lampa || !Lampa.Api || !Lampa.Api.sources) { diag('Api.sources غير موجود'); return false; }
         Lampa.Api.sources[SRC] = {
             full: function (params, done, fail) {
                 var card = (params && params.card) || {};
@@ -294,7 +322,7 @@
                 var page = parseInt((params && params.page) || 1, 10) || 1;
                 var row = rowByCat(cat);
                 if (!row) { done({ results: [] }); return; }
-                fetchCatalog(row, page, function (cards, raw) {
+                fetchCatalog(row, page, function (cards) {
                     done({ results: cards, page: page, total_pages: (cards && cards.length) ? page + 1 : page });
                 }, function () { done({ results: [] }); });
             },
@@ -310,6 +338,7 @@
             clear: function () { }
         };
         sourceReady = true;
+        diag('تم تسجيل المصدر');
         installFullHook();
         return true;
     }
@@ -319,7 +348,7 @@
         if (hookReady || !Lampa.Listener || !Lampa.Listener.follow) return;
         hookReady = true;
         Lampa.Listener.follow('full', function (e) {
-            try { onFull(e); } catch (err) { }
+            try { onFull(e); } catch (err) { diag('خطأ فالكارت: ' + (err && err.message)); }
         });
     }
 
@@ -344,7 +373,43 @@
         if (st && st.emit) { try { st.emit('groupButtons'); } catch (err) { } }
     }
 
-    window.__ARD = { ROWS: ROWS, fetchCatalog: fetchCatalog, mem: mem, playFilm: playFilm, openEpisodes: openEpisodes };
+    window.__ARD = { ROWS: ROWS, fetchCatalog: fetchCatalog, mem: mem, diag: DIAG, diagText: diagText, playFilm: playFilm, openEpisodes: openEpisodes };
+
+    function showDiag() {
+        var text = diagText();
+        try {
+            Lampa.Modal.open({
+                title: 'تشخيص الإضافة',
+                size: 'medium',
+                html: $('<div style="white-space:pre-wrap;direction:ltr;text-align:left;font-size:0.9em;line-height:1.5"></div>').text(text || 'لا شيء'),
+                onBack: function () { Lampa.Modal.close(); Lampa.Controller.toggle('settings_component'); }
+            });
+        } catch (e) {
+            Lampa.Noty.show(text.slice(0, 200));
+        }
+    }
+
+    function runDiag() {
+        DIAG = [];
+        diag('Lampa: ' + (window.Lampa ? 'OK' : 'NONE'));
+        diag('ContentRows: ' + (window.Lampa && Lampa.ContentRows ? String(typeof Lampa.ContentRows.add) : 'NONE'));
+        diag('Api.sources: ' + (window.Lampa && Lampa.Api && Lampa.Api.sources ? 'OK' : 'NONE'));
+        diag('rows registered: ' + (rowsReady ? 'yes' : 'no'));
+        diag('UA: ' + String(navigator.userAgent).slice(0, 70));
+        getJSON(HOSTS[0] + '/catalog/movie/arabic_latest_movies.json', function (d) {
+            diag('worker: OK · ' + ((d && d.metas) || []).length + ' items');
+            getJSON(HOSTS[1] + '/catalog/movie/arabic_latest_movies.json', function (d2) {
+                diag('github: OK · ' + ((d2 && d2.metas) || []).length + ' items');
+                showDiag();
+            }, function (e2) { diag('github: FAIL ' + e2); showDiag(); });
+        }, function (e) {
+            diag('worker: FAIL ' + e);
+            getJSON(HOSTS[1] + '/catalog/movie/arabic_latest_movies.json', function (d2) {
+                diag('github: OK · ' + ((d2 && d2.metas) || []).length + ' items');
+                showDiag();
+            }, function (e2) { diag('github: FAIL ' + e2); showDiag(); });
+        });
+    }
 
     function addParam(o) {
         Lampa.SettingsApi.addParam({
@@ -359,25 +424,25 @@
     function init() {
         Lampa.SettingsApi.addComponent({ component: ID, name: NAME, icon: ICON });
         addParam({ name: 'info', type: 'static', title: 'المصدر', description: 'سيرفر عمومي للأفلام و المسلسلات العربية كيتحدث بوحدو كل نهار. ما كيحتاجش حساب و لا مفتاح.' });
-        addParam({ name: 'rows', type: 'static', title: 'الصفوف فالواجهة', description: 'أفلام عربية — الجديد، مسلسلات عربية — الجديد، أفلام أكوام، مسلسلات أكوام، أفلام شاهد وبس، أفلام ماي سيد — الجديد' });
+        addParam({
+            name: 'status', type: 'static', title: 'الحالة', description: '',
+            onRender: function (row) {
+                try {
+                    var d = row.find('.settings-param__descr');
+                    if (d.length) d.text(lastLoad + ' — ' + (diagText() || 'بلا معلومات').slice(-300));
+                } catch (e) { }
+            }
+        });
+        addParam({
+            name: 'diag', type: 'static', title: 'تشخيص', description: 'كيشوف واش كل شي خدام و كيبين النتيجة',
+            onRender: function (row) { row.on('hover:enter', function () { runDiag(); }); }
+        });
         addParam({
             name: 'refresh', type: 'static', title: 'تحديث دابا', description: 'كيمسح الكاش و كيجيب أحدث الأفلام من جديد',
             onRender: function (row) {
                 row.on('hover:enter', function () {
                     clearCache();
                     Lampa.Noty.show('تم المسح. سد لامبا و عاود حلها باش تجيب الجديد.');
-                });
-            }
-        });
-        addParam({
-            name: 'check', type: 'static', title: 'اختبار السيرفر', description: 'كيشوف واش السيرفر خدام و شحال من فيلم جديد',
-            onRender: function (row) {
-                row.on('hover:enter', function () {
-                    Lampa.Noty.show('جارٍ الاختبار…');
-                    getJSON(catalogUrl('arabic_latest_movies', 'movie', 0), function (d) {
-                        var n = ((d && d.metas) || []).length;
-                        Lampa.Noty.show('السيرفر خدام · ' + n + ' فيلم فالجديد');
-                    }, function (e) { Lampa.Noty.show('السيرفر ما جاوبش: ' + e); });
                 });
             }
         });
