@@ -19,6 +19,11 @@
  * title and compares Russian titles - that one call must stay in Russian or the check stops
  * working. And nothing inside the wgt.
  *
+ * The menu is drawn again and again by Lampa and by the Skaz modules (a new button added, the
+ * screen re-entered), and every new drawing brings the Russian title back. So the renaming runs
+ * at each of those moments - at creation, on every menu change, and on a light timer that only
+ * does anything when it actually finds a Russian title.
+ *
  * Install: Settings > Extensions > add extension, paste the URL, restart Lampa.
  * Remove: delete the extension row, restart.
  */
@@ -78,6 +83,44 @@
       var m = /^(.*?)\s*\(cub\)$/i.exec(t);            // "Мультфильмы (cub)" -> "أفلام كرتون (CUB)"
       if (m && NAMES[m[1]] !== undefined) return NAMES[m[1]] + ' (CUB)';
       return null;
+    }
+
+    /* ---- menu items added by the Skaz modules (Lampa.Menu.addButton / addElement): rename at
+            creation, so a redraw never has a Russian title to bring back ---- */
+    function fixEl(el) {
+      try {
+        if (!el || !el.find) return;
+        var txt = el.find('.menu__text').first();
+        if (!txt || !txt.length) return;
+        var t = txt.text();
+        var ar = arabic(t);
+        if (ar && ar !== t.replace(/^\s+|\s+$/g, '')) txt.text(ar);
+      } catch (e) {}
+    }
+    function hookMenu() {
+      try {
+        var M = L.Menu;
+        if (!M) return;
+        if (typeof M.addButton === 'function' && !M.addButton.__arMenu) {
+          var ab = M.addButton;
+          var wb = function (icon, title, action) {
+            var ar = arabic(title);
+            return ab.call(this, icon, ar || title, action);
+          };
+          wb.__arMenu = true;
+          M.addButton = wb;
+        }
+        if (typeof M.addElement === 'function' && !M.addElement.__arMenu) {
+          var ae = M.addElement;
+          var we = function () {
+            var out = ae.apply(this, arguments);
+            fixEl(out);
+            return out;
+          };
+          we.__arMenu = true;
+          M.addElement = we;
+        }
+      } catch (e) {}
     }
 
     /* ---- menu: translation hook. Whatever the core or the pack already translated wins;
@@ -170,13 +213,21 @@
     function rename() {
       try {
         $('.menu .menu__item').each(function () {
-          var el = $(this).find('.menu__text').first();
-          if (!el.length) return;
-          var t = el.text();
-          var ar = arabic(t);
-          if (ar && ar !== t.replace(/^\s+|\s+$/g, '')) el.text(ar);
+          fixEl($(this));
         });
       } catch (e) {}
+    }
+
+    /* Is there any Russian title on screen right now? Cheap check, used by the timer so it does
+       nothing at all while the menu is Arabic. */
+    function needsFix() {
+      try {
+        var items = document.querySelectorAll('.menu .menu__item .menu__text');
+        for (var i = 0; i < items.length; i++) {
+          if (NAMES[String(items[i].textContent || '').replace(/^\s+|\s+$/g, '')]) return true;
+        }
+      } catch (e) {}
+      return false;
     }
 
     /* ---- settings: same safety net, only on the settings screen ---- */
@@ -195,6 +246,7 @@
       try { if ($('.settings-folder__name').length) sectionText(); } catch (e) {}
     }
 
+    hookMenu();
     forceLang();
     patchApi();
     sections();
@@ -208,9 +260,21 @@
       }
     } catch (e) {}
     try {
+      L.Listener.follow('menu', function () { setTimeout(pass, 60); });
+    } catch (e) {}
+    try {
       var timer = null;
-      var mo = new MutationObserver(function () { if (timer) return; timer = setTimeout(function () { timer = null; pass(); }, 150); });
-      mo.observe(document.body || document.documentElement, { childList: true, subtree: true });
+      var mo = new MutationObserver(function () { if (timer) return; timer = setTimeout(function () { timer = null; pass(); }, 120); });
+      mo.observe(document.body || document.documentElement, { childList: true, subtree: true, characterData: true });
+    } catch (e) {}
+
+    /* Lampa redraws the menu on its own schedule (entering a section, coming back, a module adding
+       a button). This is the net under all of it: every 1.5s, one cheap look at the menu titles,
+       and work only if a Russian one is actually there. */
+    try {
+      setInterval(function () {
+        if (needsFix()) { hookMenu(); rename(); }
+      }, 1500);
     } catch (e) {}
 
     /* If something sets the TMDB language back (the language picker writes it), put it back.
