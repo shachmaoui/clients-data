@@ -18,6 +18,7 @@
     var CHANNEL_ROW_LIMIT = 80;
     var LIST_PAGES = 40;
     var listSeen = {};
+    var rowTotal = {};
     var IMG_BLOCKED = /akwam|dl365/i;
     var CACHE_TTL = 2 * 3600 * 1000;
     var TMDB_KEY = '4ef0d7355d9ffb5151e987764708ce96';
@@ -346,6 +347,7 @@
         }
         getJSON(archiveUrl(row, page), function (data) {
             var docs = (data && data.response && data.response.docs) || [], cards = [], i, c;
+            try { rowTotal[rk] = parseInt((data && data.response && data.response.numFound) || 0, 10) || 0; } catch (e0) { }
             for (i = 0; i < docs.length; i++) {
                 c = cardOfArchive(docs[i]);
                 if (c) cards.push(c);
@@ -971,6 +973,12 @@
                     }
                     return out;
                 }
+                function pagesFor(cards) {
+                    var rk = rowKey(row);
+                    var found = rowTotal[rk] || 0;
+                    if (found > 0) return Math.max(1, Math.ceil(found / PAGE));
+                    return ((cards || []).length >= 10) ? LIST_PAGES : 1;
+                }
                 function stop() {
                     try { if (params) params.page = 999999; } catch (e) { }
                 }
@@ -985,7 +993,7 @@
                         var slice = list.slice(from, from + PAGE);
                         var more = list.length > from + PAGE;
                         if (!more) stop();
-                        done({ results: clean(slice), page: page, total_pages: more ? LIST_PAGES : page });
+                        done({ results: clean(slice), page: page, total_pages: more ? pagesFor(list) : page });
                     }, fail);
                     return;
                 }
@@ -993,7 +1001,7 @@
                     var out = clean(cards);
                     var more = out.length > 0;
                     if (!more) stop();
-                    done({ results: out, page: page, total_pages: more ? LIST_PAGES : page });
+                    done({ results: out, page: page, total_pages: more ? pagesFor(cards) : page });
                 }, fail);
             },
             category: function (p, done) { done({ results: [] }); },
