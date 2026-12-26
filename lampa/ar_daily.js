@@ -23,8 +23,11 @@
         { name: 'ard_akwam_films',   title: 'أفلام أكوام',             type: 'movie',  cat: 'src_akwam_movies', index: 3 },
         { name: 'ard_akwam_series',  title: 'مسلسلات أكوام',           type: 'series', cat: 'src_akwam_series', index: 4 },
         { name: 'ard_shahid_films',  title: 'أفلام شاهد وبس',          type: 'movie',  cat: 'src_shahidwbas_movies', index: 5 },
-        { name: 'ard_myseed_films',  title: 'أفلام ماي سيد — الجديد',  type: 'movie',  cat: 'src_myseed_movies', index: 6 }
+        { name: 'ard_myseed_films',  title: 'أفلام ماي سيد — الجديد',  type: 'movie',  cat: 'src_myseed_movies', index: 6 },
+        { name: 'ard_channels',      title: 'قنوات عربية مباشرة',      type: 'channel', cat: 'ara_m3u', index: 7 }
     ];
+    var M3U_URL = 'https://iptv-org.github.io/iptv/languages/ara.m3u';
+    var CHANNEL_LIMIT = 40;
 
     var mem = {};
     var DIAG = [];
@@ -87,6 +90,76 @@
         try { x.send(); } catch (e5) { finish(fail, 'send'); }
     }
 
+    function getText(url, ok, fail) {
+        var x = null;
+        var done = false;
+        function finish(fn, arg) { if (done) return; done = true; if (fn) fn(arg); }
+        try { x = new XMLHttpRequest(); } catch (e) { finish(fail, 'no xhr'); return; }
+        try { x.open('GET', url, true); } catch (e2) { finish(fail, 'open'); return; }
+        try { x.timeout = 25000; } catch (e3) { }
+        x.onload = function () {
+            if (x.status >= 200 && x.status < 300) finish(ok, x.responseText);
+            else finish(fail, 'HTTP ' + x.status);
+        };
+        x.onerror = function () { finish(fail, 'net'); };
+        x.ontimeout = function () { finish(fail, 'timeout'); };
+        try { x.send(); } catch (e5) { finish(fail, 'send'); }
+    }
+
+    function parseM3U(text) {
+        var lines = String(text || '').split('\n');
+        var out = [], i, meta, url, name, logo, group, comma, line, j;
+        for (i = 0; i < lines.length; i++) {
+            line = lines[i].replace(/\r$/, '');
+            if (line.indexOf('#EXTINF') !== 0) continue;
+            url = '';
+            j = i + 1;
+            while (j < lines.length && lines[j].indexOf('#') === 0) j++;
+            if (j < lines.length) url = String(lines[j]).replace(/\r$/, '').replace(/^\s+|\s+$/g, '');
+            if (!/^https?:\/\//i.test(url)) continue;
+            logo = '';
+            meta = line.match(/tvg-logo="([^"]*)"/i);
+            if (meta) logo = meta[1];
+            group = '';
+            meta = line.match(/group-title="([^"]*)"/i);
+            if (meta) group = meta[1];
+            comma = line.lastIndexOf(',');
+            name = comma >= 0 ? line.slice(comma + 1).replace(/^\s+|\s+$/g, '') : '';
+            if (!name) continue;
+            out.push({ name: name, logo: logo, group: group, url: url });
+            if (out.length >= 400) break;
+        }
+        return out;
+    }
+
+    function cardOfChannel(ch, idx) {
+        return {
+            id: 'ch' + idx,
+            title: ch.name,
+            poster: ch.logo || '',
+            img: ch.logo || '',
+            background_image: ch.logo || '',
+            source: SRC,
+            method: 'movie',
+            ard: { type: 'channel', id: 'ch' + idx, url: ch.url, name: ch.name, group: ch.group || '' }
+        };
+    }
+
+    function fetchChannels(ok, fail) {
+        var cached = cacheRead('channels');
+        if (cached && cached.length) { ok(cached, cached.length); return; }
+        getText(M3U_URL, function (text) {
+            var list = parseM3U(text), cards = [], i;
+            for (i = 0; i < list.length && cards.length < CHANNEL_LIMIT; i++) cards.push(cardOfChannel(list[i], i));
+            if (cards.length) cacheWrite('channels', cards);
+            diag('OK قنوات · ' + cards.length + ' قناة من iptv-org');
+            ok(cards, cards.length);
+        }, function (e) {
+            diag('FAIL قنوات · ' + e);
+            fail(e);
+        });
+    }
+
     function esc(s) {
         return String(s === undefined || s === null ? '' : s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
     }
@@ -121,6 +194,11 @@
     }
 
     function fetchCatalog(row, page, ok, fail) {
+        if (row.type === 'channel') {
+            if (mem.channels) { ok(mem.channels, mem.channels.length); return; }
+            fetchChannels(function (cards, n) { mem.channels = cards; ok(cards, n); }, fail);
+            return;
+        }
         var key = row.cat + '_' + page;
         if (page === 1) {
             if (mem[key]) { ok(mem[key], null); return; }
@@ -225,6 +303,10 @@
     }
 
     function playFilm(x, title) {
+        if (x && x.type === 'channel' && x.url) {
+            playList([{ title: title || x.name || '', url: x.url }], 0);
+            return;
+        }
         Lampa.Noty.show('جارٍ البحث على رابط…');
         getJSON(streamUrl('movie', x.id), function (data) {
             var streams = (data && data.streams) || [];
