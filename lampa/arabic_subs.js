@@ -41,9 +41,7 @@
 
         ensure: function () {
             if (this.el && this.el.parentNode) return this.el;
-            if (!document.body) return null;
-            var el = document.createElement('div');
-            el.id = 'arabic-subs-diag';
+            return null;   /* no on-screen diagnostics: the box is never created */
             el.style.cssText = 'position:fixed;left:16px;top:16px;z-index:2147483000;'
                 + 'max-width:56%;padding:10px 14px;border-radius:8px;'
                 + 'background:rgba(0,0,0,0.75);color:#fff;font:20px/1.35 monospace;'

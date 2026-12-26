@@ -1,46 +1,42 @@
 /*!
- * Lampa: Arabic rows — bootstrap (ES5, one link for the whole pack)
- * v2 — fast start:
- *   • warm start does no network at all: parts are kept in Lampa storage and
- *     keyed by BUILD, so they are read from the device until the build changes;
- *   • the home rows are evaluated first, in order, as soon as their own part
- *     arrives — no artificial delay and no waiting for parts they do not need;
- *   • the heavy parts (menu, Arabic interface, subtitles) are evaluated after
- *     the rows are drawn, not before.
+ * Lampa: Arabic rows — bootstrap v3 (ES5, one link, one request)
+ *
+ *   • cold start pulls ONE file (ar_pack.js, all parts inside, marked) and keeps
+ *     it on the device keyed by BUILD;
+ *   • warm start pulls nothing: the bundle is read from Lampa storage;
+ *   • the home rows are evaluated first, in order, the moment the bundle is
+ *     there — no fixed wait between parts;
+ *   • the Arabic interface and the menu are evaluated after the rows are drawn;
+ *     the subtitles only when a film page is opened;
+ *   • if the bundle cannot be read, it falls back to the individual part files
+ *     that stay published next to it.
  */
 (function () {
     'use strict';
 
-    var BUILD = '20261227a';
+    var BUILD = '20261227b';
     var BASE = 'https://shachmaoui.github.io/clients-data/lampa/';
-    var CACHE = 'ar_pack2_';
-    var OLD = ['ar_pack_core', 'ar_pack_lang', 'ar_pack_ui', 'ar_pack_menu', 'ar_pack_subs', 'ar_pack_fix', 'ar_pack_yt'];
-
-    /* parts the home screen needs before it paints */
-    var NOW = [
-        { key: 'core', file: 'ar_daily_core.js' },
-        { key: 'yt', file: 'ma_yt.js' },
-        { key: 'ako', file: 'ako.js' },
-        { key: 'lang', file: 'arabic_lang.js' },
-        { key: 'fix', file: 'ar_fix.js' }
-    ];
-    /* parts that arrive after the rows are on screen */
-    var LATER = [
-        { key: 'menu', file: 'cub_menu_ar.js', delay: 2500 },
-        { key: 'ui', file: 'arabic_ui.js', delay: 4000 }
-    ];
-    /* subtitles: only when a film page is opened */
-    var SUBS = { key: 'subs', file: 'arabic_subs.js' };
-    var ALL = NOW.concat(LATER).concat([SUBS]);
+    var BUNDLE = 'ar_pack.js';
+    var CACHE = 'ar_bundle_';
     var TTL = 10 * 24 * 3600 * 1000;
 
-    var texts = {};
+    var NOW = ['core', 'yt', 'ako', 'lang', 'fix'];
+    var LATER = [['menu', 2500], ['ui', 4000]];
+    var SUBS = 'subs';
+
+    /* fallback: the individual files, same order */
+    var FILES = {
+        core: 'ar_daily_core.js', yt: 'ma_yt.js', ako: 'ako.js', lang: 'arabic_lang.js',
+        fix: 'ar_fix.js', menu: 'cub_menu_ar.js', ui: 'arabic_ui.js', subs: 'arabic_subs.js'
+    };
+
+    var codes = {};
     var ready = {};
     var startedAt = 0;
-    var nowDone = false;
+    var subsWanted = false;
 
-    function log(msg) {
-        try { if (window.console && console.log) console.log('ar_pack: ' + msg); } catch (e) { }
+    function log(m) {
+        try { if (window.console && console.log) console.log('ar_pack: ' + m); } catch (e) { }
     }
 
     function storeGet(key) {
@@ -65,135 +61,118 @@
         try { window.localStorage.setItem(CACHE + key, payload); } catch (e2) { }
     }
 
-    function dropOld() {
-        var i;
-        for (i = 0; i < OLD.length; i++) {
-            try { if (window.Lampa && Lampa.Storage) Lampa.Storage.set(OLD[i], ''); } catch (e) { }
-            try { window.localStorage.removeItem(OLD[i]); } catch (e2) { }
-        }
-    }
-
-    function cached(key) {
-        var v = storeGet(key);
+    function cachedBundle() {
+        var v = storeGet('all');
         if (!v || v.b !== BUILD) return '';
         if (v.d && (Date.now() - v.d) > TTL) return '';
-        return (typeof v.t === 'string' && v.t.length > 200) ? v.t : '';
+        return (typeof v.t === 'string' && v.t.length > 5000) ? v.t : '';
+    }
+
+    function splitBundle(text) {
+        var parts = String(text).split(/\/\*=p:([a-z]+)=\*\//);
+        var i;
+        for (i = 1; i < parts.length; i += 2) {
+            if (parts[i] && parts[i + 1]) codes[parts[i]] = parts[i + 1];
+        }
+        return codes;
     }
 
     function evalPart(key) {
         if (ready[key]) return;
+        if (!codes[key]) return;
         ready[key] = true;
-        var code = texts[key];
-        if (!code) { log(key + ' ما تحملش'); return; }
-        try { (0, eval)(code); }
+        try { (0, eval)(codes[key]); }
         catch (e) { log(key + ' error: ' + (e && e.message)); }
     }
 
-    /* evaluate the home parts in order as soon as each one is on the device */
     function pump() {
-        var i, p;
+        var i;
         for (i = 0; i < NOW.length; i++) {
-            p = NOW[i];
-            if (ready[p.key]) continue;
-            if (!texts[p.key]) return;
-            evalPart(p.key);
+            if (ready[NOW[i]]) continue;
+            if (!codes[NOW[i]]) return;
+            evalPart(NOW[i]);
         }
-        nowDone = true;
     }
 
-    function evalLater() {
+    function laterRun() {
         var i;
         for (i = 0; i < LATER.length; i++) {
             (function (p) {
-                var wait = p.delay - (Date.now() - startedAt);
+                var wait = p[1] - (Date.now() - startedAt);
                 if (wait < 0) wait = 0;
-                setTimeout(function () {
-                    if (ready[p.key]) return;
-                    if (!texts[p.key]) { pendingLater[p.key] = 1; return; }
-                    evalPart(p.key);
-                }, wait);
+                setTimeout(function () { evalPart(p[0]); }, wait);
             })(LATER[i]);
         }
     }
 
-    var pendingLater = {};
-
-    /* subtitles load the first time a film page opens, never at start */
     function wantSubs() {
-        if (ready[SUBS.key] || texts[SUBS.key]) { if (texts[SUBS.key]) evalPart(SUBS.key); return; }
-        if (fetching[SUBS.key]) return;
-        fetching[SUBS.key] = 1;
-        fetchPart(SUBS, function () { evalPart(SUBS.key); });
+        subsWanted = true;
+        if (codes[SUBS]) { evalPart(SUBS); return; }
+        fetchOne(SUBS);
     }
-    var fetching = {};
 
-    function fetchPart(p, onDone) {
-        var url = BASE + p.file + '?v=' + BUILD;
-        var x = null, done = false;
-        function finish(ok, text) {
-            if (done) return;
-            done = true;
-            if (ok && text && text.length > 200) {
-                texts[p.key] = text;
-                if (text.length > 2000) storeSet(p.key, text);
-            } else {
-                var back = cached(p.key);
-                if (back) { texts[p.key] = back; log(p.key + ' من الكاش'); }
-            }
-            if (onDone) onDone(p.key);
+    var fetching = {};
+    function fetchOne(key) {
+        if (fetching[key] || codes[key]) return;
+        fetching[key] = 1;
+        var url = BASE + FILES[key] + '?v=' + BUILD;
+        var x = null;
+        function fin(ok, text) {
+            fetching[key] = 0;
+            if (ok && text && text.length > 200) { codes[key] = text; }
+            if (key === SUBS) { if (codes[SUBS]) evalPart(SUBS); return; }
+            pump();
+            if (key === 'menu' || key === 'ui') evalPart(key);
         }
-        try { x = new XMLHttpRequest(); } catch (e) { finish(false); return; }
-        try { x.open('GET', url, true); } catch (e2) { finish(false); return; }
+        try { x = new XMLHttpRequest(); } catch (e) { fin(false); return; }
+        try { x.open('GET', url, true); } catch (e2) { fin(false); return; }
         try { x.timeout = 20000; } catch (e3) { }
         x.onload = function () {
-            if (x.status >= 200 && x.status < 300 && x.responseText) finish(true, x.responseText);
-            else finish(false);
+            if (x.status >= 200 && x.status < 300 && x.responseText) fin(true, x.responseText);
+            else fin(false);
         };
-        x.onerror = function () { finish(false); };
-        x.ontimeout = function () { finish(false); };
-        try { x.send(); } catch (e4) { finish(false); }
+        x.onerror = function () { fin(false); };
+        x.ontimeout = function () { fin(false); };
+        try { x.send(); } catch (e4) { fin(false); }
     }
 
-    function start() {
-        var i, p, warm = true;
-        startedAt = Date.now();
+    /* bundle failed: go back to the published part files, home rows first */
+    function fallback() {
+        log('bundle fallback');
+        var i;
+        for (i = 0; i < NOW.length; i++) fetchOne(NOW[i]);
+    }
 
-        for (i = 0; i < ALL.length; i++) {
-            p = ALL[i];
-            if (p.key === SUBS.key) continue;        /* subtitles wait for a film page */
-            var c = cached(p.key);
-            if (c) texts[p.key] = c;
-            else if (p.key !== 'fix') warm = false;    /* ar_fix is tiny: always fetched */
-        }
-
-        if (warm) {
-            log('warm ' + BUILD);
-            pump();
-            evalLater();
-            watchFull();
-            return;
-        }
-
-        for (i = 0; i < ALL.length; i++) {
-            p = ALL[i];
-            if (p.key === SUBS.key) continue;        /* fetched on the first film page */
-            if (texts[p.key] && p.key !== 'fix') continue;
-            fetchPart(p, function (key) {
-                if (pendingLater[key]) { delete pendingLater[key]; evalPart(key); return; }
+    function fetchBundle() {
+        var url = BASE + BUNDLE + '?v=' + BUILD;
+        var x = null, done = false;
+        function fin(ok, text) {
+            if (done) return;
+            done = true;
+            if (ok && text && text.length > 5000 && text.indexOf('/*=p:core=*/') >= 0) {
+                storeSet('all', text);
+                splitBundle(text);
                 pump();
-            });
+                laterRun();
+                return;
+            }
+            fallback();
         }
-        pump();
-        evalLater();
-        watchFull();
+        try { x = new XMLHttpRequest(); } catch (e) { fin(false); return; }
+        try { x.open('GET', url, true); } catch (e2) { fin(false); return; }
+        try { x.timeout = 25000; } catch (e3) { }
+        x.onload = function () {
+            if (x.status >= 200 && x.status < 300 && x.responseText) fin(true, x.responseText);
+            else fin(false);
+        };
+        x.onerror = function () { fin(false); };
+        x.ontimeout = function () { fin(false); };
+        try { x.send(); } catch (e4) { fin(false); }
     }
 
-    var watching = false;
     function watchFull() {
-        if (watching) return;
         try {
             if (!window.Lampa || !Lampa.Listener || !Lampa.Listener.follow) return;
-            watching = true;
             Lampa.Listener.follow('full', function (e) {
                 if (!e || !e.type) return;
                 if (e.type === 'complite' || e.type === 'start' || e.type === 'create') wantSubs();
@@ -201,12 +180,26 @@
         } catch (e2) { }
     }
 
+    function start() {
+        startedAt = Date.now();
+        var text = cachedBundle();
+        if (text) {
+            log('warm ' + BUILD);
+            splitBundle(text);
+            pump();
+            laterRun();
+            watchFull();
+            return;
+        }
+        watchFull();
+        fetchBundle();
+    }
+
     var tries = 0;
     var timer = setInterval(function () {
-        tries = tries + 1;
+        tries++;
         if (window.Lampa && Lampa.Storage) {
             clearInterval(timer);
-            dropOld();
             start();
         } else if (tries > 300) {
             clearInterval(timer);
