@@ -13,7 +13,7 @@
 (function () {
     'use strict';
 
-    var BUILD = '20261232a';
+    var BUILD = '20261231a';
     var BASE = 'https://shachmaoui.github.io/clients-data/lampa/';
     var ROWS_BUNDLE = 'ar_pack.js';
     var UI_BUNDLE = 'ar_pack_ui.js';
