@@ -839,34 +839,74 @@
     }
 
     var rowsPatched = false;
+    function isOurs(line) {
+        return String((line && line.url) || '').indexOf('ard:') === 0;
+    }
+    function filterLines(data) {
+        try {
+            if (!data) return data;
+            var list = null;
+            if (typeof data.length === 'number') list = data;
+            else if (data.results && typeof data.results.length === 'number') list = data.results;
+            if (!list || !list.length) return data;
+            var out = [], ours = 0, i;
+            for (i = 0; i < list.length; i++) {
+                if (isOurs(list[i])) { ours = ours + 1; out.push(list[i]); }
+            }
+            if (!ours) return data;
+            if (list === data) return out;
+            data.results = out;
+            return data;
+        } catch (e) { return data; }
+    }
     function hideTmdbRows() {
-        if (rowsPatched) return;
         var Api = (window.Lampa && Lampa.Api) ? Lampa.Api : null;
-        if (!Api || typeof Api.partNext !== 'function') return;
-        var orig = Api.partNext;
-        Api.partNext = function (parts, limit, loaded, empty) {
-            try {
-                if (parts && parts.length) {
-                    var keep = [], ours = 0, i, p, n;
-                    for (i = 0; i < parts.length; i++) {
-                        p = parts[i];
-                        if (!p) continue;
-                        n = p.row_name;
-                        if (n && /^(tmdb_|cub_)/.test(n)) continue;
-                        if (!n && typeof p === 'function') continue;
-                        if (n && /^r\d+$/.test(n)) ours = ours + 1;
-                        keep.push(p);
+        if (!Api) return false;
+        var ok = true, i, src;
+        var names = ['tmdb', 'cub'];
+        if (Api.sources) {
+            for (i = 0; i < names.length; i++) {
+                src = Api.sources[names[i]];
+                if (!src || typeof src.main !== 'function' || src.__ardMain) continue;
+                (function (s) {
+                    var orig = s.main;
+                    s.main = function (params, complete, error) {
+                        var wrapped = function (data) { if (complete) complete(filterLines(data)); };
+                        try { return orig.call(s, params, wrapped, error); } catch (e) { if (error) error(); }
+                    };
+                    s.__ardMain = true;
+                })(src);
+                diag('تم تعطيل صفوف ' + names[i]);
+            }
+        } else { ok = false; }
+        if (typeof Api.partNext === 'function' && !Api.__ardPartNext) {
+            var origNext = Api.partNext;
+            Api.partNext = function (parts, limit, loaded, empty) {
+                try {
+                    if (parts && parts.length) {
+                        var keep = [], ours = 0, j, p, n;
+                        for (j = 0; j < parts.length; j++) {
+                            p = parts[j];
+                            if (!p) continue;
+                            n = p.row_name;
+                            if (n && /^(tmdb_|cub_)/.test(n)) continue;
+                            if (!n && typeof p === 'function') continue;
+                            if (n && /^r\d+$/.test(n)) ours = ours + 1;
+                            keep.push(p);
+                        }
+                        if (ours > 0 && keep.length) {
+                            parts.length = 0;
+                            for (j = 0; j < keep.length; j++) parts.push(keep[j]);
+                        }
                     }
-                    if (ours > 0 && keep.length) {
-                        parts.length = 0;
-                        for (i = 0; i < keep.length; i++) parts.push(keep[i]);
-                    }
-                }
-            } catch (e) { }
-            return orig.call(Api, parts, 100, loaded, empty);
-        };
-        rowsPatched = true;
-        diag('تم تعطيل صفوف TMDB');
+                } catch (e) { }
+                return origNext.call(Api, parts, 100, loaded, empty);
+            };
+            Api.__ardPartNext = true;
+            diag('تم تعطيل صفوف TMDB');
+        }
+        rowsPatched = (Api.sources && Api.sources.tmdb && Api.sources.tmdb.__ardMain) ? true : rowsPatched;
+        return ok;
     }
 
     var sourceReady = false;
@@ -1101,6 +1141,13 @@
             if (bootEarly() || tries > 300) clearInterval(timer);
         }, 200);
     }
+
+    var patchTries = 0;
+    var patchTimer = setInterval(function () {
+        patchTries++;
+        if (rowsPatched || patchTries > 150) { clearInterval(patchTimer); return; }
+        try { hideTmdbRows(); } catch (e) { }
+    }, 200);
 
     if (window.appready) init();
     else Lampa.Listener.follow('app', function (e) { if (e && e.type === 'ready') init(); });
