@@ -220,10 +220,9 @@
 
     var rowsDone = false, regKinds = {};
     function registerRows() {
-        /* runtime guard (main's instruction): nothing is registered up front. On start we ask YouTube
-           for one of our own videos; only if the manifest comes back usable do the three rows exist.
-           LOGIN_REQUIRED, a bad manifest URL or any other failure and the home has no YouTube row at all. */
-        if (!window.__MAYT_OK) return false;
+        /* main's call (26 Dec 18:20): the rows are visible unconditionally. He was watching them play
+           on his TV while a probe run from our datacenter IP said they could not. A row that fails
+           fails on his screen where he can tell us, instead of being hidden on our guess. */
         if (rowsDone) return true;
         if (!window.Lampa || !Lampa.ContentRows || typeof Lampa.ContentRows.add !== 'function') return false;
         var ord = kindOrder(), i, kind, idx = 0.4;   /* top of the home, in order */
