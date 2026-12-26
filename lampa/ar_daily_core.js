@@ -376,7 +376,7 @@
         var isTv = (type === 'series');
         return {
             id: 'tmdb:' + m.id, title: title,
-            poster: imgUrl(poster, 300), img: imgUrl(poster, 300), background_image: imgUrl(bg, 780),
+            poster: imgUrl(poster, 220), img: imgUrl(poster, 220), background_image: imgUrl(bg, 780),
             overview: m.overview || '', release_date: m.release_date || m.first_air_date || '',
             vote_average: m.vote_average || 0, source: SRC, method: isTv ? 'tv' : 'movie',
             ard: { type: 'foreign', id: m.id, name: title, sub: isTv ? 'series' : 'movie' }
@@ -473,7 +473,7 @@
         var poster = m.poster || '';
         return {
             id: 'cm:' + m.id, title: m.name || '',
-            poster: imgUrl(poster, 300), img: imgUrl(poster, 300), background_image: imgUrl(m.background || poster, 600),
+            poster: imgUrl(poster, 220), img: imgUrl(poster, 220), background_image: imgUrl(m.background || poster, 600),
             overview: m.description || '', release_date: m.releaseInfo || '',
             vote_average: parseFloat(m.imdbRating) || 0, source: SRC,
             method: (rowType === 'series' ? 'tv' : 'movie'),
@@ -795,8 +795,8 @@
             cards.push({
                 id: 'hist' + i,
                 title: title,
-                poster: imgUrl(poster, 300),
-                img: imgUrl(poster, 300),
+                poster: imgUrl(poster, 220),
+                img: imgUrl(poster, 220),
                 background_image: imgUrl(poster, 600),
                 overview: h.overview || '',
                 release_date: h.release_date || '',
@@ -819,8 +819,8 @@
             out.push({
                 id: it.id,
                 title: it.t,
-                poster: imgUrl(it.p, 300),
-                img: imgUrl(it.p, 300),
+                poster: imgUrl(it.p, 220),
+                img: imgUrl(it.p, 220),
                 background_image: imgUrl(it.p, 600),
                 overview: '',
                 release_date: '',

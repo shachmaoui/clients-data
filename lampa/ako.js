@@ -80,8 +80,8 @@
         return {
             id: m.id,
             title: m.name || '',
-            poster: img(m.poster || m.landscapePoster, 300),
-            img: img(m.poster || m.landscapePoster, 300),
+            poster: img(m.poster || m.landscapePoster, 220),
+            img: img(m.poster || m.landscapePoster, 220),
             background_image: img(m.background || m.poster || m.landscapePoster, 600),
             overview: m.description || '',
             release_date: String(m.releaseInfo || m.year || ''),
