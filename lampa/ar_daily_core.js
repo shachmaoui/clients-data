@@ -777,9 +777,171 @@
         addParam({ name: 'allsources', type: 'static', title: 'كل المصادر', description: 'كيفتح لائحة فيها كل الكتالوغات و القنوات و الإذاعات', onRender: function (row) { row.on('hover:enter', function () { openMore(); }); } });
         addParam({ name: 'diag', type: 'static', title: 'تشخيص', description: 'كيشوف واش كل شي خدام و كيبين النتيجة', onRender: function (row) { row.on('hover:enter', function () { runDiag(); }); } });
         addParam({
+            name: 'errlog', type: 'static', title: 'سجل الأخطاء', description: 'آخر الأخطاء من كل أجزاء الإضافة فبلاصة واحدة. اضغط عليه باش تمسحو.',
+            onRender: function (row) {
+                try {
+                    var d = row.find('.settings-param__descr');
+                    if (d.length) d.text(logText());
+                    row.on('hover:enter', function () {
+                        try { Lampa.Storage.set('ar_log', '[]'); } catch (e) { }
+                        Lampa.Noty.show('تمسح السجل');
+                    });
+                } catch (e) { }
+            }
+        });
+        addParam({
+            name: 'backup', type: 'static', title: 'نسخة احتياطية', description: 'كيحفظ لائحة الإضافات و الإعدادات. اضغط عليه باش ترجع للنسخة.',
+            onRender: function (row) {
+                try {
+                    var d = row.find('.settings-param__descr');
+                    if (d.length) d.text(backupText());
+                    row.on('hover:enter', function () {
+                        var ok = restoreBackup();
+                        Lampa.Noty.show(ok ? 'رجعت النسخة. عاود حل لامبا.' : 'ما كايناش نسخة');
+                    });
+                } catch (e) { }
+            }
+        });
+        addParam({
+            name: 'backup_now', type: 'static', title: 'خذ نسخة دابا', description: 'كيسجل لائحة الإضافات و الإعدادات الحالية',
+            onRender: function (row) {
+                row.on('hover:enter', function () {
+                    var ok = backupNow();
+                    Lampa.Noty.show(ok ? 'تاخدات النسخة' : 'ما قدرتش');
+                });
+            }
+        });
+        addParam({
             name: 'refresh', type: 'static', title: 'تحديث دابا', description: 'كيمسح الكاش و كيجيب أحدث الأفلام من جديد',
             onRender: function (row) { row.on('hover:enter', function () { clearCache(); Lampa.Noty.show('تم المسح. سد لامبا و عاود حلها باش تجيب الجديد.'); }); }
         });
+    }
+
+    /* ---------- 61: back up Lampa's plugin list and settings before anything changes ---------- */
+
+    function backupNow() {
+        try {
+            if (!window.Lampa || !Lampa.Storage) return false;
+            var snap = { t: Date.now(), plugins: Lampa.Storage.get('plugins', []), items: {} };
+            var keys = ['start_page', 'source', 'language', 'interface_size', 'card_interface', 'player',
+                'plugins_use', 'animation', 'effects', 'screensaver', 'timecode'];
+            var i, v;
+            for (i = 0; i < keys.length; i++) {
+                try { v = Lampa.Storage.get(keys[i], null); if (v !== null && v !== '') snap.items[keys[i]] = v; } catch (e) { }
+            }
+            Lampa.Storage.set('ar_backup', JSON.stringify(snap));
+            return true;
+        } catch (e) { return false; }
+    }
+
+    function restoreBackup() {
+        try {
+            var raw = Lampa.Storage.get('ar_backup', '');
+            var snap = typeof raw === 'string' ? JSON.parse(raw) : raw;
+            if (!snap) return false;
+            if (snap.plugins) Lampa.Storage.set('plugins', snap.plugins);
+            var k;
+            for (k in snap.items) {
+                if (!Object.prototype.hasOwnProperty.call(snap.items, k)) continue;
+                try { Lampa.Storage.set(k, snap.items[k]); } catch (e) { }
+            }
+            return true;
+        } catch (e2) { return false; }
+    }
+
+    function backupText() {
+        try {
+            var raw = Lampa.Storage.get('ar_backup', '');
+            var snap = typeof raw === 'string' ? JSON.parse(raw) : raw;
+            if (!snap) return 'ما كايناش نسخة احتياطية';
+            var list = snap.plugins || [], urls = [], i, u;
+            for (i = 0; i < list.length && i < 12; i++) {
+                u = String((list[i] && list[i].url) || list[i] || '');
+                try { u = u.split('/')[2] || u; } catch (e) { }
+                urls.push(u);
+            }
+            return 'نسخة ' + new Date(snap.t).toLocaleDateString() + ' · إضافات ' + list.length + ': ' + urls.join(' , ');
+        } catch (e3) { return 'خطأ ف النسخة'; }
+    }
+
+    /* ---------- 51: remove plugins only from an explicit published list ---------- */
+
+    function normUrl(u) {
+        var s2 = String(u || '').toLowerCase();
+        s2 = s2.replace(/^https?:\/\//, '').replace(/\?.*$/, '').replace(/\/$/, '');
+        return s2;
+    }
+
+    function protectedUrl(u) {
+        var n = normUrl(u);
+        return n.indexOf('shachmaoui.github.io') === 0 || n.indexOf('cub.best') >= 0 ||
+            n.indexOf('yumata.github.io') === 0 || n.indexOf('localhost') === 0;
+    }
+
+    function applyRemoval() {
+        getJSON(BASE + 'ar_remove.json', function (d) {
+            var list = (d && d.urls) || [], i, j, plugs, u, n, removed = [], keep;
+            if (!list.length) return;
+            try { plugs = Lampa.Storage.get('plugins', []) || []; } catch (e) { plugs = []; }
+            if (!plugs.length) return;
+            keep = [];
+            for (i = 0; i < plugs.length; i++) {
+                u = String((plugs[i] && plugs[i].url) || plugs[i] || '');
+                n = normUrl(u);
+                var hit = false;
+                if (!protectedUrl(u)) {
+                    for (j = 0; j < list.length; j++) {
+                        if (n === normUrl(list[j])) { hit = true; break; }
+                    }
+                }
+                if (hit) removed.push(u); else keep.push(plugs[i]);
+            }
+            if (!removed.length) return;
+            backupNow();
+            try { Lampa.Storage.set('plugins', keep); } catch (e2) { }
+            try { Lampa.Storage.set('ar_removed', JSON.stringify({ t: Date.now(), urls: removed })); } catch (e3) { }
+            diag('removed ' + removed.length + ' plugin(s)');
+        }, function () { }, 6000);
+    }
+
+    /* ---------- 77: one error log, in one place ---------- */
+
+    function logPush(kind, text, extra) {
+        try {
+            var raw = Lampa.Storage.get('ar_log', '');
+            var list = typeof raw === 'string' && raw ? JSON.parse(raw) : (raw || []);
+            if (!list || typeof list.length !== 'number') list = [];
+            list.push({ t: Date.now(), k: kind, m: String(text || '').slice(0, 200), x: String(extra || '').slice(0, 120) });
+            while (list.length > 40) list.shift();
+            Lampa.Storage.set('ar_log', JSON.stringify(list));
+        } catch (e) { }
+    }
+
+    function logText() {
+        try {
+            var raw = Lampa.Storage.get('ar_log', '');
+            var list = typeof raw === 'string' && raw ? JSON.parse(raw) : (raw || []);
+            if (!list || !list.length) return 'ما كاين حتى خطأ';
+            var out = [], i, e;
+            for (i = Math.max(0, list.length - 3); i < list.length; i++) {
+                e = list[i] || {};
+                out.push(new Date(e.t).toLocaleTimeString() + ' ' + (e.k || '') + ': ' + (e.m || ''));
+            }
+            return out.join(' | ');
+        } catch (e2) { return 'خطأ ف السجل'; }
+    }
+
+    function installErrorLog() {
+        try {
+            if (window.__AR_ERRLOG) return;
+            window.__AR_ERRLOG = true;
+            window.addEventListener('error', function (ev) {
+                try { logPush('error', ev && ev.message, (ev && ev.filename ? String(ev.filename).split('/').pop() : '') + ':' + (ev && ev.lineno)); } catch (e) { }
+            });
+            window.addEventListener('unhandledrejection', function (ev) {
+                try { logPush('promise', (ev && ev.reason && (ev.reason.message || ev.reason)) || ''); } catch (e) { }
+            });
+        } catch (e2) { }
     }
 
     var earlyDone = false;
@@ -978,6 +1140,9 @@
     function bootEarly() {
         if (earlyDone) return true;
         if (!window.Lampa || !Lampa.Storage) return false;
+        installErrorLog();
+        try { if (!Lampa.Storage.get('ar_backup', '')) backupNow(); } catch (e) { }
+        try { applyRemoval(); } catch (e2) { }
         registerSource();
         patchParts();
         patchMainApi();
