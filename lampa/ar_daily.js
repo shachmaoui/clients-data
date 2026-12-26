@@ -14,20 +14,76 @@
     ];
     var ROW_LIMIT = 30;
     var PAGE = 50;
+    var ROW_PAGES = 2;
+    var CHANNEL_ROW_LIMIT = 80;
+    var IMG_BLOCKED = /akwam|dl365/i;
     var CACHE_TTL = 2 * 3600 * 1000;
     var ICON = '<svg viewBox="0 0 24 24" fill="currentColor"><path d="M3 5h18a1 1 0 0 1 1 1v12a1 1 0 0 1-1 1H3a1 1 0 0 1-1-1V6a1 1 0 0 1 1-1zm1 2v10h16V7H4zm2 2h4.5v4.5H6V9zm6 0h6v2h-6V9zm0 3h6v1.5h-6V12z"/></svg>';
 
     var ROWS = [
-        { name: 'ard_latest_films',  title: 'أفلام عربية — الجديد',   type: 'movie',  cat: 'arabic_latest_movies', index: 1 },
-        { name: 'ard_latest_series', title: 'مسلسلات عربية — الجديد',  type: 'series', cat: 'arabic_latest_series', index: 2 },
-        { name: 'ard_akwam_films',   title: 'أفلام أكوام',             type: 'movie',  cat: 'src_akwam_movies', index: 3 },
-        { name: 'ard_akwam_series',  title: 'مسلسلات أكوام',           type: 'series', cat: 'src_akwam_series', index: 4 },
-        { name: 'ard_shahid_films',  title: 'أفلام شاهد وبس',          type: 'movie',  cat: 'src_shahidwbas_movies', index: 5 },
-        { name: 'ard_myseed_films',  title: 'أفلام ماي سيد — الجديد',  type: 'movie',  cat: 'src_myseed_movies', index: 6 },
-        { name: 'ard_channels',      title: 'قنوات عربية مباشرة',      type: 'channel', cat: 'ara_m3u', index: 7 }
+        { name: 'r1', index: 1, title: 'مسرحيات عربية — أرشيف', type: 'movie', kind: 'archive', query: 'mediatype:movies AND (subject:مسرحيات OR title:مسرحية)' },
+        { name: 'r2', index: 2, title: 'أفلام عربية قديمة — أرشيف', type: 'movie', kind: 'archive', query: 'mediatype:movies AND title:(فيلم) AND year:[1930 TO 1999]' },
+        { name: 'r3', index: 3, title: '3isk — أفلام', type: 'movie', cat: 'src_3isk_movies' },
+        { name: 'r4', index: 4, title: '3isk — مسلسلات', type: 'series', cat: 'src_3isk_series' },
+        { name: 'r5', index: 5, title: 'Krmzy — مسلسلات', type: 'series', cat: 'src_krmzy_series' },
+        { name: 'r6', index: 6, title: 'QDrama — دراما آسيوية', type: 'series', cat: 'src_qdrama_series' },
+        { name: 'r7', index: 7, title: 'AflamStream — مسلسلات', type: 'series', cat: 'src_aflamstream_series' },
+        { name: 'r8', index: 8, title: 'EGYBET — مسلسلات', type: 'series', cat: 'src_egybet_series' },
+        { name: 'r9', index: 9, title: 'Animerco — أنيمي', type: 'series', cat: 'src_animerco_series' },
+        { name: 'r10', index: 10, title: 'WitAnime — أنيمي', type: 'series', cat: 'src_witanime_series' },
+        { name: 'r11', index: 11, title: 'مسرحيات مصرية', type: 'movie', cat: 'arabic_search_movies', query: 'مسرحية' },
+        { name: 'r12', index: 12, title: 'مسرحيات إسماعيل يس', type: 'movie', cat: 'arabic_search_movies', query: 'اسماعيل يس' },
+        { name: 'r13', index: 13, title: 'قنوات عربية مباشرة', type: 'channel', kind: 'm3u', m3u: 'https://iptv-org.github.io/iptv/languages/ara.m3u' },
+        { name: 'r14', index: 14, title: 'قنوات أفلام', type: 'channel', kind: 'm3u', m3u: 'https://iptv-org.github.io/iptv/categories/movies.m3u' },
+        { name: 'r15', index: 15, title: 'قنوات المغرب', type: 'channel', kind: 'm3u', m3u: 'https://iptv-org.github.io/iptv/countries/ma.m3u' },
+        { name: 'r16', index: 16, title: 'قنوات مصر', type: 'channel', kind: 'm3u', m3u: 'https://iptv-org.github.io/iptv/countries/eg.m3u' },
+        { name: 'r17', index: 17, title: 'قنوات السعودية', type: 'channel', kind: 'm3u', m3u: 'https://iptv-org.github.io/iptv/countries/sa.m3u' },
+        { name: 'r18', index: 18, title: 'قنوات الإمارات', type: 'channel', kind: 'm3u', m3u: 'https://iptv-org.github.io/iptv/countries/ae.m3u' },
+        { name: 'r19', index: 19, title: 'قنوات الجزائر', type: 'channel', kind: 'm3u', m3u: 'https://iptv-org.github.io/iptv/countries/dz.m3u' },
+        { name: 'r20', index: 20, title: 'إذاعات المغرب', type: 'channel', kind: 'radio', m3u: 'https://de1.api.radio-browser.info/json/stations/search?countrycode=MA&language=arabic&limit=120&hidebroken=true&order=clickcount&reverse=true' },
+        { name: 'r21', index: 21, title: 'إذاعات مصر', type: 'channel', kind: 'radio', m3u: 'https://de1.api.radio-browser.info/json/stations/search?countrycode=EG&language=arabic&limit=120&hidebroken=true&order=clickcount&reverse=true' },
+        { name: 'r22', index: 22, title: 'إذاعات السعودية', type: 'channel', kind: 'radio', m3u: 'https://de1.api.radio-browser.info/json/stations/search?countrycode=SA&language=arabic&limit=120&hidebroken=true&order=clickcount&reverse=true' },
+        { name: 'r23', index: 23, title: 'إذاعات الإمارات', type: 'channel', kind: 'radio', m3u: 'https://de1.api.radio-browser.info/json/stations/search?countrycode=AE&language=arabic&limit=120&hidebroken=true&order=clickcount&reverse=true' },
+        { name: 'r24', index: 24, title: '⚠ الجديد — أفلام عربية', type: 'movie', cat: 'arabic_latest_movies' },
+        { name: 'r25', index: 25, title: '⚠ الجديد — مسلسلات عربية', type: 'series', cat: 'arabic_latest_series' },
+        { name: 'r26', index: 26, title: '⚠ ShoofLive — أفلام عربية', type: 'movie', cat: 'src_shooflive_arabic_movies' },
+        { name: 'r27', index: 27, title: '⚠ ShoofLive — مسلسلات عربية', type: 'series', cat: 'src_shooflive_arabic_series' },
+        { name: 'r28', index: 28, title: '⚠ ShoofLive — مسلسلات تركية', type: 'series', cat: 'src_shooflive_turkish_series' },
+        { name: 'r29', index: 29, title: '⚠ أكوام — أفلام', type: 'movie', cat: 'src_akwam_movies' },
+        { name: 'r30', index: 30, title: '⚠ أكوام — مسلسلات', type: 'series', cat: 'src_akwam_series' },
+        { name: 'r31', index: 31, title: '⚠ MySeed — أفلام', type: 'movie', cat: 'src_myseed_movies' },
+        { name: 'r32', index: 32, title: '⚠ MySeed — مسلسلات', type: 'series', cat: 'src_myseed_series' },
+        { name: 'r33', index: 33, title: '⚠ EGYBET — أفلام', type: 'movie', cat: 'src_egybet_movies' },
+        { name: 'r34', index: 34, title: '⚠ EgyBeest — أفلام', type: 'movie', cat: 'src_egybeest_movies' },
+        { name: 'r35', index: 35, title: '⚠ EgyBeest — مسلسلات', type: 'series', cat: 'src_egybeest_series' },
+        { name: 'r36', index: 36, title: '⚠ AflamStream — أفلام', type: 'movie', cat: 'src_aflamstream_movies' },
+        { name: 'r37', index: 37, title: '⚠ شاهد وبس — أفلام', type: 'movie', cat: 'src_shahidwbas_movies' },
+        { name: 'r38', index: 38, title: '⚠ شاهد وبس — مسلسلات', type: 'series', cat: 'src_shahidwbas_series' },
+        { name: 'r39', index: 39, title: '⚠ TuniFlix — أفلام تونسية', type: 'movie', cat: 'src_tuniflix_movies' },
+        { name: 'r40', index: 40, title: '⚠ Aflaam — أفلام', type: 'movie', cat: 'src_aflaam_movies' },
+        { name: 'r41', index: 41, title: '⚠ Aflaam — مسلسلات', type: 'series', cat: 'src_aflaam_series' },
+        { name: 'r42', index: 42, title: '⚠ AlooyTv — مسلسلات', type: 'series', cat: 'src_alooytv_series' },
+        { name: 'r43', index: 43, title: '⚠ LodyNet — مسلسلات', type: 'series', cat: 'src_lodynet_series' },
+        { name: 'r44', index: 44, title: '⚠ Eseek — مسلسلات', type: 'series', cat: 'src_eseek_series' },
+        { name: 'r45', index: 45, title: '⚠ Asia2TV — مسلسلات', type: 'series', cat: 'src_aia2tv_series' },
+        { name: 'r46', index: 46, title: '⚠ 5TV — مسلسلات', type: 'series', cat: 'src_5tv_series' },
+        { name: 'r47', index: 47, title: '⚠ MoviesDrive — أفلام', type: 'movie', cat: 'src_moviesdrive_movies' },
+        { name: 'r48', index: 48, title: '⚠ MoviesDrive — مسلسلات', type: 'series', cat: 'src_moviesdrive_series' },
+        { name: 'r49', index: 49, title: '⚠ Bollyflix — أفلام هندية', type: 'movie', cat: 'src_bollyflix_movies' },
+        { name: 'r50', index: 50, title: '⚠ Bollyflix — مسلسلات هندية', type: 'series', cat: 'src_bollyflix_series' },
+        { name: 'r51', index: 51, title: '⚠ RamoFlix — أفلام', type: 'movie', cat: 'src_ramoflix_movies' },
+        { name: 'r52', index: 52, title: '⚠ RamoFlix — مسلسلات', type: 'series', cat: 'src_ramoflix_series' },
+        { name: 'r53', index: 53, title: '⚠ FlixMomo — أفلام', type: 'movie', cat: 'src_flixmomo_movies' },
+        { name: 'r54', index: 54, title: '⚠ FlixMomo — مسلسلات', type: 'series', cat: 'src_flixmomo_series' },
+        { name: 'r55', index: 55, title: '⚠ Cineby — أفلام', type: 'movie', cat: 'src_cinebymom_movies' },
+        { name: 'r56', index: 56, title: '⚠ Cineby — مسلسلات', type: 'series', cat: 'src_cinebymom_series' },
+        { name: 'r57', index: 57, title: '⚠ مباريات معادة', type: 'movie', cat: 'src_replaymatch_movies' },
+        { name: 'r58', index: 58, title: '⚠ Anime3rb — أنيمي', type: 'series', cat: 'src_anim3rb_series' },
+        { name: 'r59', index: 59, title: '⚠ Anime4Up — أنيمي', type: 'series', cat: 'src_anime4up_series' },
+        { name: 'r60', index: 60, title: '⚠ Anime Phoenix — أنيمي', type: 'series', cat: 'src_animephoenix_series' },
+        { name: 'r61', index: 61, title: '⚠ أفلام مصرية', type: 'movie', cat: 'arabic_search_movies', query: 'فيلم مصري' }
     ];
     var M3U_URL = 'https://iptv-org.github.io/iptv/languages/ara.m3u';
-    var CHANNEL_LIMIT = 40;
 
     var mem = {};
     var DIAG = [];
@@ -136,38 +192,120 @@
         return {
             id: 'ch' + idx,
             title: ch.name,
-            poster: ch.logo || '',
-            img: ch.logo || '',
-            background_image: ch.logo || '',
+            poster: imgUrl(ch.logo || '', 200),
+            img: imgUrl(ch.logo || '', 200),
+            background_image: imgUrl(ch.logo || '', 400),
             source: SRC,
             method: 'movie',
             ard: { type: 'channel', id: 'ch' + idx, url: ch.url, name: ch.name, group: ch.group || '' }
         };
     }
 
-    function fetchChannels(ok, fail) {
-        var cached = cacheRead('channels');
-        if (cached && cached.length) { ok(cached, cached.length); return; }
-        getText(M3U_URL, function (text) {
-            var list = parseM3U(text), cards = [], i;
-            for (i = 0; i < list.length && cards.length < CHANNEL_LIMIT; i++) cards.push(cardOfChannel(list[i], i));
-            if (cards.length) cacheWrite('channels', cards);
-            diag('OK قنوات · ' + cards.length + ' قناة من iptv-org');
-            ok(cards, cards.length);
-        }, function (e) {
-            diag('FAIL قنوات · ' + e);
-            fail(e);
-        });
+    function archiveUrl(row, page) {
+        return 'https://archive.org/advancedsearch.php?q=' + encodeURIComponent(row.query) +
+            '&fl%5B%5D=identifier&fl%5B%5D=title&fl%5B%5D=year&rows=' + PAGE +
+            '&page=' + (page || 1) + '&output=json&sort%5B%5D=downloads+desc';
+    }
+
+    function cardOfArchive(doc) {
+        if (!doc || !doc.identifier) return null;
+        var t = doc.title;
+        if (t && typeof t === 'object') t = t[0];
+        t = String(t || doc.identifier);
+        var img = 'https://archive.org/services/img/' + doc.identifier;
+        return {
+            id: 'ia:' + doc.identifier,
+            title: t,
+            poster: imgUrl(img, 300),
+            img: imgUrl(img, 300),
+            background_image: imgUrl(img, 600),
+            overview: '',
+            release_date: doc.year ? String(doc.year) : '',
+            vote_average: 0,
+            source: SRC,
+            method: 'movie',
+            ard: { type: 'archive', id: doc.identifier, name: t }
+        };
+    }
+
+    function fetchArchive(row, page, ok, fail) {
+        var rk = rowKey(row), key = rk + '_' + page;
+        if (mem[key]) { ok(mem[key], null); return; }
+        if (page === 1) {
+            var cached = cacheRead(rk);
+            if (cached && cached.length) { mem[key] = cached; ok(cached, null); return; }
+        }
+        getJSON(archiveUrl(row, page), function (data) {
+            var docs = (data && data.response && data.response.docs) || [], cards = [], i, c;
+            for (i = 0; i < docs.length; i++) {
+                c = cardOfArchive(docs[i]);
+                if (c) cards.push(c);
+            }
+            mem[key] = cards;
+            if (page === 1 && cards.length) cacheWrite(rk, cards);
+            diag('OK ' + row.title + ' · ' + cards.length);
+            ok(cards, docs.length);
+        }, function (e) { diag('FAIL ' + row.title + ' · ' + e); fail(e); });
+    }
+
+    function playArchive(x, title) {
+        Lampa.Noty.show('جارٍ جلب الفيلم من الأرشيف…');
+        getJSON('https://archive.org/metadata/' + encodeURIComponent(x.id), function (data) {
+            var files = (data && data.files) || [], best = null, i, f, sz;
+            for (i = 0; i < files.length; i++) {
+                f = files[i];
+                if (!f || !f.name) continue;
+                if (!/\.mp4$/i.test(f.name)) continue;
+                sz = parseInt(f.size, 10) || 0;
+                if (sz && sz < 20000000) continue;
+                if (sz && sz > 2200000000) continue;
+                if (!best || (sz && (!best.sz || sz < best.sz))) best = { name: f.name, sz: sz };
+            }
+            if (!best) { Lampa.Noty.show('ما لقيتش ملف فيديو فهاد العنصر'); diag('archive: لا mp4 · ' + x.id); return; }
+            var u = 'https://archive.org/download/' + encodeURIComponent(x.id) + '/' + encodeURIComponent(best.name);
+            diag('archive OK · ' + x.id);
+            playList([{ title: title || x.name || '', url: u }], 0);
+        }, function () { Lampa.Noty.show('تعذر الاتصال بأرشيف الإنترنت'); diag('archive FAIL · ' + x.id); });
+    }
+
+    function fetchM3U(url, ok, fail) {
+        getText(url, function (text) {
+            var list = parseM3U(text);
+            if (!list.length) { fail('empty m3u'); return; }
+            ok(list);
+        }, fail);
+    }
+
+    function fetchRadio(url, ok, fail) {
+        getJSON(url, function (data) {
+            var arr = data || [], out = [], i, st, u;
+            for (i = 0; i < arr.length && out.length < 400; i++) {
+                st = arr[i] || {};
+                u = st.url_resolved || st.url || '';
+                if (!u || !/^https?:\/\//i.test(u)) continue;
+                out.push({ name: st.name || ('إذاعة ' + (i + 1)), logo: st.favicon || '', group: 'radio', url: u });
+            }
+            if (!out.length) { fail('empty radio'); return; }
+            ok(out);
+        }, fail);
     }
 
     function esc(s) {
         return String(s === undefined || s === null ? '' : s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
     }
 
+    function imgUrl(url, w) {
+        if (!url) return '';
+        var u = String(url);
+        if (u.indexOf('wsrv.nl') >= 0) return u;
+        if (IMG_BLOCKED.test(u)) return u;
+        return 'https://wsrv.nl/?url=' + encodeURIComponent(u.replace(/^https?:\/\//, '')) + '&w=' + (w || 300) + '&output=jpg&q=80';
+    }
+
     function cardOf(m) {
         if (!m || !m.id) return null;
-        var poster = m.poster || m.landscapePoster || '';
-        var bg = m.background || m.landscapePoster || poster;
+        var poster = imgUrl(m.poster || m.landscapePoster || '', 300);
+        var bg = imgUrl(m.background || m.landscapePoster || m.poster || '', 600);
         var card = {
             id: m.id,
             title: m.name || '',
@@ -189,20 +327,40 @@
         return card;
     }
 
-    function catalogPath(cat, type, skip) {
-        return '/catalog/' + encodeURIComponent(type) + '/' + encodeURIComponent(cat) + (skip ? '/skip=' + skip : '') + '.json';
+    function catalogPath(cat, type, skip, query) {
+        var q = '';
+        if (query) q = 'search=' + encodeURIComponent(query) + (skip ? '&skip=' + skip : '');
+        else if (skip) q = 'skip=' + skip;
+        return '/catalog/' + encodeURIComponent(type) + '/' + encodeURIComponent(cat) + (q ? '/' + q : '') + '.json';
+    }
+
+    function rowKey(row) {
+        return row.cat ? (row.cat + (row.query ? '_' + row.query : '')) : row.name;
     }
 
     function fetchCatalog(row, page, ok, fail) {
-        if (row.type === 'channel') {
-            if (mem.channels) { ok(mem.channels, mem.channels.length); return; }
-            fetchChannels(function (cards, n) { mem.channels = cards; ok(cards, n); }, fail);
+        var rk = rowKey(row);
+        if (row.kind === 'archive') { fetchArchive(row, page, ok, fail); return; }
+        if (row.kind === 'm3u' || row.kind === 'radio') {
+            if (mem[rk]) { ok(mem[rk], mem[rk].length); return; }
+            var chc = cacheRead(rk);
+            if (chc && chc.length) { mem[rk] = chc; ok(chc, chc.length); return; }
+            var fill = function (list) {
+                var cards = [], i;
+                for (i = 0; i < list.length; i++) cards.push(cardOfChannel(list[i], i));
+                mem[rk] = cards;
+                if (cards.length) cacheWrite(rk, cards);
+                diag('OK ' + row.title + ' · ' + cards.length);
+                ok(cards, cards.length);
+            };
+            if (row.kind === 'm3u') fetchM3U(row.m3u, fill, function (e) { diag('FAIL ' + row.title + ' · ' + e); fail(e); });
+            else fetchRadio(row.m3u, fill, function (e) { diag('FAIL ' + row.title + ' · ' + e); fail(e); });
             return;
         }
-        var key = row.cat + '_' + page;
+        var key = rk + '_' + page;
         if (page === 1) {
             if (mem[key]) { ok(mem[key], null); return; }
-            var cached = cacheRead(row.cat);
+            var cached = cacheRead(rk);
             if (cached && cached.length) { mem[key] = cached; ok(cached, null); return; }
         }
         var skip = (page - 1) * PAGE;
@@ -210,7 +368,7 @@
         function attempt() {
             if (i >= HOSTS.length) { fail('all hosts'); return; }
             var host = HOSTS[i];
-            var url = host + catalogPath(row.cat, row.type, (i === 0 ? skip : 0));
+            var url = host + catalogPath(row.cat, row.type, (i === 0 ? skip : 0), row.query);
             getJSON(url, function (data) {
                 var metas = (data && data.metas) || [], cards = [], k, c;
                 for (k = 0; k < metas.length; k++) {
@@ -218,7 +376,7 @@
                     if (c) cards.push(c);
                 }
                 mem[key] = cards;
-                if (page === 1 && cards.length) cacheWrite(row.cat, cards);
+                if (page === 1 && cards.length) cacheWrite(rk, cards);
                 diag('OK ' + row.cat + ' من ' + host.replace(/^https:\/\//, '').split('/')[0] + ' · ' + cards.length);
                 lastLoad = row.title + ': ' + cards.length + ' عنصر';
                 ok(cards, metas.length);
@@ -232,8 +390,39 @@
     }
 
     function rowByCat(cat) {
-        for (var i = 0; i < ROWS.length; i++) if (ROWS[i].cat === cat) return ROWS[i];
+        for (var i = 0; i < ROWS.length; i++) {
+            if ((ROWS[i].cat || ROWS[i].name) === cat) return ROWS[i];
+        }
         return null;
+    }
+
+    function fetchRowPages(row, pages, ok, fail) {
+        var all = [];
+        var page = 1;
+        function next() {
+            if (page > pages) {
+                ok(all, all.length);
+                prefetch(row, page);
+                return;
+            }
+            fetchCatalog(row, page, function (cards) {
+                if (cards && cards.length) all = all.concat(cards);
+                if (!cards || !cards.length) { ok(all, all.length); return; }
+                page = page + 1;
+                next();
+            }, function () {
+                if (all.length) { ok(all, all.length); return; }
+                fail('pages');
+            });
+        }
+        next();
+    }
+
+    function prefetch(row, page) {
+        if (page > ROW_PAGES + 3) return;
+        fetchCatalog(row, page, function (cards) {
+            if (cards && cards.length) prefetch(row, page + 1);
+        }, function () { });
     }
 
     function addRows() {
@@ -249,9 +438,16 @@
                     screen: ['main'],
                     call: function () {
                         return function (done) {
-                            fetchCatalog(r, 1, function (cards) {
+                            if (r.type === 'channel') {
+                                fetchCatalog(r, 1, function (cards) {
+                                    if (!cards || !cards.length) { done(null); return; }
+                                    done({ title: r.title, results: cards.slice(0, CHANNEL_ROW_LIMIT), url: 'ard:' + (r.cat || r.name), source: SRC });
+                                }, function () { done(null); });
+                                return;
+                            }
+                            fetchRowPages(r, ROW_PAGES, function (cards) {
                                 if (!cards || !cards.length) { done(null); return; }
-                                done({ title: r.title, results: cards, url: 'ard:' + r.cat, source: SRC });
+                                done({ title: r.title, results: cards, url: 'ard:' + (r.cat || r.name), source: SRC });
                             }, function () { done(null); });
                         };
                     }
@@ -298,11 +494,23 @@
         fixVideo();
     }
 
+    var NEEDS_REF = /(myseed\.sbs|latencywriter|cdnknab|2505\.cdn\.makeup)/i;
+
+    function sortStreams(list) {
+        var good = [], bad = [], i;
+        for (i = 0; i < list.length; i++) {
+            if (NEEDS_REF.test(list[i].url)) bad.push(list[i]);
+            else good.push(list[i]);
+        }
+        return good.concat(bad);
+    }
+
     function streamUrl(type, id) {
         return HOSTS[0] + '/stream/' + encodeURIComponent(type) + '/' + encodeURIComponent(id) + '.json';
     }
 
     function playFilm(x, title) {
+        if (x && x.type === 'archive' && x.id) { playArchive(x, title); return; }
         if (x && x.type === 'channel' && x.url) {
             playList([{ title: title || x.name || '', url: x.url }], 0);
             return;
@@ -316,7 +524,9 @@
                 if (s && s.url) list.push({ title: (title || x.name || '') + (s.name ? ' — ' + s.name : ''), url: s.url });
             }
             if (!list.length) { Lampa.Noty.show('ما لقيتش رابط لهاد الفيلم دابا'); diag('لا رابط: ' + x.id); return; }
-            diag('رابط: ' + x.id + ' · ' + (list[0].url.indexOf('https://') === 0 ? 'https' : 'http'));
+            list = sortStreams(list);
+            diag('رابط: ' + x.id + ' · ' + (NEEDS_REF.test(list[0].url) ? 'كيحتاج Referer (يمكن ما يخدمش)' : 'مباشر'));
+            if (NEEDS_REF.test(list[0].url)) Lampa.Noty.show('هاد المصدر كيطلب Referer — يمكن ما يخدمش فالتلفاز');
             playList(list, 0);
         }, function (e) { Lampa.Noty.show('تعذر الاتصال بالسيرفر'); diag('فشل جلب الرابط: ' + e); });
     }
@@ -348,6 +558,8 @@
                             if (s && s.url) list.push({ title: (a.title || '') + (s.name ? ' — ' + s.name : ''), url: s.url });
                         }
                         if (!list.length) { Lampa.Noty.show('ما لقيتش رابط لهاد الحلقة دابا'); return; }
+                        list = sortStreams(list);
+                        if (NEEDS_REF.test(list[0].url)) Lampa.Noty.show('هاد المصدر كيطلب Referer — يمكن ما يخدمش فالتلفاز');
                         playList(list, 0);
                     }, function () { Lampa.Noty.show('تعذر الاتصال بالسيرفر'); });
                 },
@@ -404,6 +616,14 @@
                 var page = parseInt((params && params.page) || 1, 10) || 1;
                 var row = rowByCat(cat);
                 if (!row) { done({ results: [] }); return; }
+                if (row.type === 'channel') {
+                    fetchCatalog(row, 1, function (all) {
+                        var from = (page - 1) * PAGE;
+                        var slice = all.slice(from, from + PAGE);
+                        done({ results: slice, page: page, total_pages: (from + PAGE < all.length) ? page + 1 : page });
+                    }, function () { done({ results: [] }); });
+                    return;
+                }
                 fetchCatalog(row, page, function (cards) {
                     done({ results: cards, page: page, total_pages: (cards && cards.length) ? page + 1 : page });
                 }, function () { done({ results: [] }); });
