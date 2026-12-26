@@ -201,6 +201,23 @@
         return { title: TITLES[kind], results: results.slice(0, 15), url: 'mayt:' + kind, source: SRC, total_pages: results.length > 15 ? 2 : 1 };
     }
 
+    /* cards for the two thin rows in the core (مسرحيات مغربية / أفلام عربية). The core appends these
+       to the archive cards it already has, and only when the single probe above says YouTube answers. */
+    if (typeof window.__MAYT_FOR !== 'function') {
+        window.__MAYT_FOR = function (which) {
+            var out = [], items = [], i, c;
+            if (!window.__MAYT_OK) return out;
+            try { items = allItems() || []; } catch (e) { return out; }
+            for (i = 0; i < items.length; i++) {
+                if (String(items[i]._kind || '') !== String(which)) continue;
+                try { c = cardOf(items[i], 'ma'); } catch (e2) { c = null; }
+                if (c && c.id) out.push(c);
+                if (out.length >= 15) break;
+            }
+            return out;
+        };
+    }
+
     var rowsDone = false, regKinds = {};
     function registerRows() {
         /* runtime guard (main's instruction): nothing is registered up front. On start we ask YouTube
