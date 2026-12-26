@@ -8,7 +8,7 @@
 (function () {
     'use strict';
 
-    var BUILD = '20261226f';
+    var BUILD = '20261226g';
     var BASE = 'https://shachmaoui.github.io/clients-data/lampa/';
     var PARTS = [
         { key: 'core', file: 'ar_daily_core.js' },
@@ -16,7 +16,8 @@
         { key: 'ui', file: 'arabic_ui.js' },
         { key: 'menu', file: 'cub_menu_ar.js' },
         { key: 'subs', file: 'arabic_subs.js' },
-        { key: 'fix', file: 'ar_fix.js' }
+        { key: 'fix', file: 'ar_fix.js' },
+        { key: 'yt', file: 'ma_yt.js' }
     ];
     var CACHE = 'ar_pack_';
 

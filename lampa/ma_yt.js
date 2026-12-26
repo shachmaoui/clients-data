@@ -19,8 +19,33 @@
     var CACHE_TTL = 6 * 3600 * 1000;
     var ICON = '<svg viewBox="0 0 24 24" fill="currentColor"><path d="M23 7.5a3 3 0 0 0-2.1-2.1C19 4.8 12 4.8 12 4.8s-7 0-8.9.6A3 3 0 0 0 1 7.5 31 31 0 0 0 .5 12 31 31 0 0 0 1 16.5a3 3 0 0 0 2.1 2.1c1.9.6 8.9.6 8.9.6s7 0 8.9-.6a3 3 0 0 0 2.1-2.1 31 31 0 0 0 .5-4.5 31 31 0 0 0-.5-4.5zM9.8 15.3V8.7L15.5 12z"/></svg>';
 
-    var TITLES = { films: 'أفلام مغربية HD', plays: 'مسرحيات مغربية', sketches: 'سكيتشات مغربية' };
-    var KINDS = ['films', 'plays', 'sketches'];
+    var CATS = [
+        { k: 'ma', t: 'يوتيوب مغربي', test: function (it) { return it._kind === 'films' || it._kind === 'plays' || it._kind === 'sketches'; } },
+        { k: 'ramadan', t: 'مسلسلات رمضان مغربية', test: function (it) { return it._kind === 'ramadan'; } },
+        { k: 'oldtheatre', t: 'مسرحيات و سكيتشات قديمة نادرة', test: function (it) { return it._kind === 'oldtheatre'; } }
+    ];
+    var TITLES = {}, KINDS = [], i0;
+    for (i0 = 0; i0 < CATS.length; i0++) { TITLES[CATS[i0].k] = CATS[i0].t; KINDS.push(CATS[i0].k); }
+
+    function allItems() {
+        var out = [], k, arr, i, it;
+        for (k in catalog) {
+            if (!Object.prototype.hasOwnProperty.call(catalog, k)) continue;
+            arr = catalog[k];
+            if (!arr || typeof arr.length !== 'number') continue;
+            for (i = 0; i < arr.length; i++) {
+                it = arr[i];
+                if (!it || !it.id) continue;
+                it._kind = k;
+                out.push(it);
+            }
+        }
+        return out;
+    }
+    function catOf(k) {
+        for (var i = 0; i < CATS.length; i++) if (CATS[i].k === k) return CATS[i];
+        return null;
+    }
     function pref(k, d) {
         try {
             var v = Lampa.Storage.get(ID + '_' + k, d);
@@ -34,7 +59,7 @@
     function minViews() { return parseInt(pref('min_views', '0'), 10) || 0; }
     function hdOnly() { var v = pref('hd_only', false); return v === true || v === 'true' || v === 1 || v === '1'; }
     function kindOrder() {
-        var raw = String(pref('order', 'films,plays,sketches'));
+        var raw = String(pref('order', 'ma,ramadan,oldtheatre'));
         var parts = raw.split(','), out = [], i, k, full = [];
         for (i = 0; i < parts.length; i++) {
             k = String(parts[i]).replace(/^\s+|\s+$/g, '');
@@ -45,18 +70,20 @@
         return full;
     }
     function filtered(kind) {
-        var src = (catalog && catalog[kind]) || [], out = [], i, it, mv = minViews(), hd = hdOnly();
+        var cat = catOf(kind), src = allItems(), out = [], i, it, mv = minViews(), hd = hdOnly();
+        if (!cat) return out;
         for (i = 0; i < src.length; i++) {
             it = src[i];
             if (!it) continue;
             if ((it.v || 0) < mv) continue;
             if (hd && !it.hd) continue;
+            try { if (!cat.test(it)) continue; } catch (e) { continue; }
             out.push(it);
         }
         return out;
     }
 
-    var BAKED = {"updated":"2026-12-26","source":"YouTube","films":[{"id":"WZfTUIJzEZg","t":"Said Naciri: NAYDA [Film Complet] فيلم سعيد الناصري : نايضة","c":"Said Naciri l سعيد الناصري","v":28608405,"s":6403,"d":2024,"hd":0},{"id":"I0ssPzP2rj4","t":"khnifist R'mad de sana akroud خنفيسة الرماد لسناء عكرود","c":"sana akroud سناء عكرود","v":19273389,"s":7820,"d":2020,"hd":1},{"id":"rdmuUm8wp_g","t":"Moroccan film Aisha Doibh HD فيلم مغربي عويشة الدويبة","c":"DiMA DRAMA MCN","v":18539527,"s":5644,"d":2017,"hd":0},{"id":"HlIHYc0Oy5A","t":"الفيلم التلفزي - العام زين","c":"2MTV","v":16893101,"s":5882,"d":2024,"hd":1},{"id":"gaJWLt7622w","t":"فيلم تلفزي راجل المرأة - HD بطولة أسامة البسطاوي وكريمة غيث","c":"2MTV","v":16381304,"s":5707,"d":2020,"hd":1}],"plays":[{"id":"cZA-LM9gu90","t":"مسرحية مدرسة طيور جهنم.. كاملة","c":"Télé Maroc","v":5285098,"s":6683,"d":2019,"hd":0},{"id":"xLdkgxZ5P5A","t":"Comedyshow Quartier Cuba - درب كارتي كوبا مسرحية كاملة","c":"Télé Maroc","v":4391163,"s":5824,"d":2018,"hd":0},{"id":"u-TucEksGc8","t":"قهوة الترسي المسرحية كاملة - Comedyshow Cafe tirssi","c":"Télé Maroc","v":4587635,"s":6956,"d":2019,"hd":0},{"id":"oXkl5-QHHYM","t":"مسرحية: ها كيفاش كيتعالجو المرضى في سبيطار سانك إيطوال","c":"Télé Maroc","v":3073919,"s":5957,"d":2019,"hd":0},{"id":"gTxMWseo0RA","t":"مسرحية المزرعة السعيدة كاملة","c":"L3alwa family - لعلوة فاميلي","v":4831578,"s":8997,"d":2019,"hd":1}],"sketches":[{"id":"49SkI8HdNUw","t":"سكيتش \"رجاء لطفين\": \"قتلت سبعة رجال\" في Big UP","c":"MEDI1 TV","v":29003896,"s":603,"d":2014,"hd":0},{"id":"3G9oH0jxmKA","t":"مهرجان مراكش للضحك: سكيتش باسو","c":"2MTV","v":26024204,"s":604,"d":2016,"hd":0},{"id":"k8Spa_dYlx4","t":"مشاكل الأزواج في قالب طريف للثنائي \"الكرام\" - مهرجان مراكش للضحك","c":"2MTV","v":15545702,"s":592,"d":2018,"hd":0},{"id":"jhG2y1Q2xns","t":"\"أحبك\" بالطريقة المغربية والجزائرية والتونسية - لطفي العبدلي","c":"MEDI1 TV","v":14813628,"s":198,"d":2014,"hd":0},{"id":"BGYQnXPDZo0","t":"الخياطي الحلقة 3: سحور مع عبد الفتاح جوادي","c":"CHACHA+","v":14312058,"s":710,"d":2015,"hd":1}]};
+    var BAKED = {"updated":"2026-12-26","source":"YouTube","films":[{"id":"WZfTUIJzEZg","t":"Said Naciri: NAYDA [Film Complet] فيلم سعيد الناصري : نايضة","c":"Said Naciri l سعيد الناصري","v":28608405,"s":6403,"d":2024,"hd":0},{"id":"I0ssPzP2rj4","t":"khnifist R'mad de sana akroud خنفيسة الرماد لسناء عكرود","c":"sana akroud سناء عكرود","v":19273389,"s":7820,"d":2020,"hd":1},{"id":"rdmuUm8wp_g","t":"Moroccan film Aisha Doibh HD فيلم مغربي عويشة الدويبة","c":"DiMA DRAMA MCN","v":18539527,"s":5644,"d":2017,"hd":0},{"id":"HlIHYc0Oy5A","t":"الفيلم التلفزي - العام زين","c":"2MTV","v":16893101,"s":5882,"d":2024,"hd":1},{"id":"gaJWLt7622w","t":"فيلم تلفزي راجل المرأة - HD بطولة أسامة البسطاوي وكريمة غيث","c":"2MTV","v":16381304,"s":5707,"d":2020,"hd":1},{"id":"cEnPfILH0Ek","t":"film L'orange amère HD فيلم الدراما المغربي (البرتقالة المرة)","c":"DiMA DRAMA MCN","v":14041355,"s":5301,"d":2018,"hd":0}],"plays":[{"id":"cZA-LM9gu90","t":"مسرحية مدرسة طيور جهنم.. كاملة","c":"Télé Maroc","v":5285098,"s":6683,"d":2019,"hd":0},{"id":"xLdkgxZ5P5A","t":"Comedyshow Quartier Cuba - درب كارتي كوبا مسرحية كاملة","c":"Télé Maroc","v":4391963,"s":5824,"d":2018,"hd":0},{"id":"u-TucEksGc8","t":"قهوة الترسي المسرحية كاملة - Comedyshow Cafe tirssi","c":"Télé Maroc","v":4587635,"s":6956,"d":2019,"hd":0},{"id":"oXkl5-QHHYM","t":"مسرحية: ها كيفاش كيتعالجو المرضى في سبيطار سانك إيطوال","c":"Télé Maroc","v":3073919,"s":5957,"d":2019,"hd":0},{"id":"gTxMWseo0RA","t":"مسرحية المزرعة السعيدة كاملة","c":"L3alwa family - لعلوة فاميلي","v":4831578,"s":8997,"d":2019,"hd":1},{"id":"7C1fW2IHxS4","t":"الكوميدي شو | مسرحية السيلون كاملة (منعت من البث)","c":"RA Production","v":4838754,"s":5302,"d":2018,"hd":0}],"sketches":[{"id":"49SkI8HdNUw","t":"سكيتش \"رجاء لطفين\": \"قتلت سبعة رجال\" في Big UP","c":"MEDI1 TV","v":29003896,"s":603,"d":2014,"hd":0},{"id":"3G9oH0jxmKA","t":"مهرجان مراكش للضحك: سكيتش باسو","c":"2MTV","v":26024204,"s":604,"d":2016,"hd":0},{"id":"k8Spa_dYlx4","t":"مشاكل الأزواج في قالب طريف للثنائي \"الكرام\" - مهرجان مراكش للضحك","c":"2MTV","v":15545702,"s":592,"d":2018,"hd":0},{"id":"jhG2y1Q2xns","t":"\"أحبك\" بالطريقة المغربية والجزائرية والتونسية - لطفي العبدلي","c":"MEDI1 TV","v":14813628,"s":198,"d":2014,"hd":0},{"id":"BGYQnXPDZo0","t":"الخياطي الحلقة 3: سحور مع عبد الفتاح جوادي","c":"CHACHA+","v":14312058,"s":710,"d":2015,"hd":1},{"id":"vMqdgCdci-8","t":"#BB | الموسم 3 الحلقة 1 - صلاح وفاتي","c":"Taliss | طاليس","v":12971407,"s":696,"d":2021,"hd":1}],"ramadan":[{"id":"grad8pcJLtM","t":"برامج رمضان - الدم المشروك - الحلقة 1","c":"2MTV","v":8292502,"s":1796,"d":0,"hd":0},{"id":"6DCifc_DwO4","t":"برامج رمضان : حكايات شامة - الحلقة 1","c":"2MTV","v":2214486,"s":1788,"d":0,"hd":0},{"id":"Eu4f4DQyFUc","t":"برامج رمضان : 2 وجوه - الحلقة 01","c":"2MTV","v":6540912,"s":1825,"d":0,"hd":0},{"id":"cHeoyn6J8D4","t":"برامج رمضان - الشرقي والغربي - الحلقة 1","c":"2MTV","v":3002160,"s":1802,"d":0,"hd":0},{"id":"XOSf_-zWQ9Q","t":"برامج رمضان : جيب داركم - الحلقة 01","c":"2MTV","v":3050014,"s":1698,"d":0,"hd":0},{"id":"ftSO3U6TFXc","t":"برامج رمضان : بنات لحديد - الحلقة 01","c":"2MTV","v":2793987,"s":2634,"d":0,"hd":0}],"oldtheatre":[{"id":"yLl4TY2wpto","t":"#محمد_الجم#مسرحية البيضة فالطاس","c":"مزج و تلاقح","v":164604,"s":6361,"d":0,"hd":0},{"id":"8Yco6kKp05s","t":"Hada Anta مسرحية   هذا أنت   محمد الجم","c":"Ramdom man","v":1152429,"s":12125,"d":0,"hd":0},{"id":"PIRSVfGVBUY","t":"المسرحية المغربية الرائعة  حب وتبن كاملة  مسرح الحي","c":"SOMOS MARROQUIES حنا المغاربة ","v":33260,"s":7749,"d":0,"hd":0},{"id":"zs_vLk77lu0","t":"مسرحية برق ما تقشع","c":"Ramdom man","v":153637,"s":10879,"d":0,"hd":0},{"id":"rMWX68FkUoo","t":"المسرحية المغربية العقل والسبورة كاملة","c":"abdelali el karkouri","v":84091,"s":12071,"d":0,"hd":0},{"id":"gVEs03ots04","t":"حسي مسي - مسرحية مغربية","c":"Youness El ouardi","v":336144,"s":12702,"d":0,"hd":0}]};
 
     var DIAG = [];
     function diag(m) {
@@ -165,14 +192,14 @@
             c = cardOf(src[i], kind);
             if (c) results.push(c);
         }
-        return { title: TITLES[kind], results: results, url: 'mayt:' + kind, source: SRC, total_pages: 1 };
+        return { title: TITLES[kind], results: results, url: 'mayt:' + kind, source: SRC, total_pages: results.length > 15 ? 2 : 1 };
     }
 
     var rowsDone = false;
     function registerRows() {
         if (rowsDone) return true;
         if (!window.Lampa || !Lampa.ContentRows || typeof Lampa.ContentRows.add !== 'function') return false;
-        var ord = kindOrder(), i, kind, idx = 0;
+        var ord = kindOrder(), i, kind, idx = 20;
         for (i = 0; i < ord.length; i++) {
             kind = ord[i];
             if (!filtered(kind).length) continue;
@@ -194,6 +221,19 @@
             })(kind, idx);
             idx++;
         }
+        try {
+            window.__MAYT_LINES = function () {
+                var out = [], i, k, line;
+                for (i = 0; i < KINDS.length; i++) {
+                    k = KINDS[i];
+                    try {
+                        line = lineFor(k);
+                        if (line && line.results && line.results.length) out.push(line);
+                    } catch (e) { }
+                }
+                return out;
+            };
+        } catch (e2) { }
         rowsDone = true;
         diag('rows registered ' + idx);
         return true;
@@ -246,9 +286,10 @@
                 var url = String((params && params.url) || '');
                 var kind = url.indexOf('mayt:') === 0 ? url.slice(5) : '';
                 var page = parseInt((params && params.page) || 1, 10) || 1;
-                if (!TITLES[kind] || page > 1) { done({ results: [], page: page, total_pages: 1 }); return; }
+                if (!TITLES[kind]) { done({ results: [], page: page, total_pages: 1 }); return; }
+                if (page > 1) { try { params.page = 999999; } catch (e) { } done({ results: [], page: page, total_pages: page }); return; }
                 var line = lineFor(kind);
-                done({ results: line.results, page: 1, total_pages: 1 });
+                done({ results: line.results, page: 1, total_pages: line.results.length > 15 ? 2 : 1 });
             },
             search: function (p, done) {
                 var q = String((p && (p.query || p.q || p.search)) || '').replace(/^\s+|\s+$/g, '').toLowerCase();
