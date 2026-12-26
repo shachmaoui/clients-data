@@ -32,7 +32,17 @@
         }
         return null;
     }
-    function line() { return parseLine(sget('line', '')); }
+    function line() {
+        var h = String(sget('host', '')).trim();
+        var u = String(sget('user', '')).trim();
+        var w = String(sget('pass', '')).trim();
+        if (h && u && w) {
+            var fromHost = parseLine(h);
+            if (fromHost) return fromHost;
+            return { host: h.replace(/^[a-z]+:\/\//i, '').replace(/\/+$/, ''), user: u, pass: w };
+        }
+        return parseLine(sget('line', ''));
+    }
     function apiUrl(extra) {
         var l = line();
         if (!l) return null;
@@ -156,7 +166,7 @@
         loading: 'جارٍ التحميل…', empty: 'لا توجد عناصر في هذا القسم.',
         err: 'تعذر الاتصال بالخط. تحقق من «رابط الاشتراك» في الإعدادات.',
         noline: 'لم يتم إدخال رابط الاشتراك بعد.',
-        howto: 'اذهب إلى: الإعدادات ← أفلام و مسلسلات ← رابط الاشتراك، الصق رابط الخط، ثم «اختبار الاتصال».',
+        howto: 'اذهب إلى: الإعدادات ← أفلام و مسلسلات، واملأ «الخادم» و«اسم المستخدم» و«كلمة المرور»، ثم «اختبار الاتصال».',
         films: 'أفلام', series: 'مسلسلات', more: 'المزيد', season: 'الموسم '
     };
 
@@ -492,7 +502,10 @@
     function init() {
         injectCSS();
         Lampa.SettingsApi.addComponent({ component: ID, name: NAME, icon: ICON });
-        addParam({ name: 'line', type: 'input', title: 'رابط الاشتراك', description: 'الصق رابط الخط (get.php…m3u_plus) أو اكتب: المستضيف|المستخدم|كلمة المرور', placeholder: 'http://host/get.php?username=…&password=…', default: '' });
+        addParam({ name: 'host', type: 'input', title: 'الخادم', description: 'اسم الخادم فقط، مثل nsc6he.space (بلا http)', placeholder: 'nsc6he.space', default: '' });
+        addParam({ name: 'user', type: 'input', title: 'اسم المستخدم', description: 'اسم المستخدم في الخط', placeholder: '', default: '' });
+        addParam({ name: 'pass', type: 'input', title: 'كلمة المرور', description: 'كلمة مرور الخط', placeholder: '', default: '' });
+        addParam({ name: 'line', type: 'input', title: 'رابط الاشتراك (اختياري)', description: 'بديل عن الحقول الثلاثة: الصق رابط الخط كاملًا (get.php…m3u_plus)', placeholder: 'http://host/get.php?username=…&password=…', default: '' });
         addParam({ name: 'test', type: 'static', title: 'اختبار الاتصال', description: 'يتحقق من الخط ويعرض عدد الأقسام', onRender: function (row) { row.on('hover:enter', function () { testConnection(row); }); } });
         addParam({ name: 'open', type: 'static', title: 'فتح «أفلام و مسلسلات»', description: 'يفتح شاشة الأفلام والمسلسلات', onRender: function (row) { row.on('hover:enter', function () { openScreen(); }); } });
         var btn = document.createElement('li');
