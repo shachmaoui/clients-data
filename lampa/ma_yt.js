@@ -21,6 +21,40 @@
 
     var TITLES = { films: 'أفلام مغربية HD', plays: 'مسرحيات مغربية', sketches: 'سكيتشات مغربية' };
     var KINDS = ['films', 'plays', 'sketches'];
+    function pref(k, d) {
+        try {
+            var v = Lampa.Storage.get(ID + '_' + k, d);
+            return (v === undefined || v === null) ? d : v;
+        } catch (e) { return d; }
+    }
+    function isOn(k) {
+        var v = pref(k, true);
+        return !(v === false || v === 'false' || v === 0 || v === '0');
+    }
+    function minViews() { return parseInt(pref('min_views', '0'), 10) || 0; }
+    function hdOnly() { var v = pref('hd_only', false); return v === true || v === 'true' || v === 1 || v === '1'; }
+    function kindOrder() {
+        var raw = String(pref('order', 'films,plays,sketches'));
+        var parts = raw.split(','), out = [], i, k, full = [];
+        for (i = 0; i < parts.length; i++) {
+            k = String(parts[i]).replace(/^\s+|\s+$/g, '');
+            if (TITLES[k] && out.indexOf(k) < 0) out.push(k);
+        }
+        for (i = 0; i < KINDS.length; i++) if (out.indexOf(KINDS[i]) < 0) out.push(KINDS[i]);
+        for (i = 0; i < out.length; i++) if (isOn('show_' + out[i])) full.push(out[i]);
+        return full;
+    }
+    function filtered(kind) {
+        var src = (catalog && catalog[kind]) || [], out = [], i, it, mv = minViews(), hd = hdOnly();
+        for (i = 0; i < src.length; i++) {
+            it = src[i];
+            if (!it) continue;
+            if ((it.v || 0) < mv) continue;
+            if (hd && !it.hd) continue;
+            out.push(it);
+        }
+        return out;
+    }
 
     var BAKED = {"updated":"2026-12-26","source":"YouTube","films":[{"id":"WZfTUIJzEZg","t":"Said Naciri: NAYDA [Film Complet] فيلم سعيد الناصري : نايضة","c":"Said Naciri l سعيد الناصري","v":28608405,"s":6403,"d":2024,"hd":0},{"id":"I0ssPzP2rj4","t":"khnifist R'mad de sana akroud خنفيسة الرماد لسناء عكرود","c":"sana akroud سناء عكرود","v":19273389,"s":7820,"d":2020,"hd":1},{"id":"rdmuUm8wp_g","t":"Moroccan film Aisha Doibh HD فيلم مغربي عويشة الدويبة","c":"DiMA DRAMA MCN","v":18539527,"s":5644,"d":2017,"hd":0},{"id":"HlIHYc0Oy5A","t":"الفيلم التلفزي - العام زين","c":"2MTV","v":16893101,"s":5882,"d":2024,"hd":1},{"id":"gaJWLt7622w","t":"فيلم تلفزي راجل المرأة - HD بطولة أسامة البسطاوي وكريمة غيث","c":"2MTV","v":16381304,"s":5707,"d":2020,"hd":1}],"plays":[{"id":"cZA-LM9gu90","t":"مسرحية مدرسة طيور جهنم.. كاملة","c":"Télé Maroc","v":5285098,"s":6683,"d":2019,"hd":0},{"id":"xLdkgxZ5P5A","t":"Comedyshow Quartier Cuba - درب كارتي كوبا مسرحية كاملة","c":"Télé Maroc","v":4391163,"s":5824,"d":2018,"hd":0},{"id":"u-TucEksGc8","t":"قهوة الترسي المسرحية كاملة - Comedyshow Cafe tirssi","c":"Télé Maroc","v":4587635,"s":6956,"d":2019,"hd":0},{"id":"oXkl5-QHHYM","t":"مسرحية: ها كيفاش كيتعالجو المرضى في سبيطار سانك إيطوال","c":"Télé Maroc","v":3073919,"s":5957,"d":2019,"hd":0},{"id":"gTxMWseo0RA","t":"مسرحية المزرعة السعيدة كاملة","c":"L3alwa family - لعلوة فاميلي","v":4831578,"s":8997,"d":2019,"hd":1}],"sketches":[{"id":"49SkI8HdNUw","t":"سكيتش \"رجاء لطفين\": \"قتلت سبعة رجال\" في Big UP","c":"MEDI1 TV","v":29003896,"s":603,"d":2014,"hd":0},{"id":"3G9oH0jxmKA","t":"مهرجان مراكش للضحك: سكيتش باسو","c":"2MTV","v":26024204,"s":604,"d":2016,"hd":0},{"id":"k8Spa_dYlx4","t":"مشاكل الأزواج في قالب طريف للثنائي \"الكرام\" - مهرجان مراكش للضحك","c":"2MTV","v":15545702,"s":592,"d":2018,"hd":0},{"id":"jhG2y1Q2xns","t":"\"أحبك\" بالطريقة المغربية والجزائرية والتونسية - لطفي العبدلي","c":"MEDI1 TV","v":14813628,"s":198,"d":2014,"hd":0},{"id":"BGYQnXPDZo0","t":"الخياطي الحلقة 3: سحور مع عبد الفتاح جوادي","c":"CHACHA+","v":14312058,"s":710,"d":2015,"hd":1}]};
 
@@ -130,7 +164,7 @@
     }
 
     function lineFor(kind) {
-        var src = (catalog && catalog[kind]) || [];
+        var src = filtered(kind);
         var results = [], i, c;
         for (i = 0; i < src.length; i++) {
             c = cardOf(src[i], kind);
@@ -140,9 +174,10 @@
     }
 
     function ourLines() {
-        var out = [], i;
-        for (i = 0; i < KINDS.length; i++) {
-            if (catalog && catalog[KINDS[i]] && catalog[KINDS[i]].length) out.push(lineFor(KINDS[i]));
+        var out = [], i, k, ord = kindOrder();
+        for (i = 0; i < ord.length; i++) {
+            k = ord[i];
+            if (filtered(k).length) out.push(lineFor(k));
         }
         return out;
     }
@@ -343,6 +378,12 @@
         try {
             Lampa.SettingsApi.addComponent({ component: ID, name: NAME, icon: ICON });
             addParam({ name: 'info', type: 'static', title: 'المصدر', description: 'أفلام و مسرحيات و سكيتشات مغربية من يوتيوب — الصف الأول فالرئيسية. الكتالوغ كيتحدث كل يوم.' });
+            addParam({ name: 'show_films', type: 'trigger', title: 'أفلام مغربية', description: 'كيبين صف الأفلام', default: true });
+            addParam({ name: 'show_plays', type: 'trigger', title: 'مسرحيات مغربية', description: 'كيبين صف المسرحيات', default: true });
+            addParam({ name: 'show_sketches', type: 'trigger', title: 'سكيتشات مغربية', description: 'كيبين صف السكيتشات', default: true });
+            addParam({ name: 'hd_only', type: 'trigger', title: 'HD فقط', description: 'غير الفيديوهات اللي عندها HD', default: false });
+            addParam({ name: 'min_views', type: 'select', title: 'أقل عدد مشاهدات', description: 'كيفلتر العناصر حسب المشاهدات', values: { '0': 'كل المشاهدات', '500000': '+500 ألف', '1000000': '+مليون', '2000000': '+2 مليون', '5000000': '+5 مليون' }, default: '0' });
+            addParam({ name: 'order', type: 'select', title: 'ترتيب الأقسام', description: 'أي صف يجي أول', values: { 'films,plays,sketches': 'أفلام ← مسرحيات ← سكيتشات', 'plays,films,sketches': 'مسرحيات ← أفلام ← سكيتشات', 'sketches,plays,films': 'سكيتشات ← مسرحيات ← أفلام' }, default: 'films,plays,sketches' });
             addParam({
                 name: 'status', type: 'static', title: 'الحالة', description: '',
                 onRender: function (row) {
