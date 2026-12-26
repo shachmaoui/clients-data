@@ -203,9 +203,10 @@
 
     var rowsDone = false, regKinds = {};
     function registerRows() {
-        /* the core owns the three YouTube rows now; registering here would duplicate them */
-        rowsDone = true;
-        return true;
+        /* runtime guard (main's instruction): nothing is registered up front. On start we ask YouTube
+           for one of our own videos; only if the manifest comes back usable do the three rows exist.
+           LOGIN_REQUIRED, a bad manifest URL or any other failure and the home has no YouTube row at all. */
+        if (!window.__MAYT_OK) return false;
         if (rowsDone) return true;
         if (!window.Lampa || !Lampa.ContentRows || typeof Lampa.ContentRows.add !== 'function') return false;
         var ord = kindOrder(), i, kind, idx = 0.4;   /* top of the home, in order */
@@ -257,6 +258,32 @@
         rowsDone = true;
         diag('rows registered ' + idx);
         return true;
+    }
+
+    /* ---------- runtime probe ---------- */
+    var probeTried = false;
+    function probeYt() {
+        if (probeTried) return;
+        var items = [];
+        try { items = allItems() || []; } catch (e) { items = []; }
+        var i, id = '';
+        for (i = 0; i < items.length; i++) {
+            var v = String((items[i] && (items[i].id || items[i]._id)) || '');
+            if (/^[A-Za-z0-9_-]{11}$/.test(v)) { id = v; break; }
+        }
+        if (!id) { window.__MAYT_OK = false; diag('yt probe: no id'); return; }
+        probeTried = true;
+        diag('yt probe start ' + id);
+        ytHls(id, function (err, hls) {
+            if (!err && hls) {
+                window.__MAYT_OK = true;
+                diag('yt probe ok ' + id);
+                try { registerRows(); } catch (e2) { }
+            } else {
+                window.__MAYT_OK = false;
+                diag('yt probe hidden: ' + (err || 'no hls'));
+            }
+        });
     }
 
     var sourceReady = false;
@@ -378,21 +405,134 @@
         if (st && st.emit) { try { st.emit('groupButtons'); } catch (err) { } }
     }
 
-    function playItem(a) {
-        if (!a || !a.id) return;
-        var url = 'https://www.youtube.com/watch?v=' + a.id;
-        var item = {
-            title: a.t || 'فيديو',
-            url: url,
-            poster: 'https://i.ytimg.com/vi/' + a.id + '/hqdefault.jpg'
-        };
-        diag('play ' + a.id);
-        try { Lampa.Player.play(item); }
-        catch (e) {
-            try { Lampa.Player.play({ url: url, title: item.title }); }
-            catch (e2) { try { Lampa.Player.play(url); } catch (e3) { } }
+        /* ===== YouTube playback: InnerTube VISIONOS -> HLS -> Lampa.Player (AVPlay) =====
+           ما محتاجش حساب ولا key. youtube.com ما كيرضاش XHR من أصل آخر (CORS)،
+           لهذا الطلب كيدوز من iframe مخبي sandbox="allow-scripts" (Origin: null). */
+        var YT_PLAYER_URL = 'https://www.youtube.com/youtubei/v1/player?prettyPrint=false';
+        var YT_CTX = { client: { clientName: 'VISIONOS', clientVersion: '1.02', deviceMake: 'Apple', deviceModel: 'RealityDevice17,1',
+            userAgent: 'Mozilla/5.0 (Macintosh; Intel Mac OS X 15_7_3) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/26.0 Safari/605.1.15',
+            osName: 'visionOS', osVersion: '26.5.23O471', hl: 'en', gl: 'US' } };
+
+        var ytFrame = null, ytFrameReady = false, ytHooked = false, ytSeq = 0, ytPending = {};
+
+        function ytBridgeInit() {
+            if (ytFrame) return ytFrame;
+            var s = 'parent.postMessage({__mayt:1,ready:1},"*");' +
+                'onmessage=function(e){var d=e.data;if(!d||d.__mayt!==1||!d.req)return;' +
+                'var u=' + JSON.stringify(YT_PLAYER_URL) + ',b=JSON.stringify(d.req);' +
+                'function ok(n,t){parent.postMessage({__mayt:1,id:d.id,status:n,text:t},"*")}' +
+                'function no(x){parent.postMessage({__mayt:1,id:d.id,error:String(x)},"*")}' +
+                'try{if(window.fetch){fetch(u,{method:"POST",body:b}).then(function(r){return r.text().then(function(t){ok(r.status,t)})}).catch(no)}' +
+                'else{var x=new XMLHttpRequest();x.open("POST",u,true);x.onload=function(){ok(x.status,x.responseText)};x.onerror=function(){no("xhr")};x.send(b)}}' +
+                'catch(err){no(err)}};';
+            var html = '<!doctype html><html><body><script>' + s + '<\/script></body></html>';
+            var f = document.createElement('iframe');
+            f.setAttribute('sandbox', 'allow-scripts');
+            f.setAttribute('aria-hidden', 'true');
+            f.style.cssText = 'position:fixed;left:-9999px;top:0;width:2px;height:2px;border:0;opacity:0;pointer-events:none';
+            if ('srcdoc' in f) f.srcdoc = html;
+            else f.src = 'data:text/html;charset=utf-8,' + encodeURIComponent(html);
+            (document.body || document.documentElement).appendChild(f);
+            ytFrame = f;
+            if (!ytHooked) {
+                ytHooked = true;
+                window.addEventListener('message', function (e) {
+                    var d = e.data;
+                    if (!d || d.__mayt !== 1) return;
+                    /* ours: only our own bridge frame may answer. A sandboxed frame has an opaque
+                       origin, so e.origin is "null" and cannot be checked; e.source can be compared.
+                       If an engine reports no source at all, the reply still has to pass the strict
+                       payload check in ytHls before it can reach the player. */
+                    var own = null;
+                    try { own = ytFrame && ytFrame.contentWindow; } catch (e0) { own = null; }
+                    var fromOurs = !!(own && e.source === own);
+                    if (!fromOurs && e.source !== null && typeof e.source !== 'undefined') {
+                        diag('yt msg dropped: not our frame');
+                        return;
+                    }
+                    if (d.ready) { if (fromOurs) ytFrameReady = true; return; }
+                    if (d.id && ytPending[d.id]) { var fn = ytPending[d.id]; delete ytPending[d.id]; fn(d); }
+                });
+            }
+            return f;
         }
+
+        function ytBridgePost(req, cb) {
+            var f = ytBridgeInit();
+            var id = 'm' + (++ytSeq), done = false, tries = 0;
+            function finish(d) { if (done) return; done = true; delete ytPending[id]; cb(d); }
+            ytPending[id] = finish;
+            function send() {
+                if (done) return;
+                if (!ytFrameReady && tries < 40) { tries++; setTimeout(send, 100); return; }
+                try { f.contentWindow.postMessage({ __mayt: 1, id: id, req: req }, '*'); }
+                catch (e) { finish({ error: String(e) }); }
+            }
+            send();
+            setTimeout(function () { if (ytPending[id]) finish({ error: 'timeout' }); }, 15000);
+        }
+
+        function ytHls(id, cb) {
+            var key = 'ma_yt_hls_' + id, cached = null;
+            try { cached = JSON.parse(Lampa.Storage.get(key, '') || 'null'); } catch (e) { cached = null; }
+            if (cached && cached.u && cached.t && (Date.now() - cached.t) < 4 * 3600 * 1000) { cb(null, cached.u); return; }
+            var req = { context: YT_CTX, videoId: id, contentCheckOk: true, racyCheckOk: true };
+            ytBridgePost(req, function (r) {
+                if (!r || r.error || !r.text) { cb((r && r.error) || 'error'); return; }
+                var j = null;
+                try { j = JSON.parse(r.text); } catch (e2) { cb('bad json'); return; }
+                var st = j.playabilityStatus || {};
+                if (st.status !== 'OK') { cb(st.reason || st.status || 'unavailable'); return; }
+                var hls = j.streamingData && j.streamingData.hlsManifestUrl;
+                /* ours: the URL the TV will fetch must be an https manifest on googlevideo, nothing else */
+                if (typeof hls !== 'string' || !/^https:\/\/[a-z0-9.-]*googlevideo\.com\//i.test(hls)) {
+                    diag('yt refused url ' + String(hls).slice(0, 60));
+                    cb('bad manifest url');
+                    return;
+                }
+                try { Lampa.Storage.set(key, JSON.stringify({ u: hls, t: Date.now() })); } catch (e3) { }
+                cb(null, hls);
+            });
+        }
+
+        /* --- player guard (ours, not part of his patch): the HLS manifest needs Tizen's AVPlay.
+       Set the player for this play only and put his setting back when the player closes. --- */
+    var ytPrevPlayer = null, ytGuardOn = false;
+    function ytPlayerGuard() {
+        if (ytGuardOn) return;
+        try {
+            ytPrevPlayer = Lampa.Storage.get('player', '');
+            if (String(ytPrevPlayer) !== 'tizen') { Lampa.Storage.set('player', 'tizen'); diag('player -> tizen (was ' + ytPrevPlayer + ')'); }
+            ytGuardOn = true;
+            if (Lampa.Listener && Lampa.Listener.follow) {
+                Lampa.Listener.follow('player', function (e) {
+                    if (!e || !ytGuardOn) return;
+                    if (e.type === 'stop' || e.type === 'destroy' || e.type === 'error') {
+                        try { if (ytPrevPlayer !== null && ytPrevPlayer !== '') Lampa.Storage.set('player', ytPrevPlayer); } catch (e2) { }
+                        ytGuardOn = false;
+                        diag('player restored to ' + ytPrevPlayer);
+                    }
+                });
+            }
+        } catch (e) { }
     }
+
+    function playItem(a) {
+            if (!a || !a.id) return;
+            try { Lampa.Noty.show('جاري التشغيل...'); } catch (e0) { }
+            ytHls(a.id, function (err, hls) {
+                if (err || !hls) {
+                    diag('yt fail ' + (err || ''));
+                    try { Lampa.Noty.show('ما قدرش يشغل الفيديو: ' + (err || '')); } catch (e1) { }
+                    return;
+                }
+                diag('play hls ' + a.id);
+                ytPlayerGuard();
+            var item = { title: a.t || 'فيديو', url: hls, poster: 'https://i.ytimg.com/vi/' + a.id + '/hqdefault.jpg' };
+                try { Lampa.Player.play(item); }
+                catch (e2) { try { Lampa.Player.play({ url: hls, title: item.title }); } catch (e3) { } }
+            });
+        }
 
     function addParam(o) {
         Lampa.SettingsApi.addParam({
@@ -439,9 +579,23 @@
     startCatalog();
 
     function boot() {
+        /* the core owns the three rows, so it asks ma_yt for their cards through this hook.
+           Without it the rows would paint from rows.json but never refresh from the catalogue. */
+        try {
+            if (typeof window.__MAYT_LINE !== 'function') {
+                window.__MAYT_LINE = function (k) { try { return lineFor(k); } catch (e) { return null; } };
+            }
+            if (typeof window.__MAYT_LINES !== 'function') {
+                window.__MAYT_LINES = function () {
+                    var out = [], ord = kindOrder(), i;
+                    for (i = 0; i < ord.length; i++) { try { var l = lineFor(ord[i]); if (l && l.results && l.results.length) out.push(l); } catch (e) { } }
+                    return out;
+                };
+            }
+        } catch (e) { }
         if (!window.Lampa || !Lampa.Api) return false;
         registerSource();
-        /* rows are registered by the core now, so the three YouTube rows keep their place on the home */
+        try { probeYt(); } catch (e0) { }
         return true;
     }
     if (!boot()) {
