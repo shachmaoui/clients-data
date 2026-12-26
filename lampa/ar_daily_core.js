@@ -890,6 +890,7 @@
                         for (var q = 0; q < ytl.length; q++) if (ytl[q] && ytl[q].results && ytl[q].results.length) lines.push(ytl[q]);
                     }
                 } catch (e3) { }
+                if (!lines || !lines.length) { if (complete) complete(data); return; }
                 try { lines.results = lines.slice(0); } catch (e2) { }
                 if (complete) complete(lines);
             }
