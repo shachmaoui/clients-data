@@ -289,7 +289,7 @@
         if (page > 1) url = url.replace(/\.json$/, '/skip=' + ((page - 1) * PAGE) + '.json');
         getJSON(url, function (data) {
             var metas = (data && data.metas) || [], cards = [], i, c;
-            for (i = 0; i < metas.length; i++) { c = cardOfCinmeta(metas[i], row.type); if (c) cards.push(c); }
+            for (i = 0; i < metas.length; i++) { c = cardOfCinemeta(metas[i], row.type); if (c) cards.push(c); }
             mem[key] = cards;
             if (cards.length) cacheWrite(rk, cards);
             diag('OK ' + row.title + ' · ' + cards.length);
