@@ -12,7 +12,8 @@
     var SRC = 'mayt';
     var NAME = 'يوتيوب مغربي';
     var BASE = 'https://shachmaoui.github.io/clients-data/lampa/';
-    var CAT_URL = BASE + 'ma_yt_catalog.json';
+    var CAT_URL = 'https://raw.githubusercontent.com/shachmaoui/clients-data/main/lampa/ma_yt_catalog.json';
+    var CAT_URL2 = 'https://cdn.jsdelivr.net/gh/shachmaoui/clients-data@main/lampa/ma_yt_catalog.json';
     var CACHE_KEY = ID + '_catalog_v1';
     var CACHE_TTL = 6 * 3600 * 1000;
     var HOLD_MS = 3000;
@@ -55,26 +56,39 @@
             catalog = cached;
             if (cached.t && (Date.now() - cached.t) < CACHE_TTL) { catReady = true; return; }
         }
-        var x = null;
+        var urls = [CAT_URL, CAT_URL2, BASE + 'ma_yt_catalog.json'];
+        var idx = 0;
         var done = false;
         function finish() { if (done) return; done = true; catReady = true; }
-        try { x = new XMLHttpRequest(); } catch (e) { finish(); return; }
-        try { x.open('GET', CAT_URL + '?v=' + Math.floor(Date.now() / 3600000), true); } catch (e2) { finish(); return; }
-        try { x.timeout = 7000; } catch (e3) { }
-        x.onload = function () {
-            if (x.status >= 200 && x.status < 300) {
-                try {
-                    var d = JSON.parse(x.responseText);
-                    if (valid(d)) { d.t = Date.now(); catalog = d; storeSet(CACHE_KEY, d); diag('catalog ok ' + (d.updated || '')); }
-                    else diag('catalog bad shape');
-                } catch (e4) { diag('catalog json fail'); }
-            } else diag('catalog http ' + x.status);
-            finish();
-        };
-        x.onerror = function () { diag('catalog net fail'); finish(); };
-        x.ontimeout = function () { diag('catalog timeout'); finish(); };
-        try { x.send(); } catch (e5) { finish(); return; }
-        setTimeout(finish, HOLD_MS + 500);
+        function attempt() {
+            if (idx >= urls.length) { finish(); return; }
+            var u = urls[idx++];
+            var x = null;
+            var step = false;
+            function next(ok) {
+                if (step) return;
+                step = true;
+                if (ok) finish(); else attempt();
+            }
+            try { x = new XMLHttpRequest(); } catch (e) { next(false); return; }
+            try { x.open('GET', u + (u.indexOf('?') >= 0 ? '&' : '?') + 'v=' + Math.floor(Date.now() / 3600000), true); } catch (e2) { next(false); return; }
+            try { x.timeout = 6000; } catch (e3) { }
+            x.onload = function () {
+                if (x.status >= 200 && x.status < 300) {
+                    try {
+                        var d = JSON.parse(x.responseText);
+                        if (valid(d)) { d.t = Date.now(); catalog = d; storeSet(CACHE_KEY, d); diag('catalog ok ' + (d.updated || '') + ' ' + (idx)); next(true); return; }
+                        diag('catalog bad shape');
+                    } catch (e4) { diag('catalog json fail'); }
+                } else diag('catalog http ' + x.status);
+                next(false);
+            };
+            x.onerror = function () { diag('catalog net fail'); next(false); };
+            x.ontimeout = function () { diag('catalog timeout'); next(false); };
+            try { x.send(); } catch (e5) { next(false); return; }
+        }
+        attempt();
+        setTimeout(finish, HOLD_MS + 2500);
     }
 
     function fmtNum(n) {
