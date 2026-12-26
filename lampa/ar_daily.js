@@ -14,74 +14,78 @@
     ];
     var ROW_LIMIT = 30;
     var PAGE = 50;
-    var ROW_PAGES = 2;
+    var ROW_PAGES = 1;
     var CHANNEL_ROW_LIMIT = 80;
     var IMG_BLOCKED = /akwam|dl365/i;
     var CACHE_TTL = 2 * 3600 * 1000;
     var ICON = '<svg viewBox="0 0 24 24" fill="currentColor"><path d="M3 5h18a1 1 0 0 1 1 1v12a1 1 0 0 1-1 1H3a1 1 0 0 1-1-1V6a1 1 0 0 1 1-1zm1 2v10h16V7H4zm2 2h4.5v4.5H6V9zm6 0h6v2h-6V9zm0 3h6v1.5h-6V12z"/></svg>';
 
     var ROWS = [
-        { name: 'r1', index: 1, title: 'مسرحيات عربية — أرشيف', type: 'movie', kind: 'archive', query: 'mediatype:movies AND (subject:مسرحيات OR title:مسرحية)' },
-        { name: 'r2', index: 2, title: 'أفلام عربية قديمة — أرشيف', type: 'movie', kind: 'archive', query: 'mediatype:movies AND title:(فيلم) AND year:[1930 TO 1999]' },
-        { name: 'r3', index: 3, title: '3isk — أفلام', type: 'movie', cat: 'src_3isk_movies' },
-        { name: 'r4', index: 4, title: '3isk — مسلسلات', type: 'series', cat: 'src_3isk_series' },
-        { name: 'r5', index: 5, title: 'Krmzy — مسلسلات', type: 'series', cat: 'src_krmzy_series' },
-        { name: 'r6', index: 6, title: 'QDrama — دراما آسيوية', type: 'series', cat: 'src_qdrama_series' },
-        { name: 'r7', index: 7, title: 'AflamStream — مسلسلات', type: 'series', cat: 'src_aflamstream_series' },
-        { name: 'r8', index: 8, title: 'EGYBET — مسلسلات', type: 'series', cat: 'src_egybet_series' },
-        { name: 'r9', index: 9, title: 'Animerco — أنيمي', type: 'series', cat: 'src_animerco_series' },
-        { name: 'r10', index: 10, title: 'WitAnime — أنيمي', type: 'series', cat: 'src_witanime_series' },
-        { name: 'r11', index: 11, title: 'مسرحيات مصرية', type: 'movie', cat: 'arabic_search_movies', query: 'مسرحية' },
-        { name: 'r12', index: 12, title: 'مسرحيات إسماعيل يس', type: 'movie', cat: 'arabic_search_movies', query: 'اسماعيل يس' },
-        { name: 'r13', index: 13, title: 'قنوات عربية مباشرة', type: 'channel', kind: 'm3u', m3u: 'https://iptv-org.github.io/iptv/languages/ara.m3u' },
-        { name: 'r14', index: 14, title: 'قنوات أفلام', type: 'channel', kind: 'm3u', m3u: 'https://iptv-org.github.io/iptv/categories/movies.m3u' },
-        { name: 'r15', index: 15, title: 'قنوات المغرب', type: 'channel', kind: 'm3u', m3u: 'https://iptv-org.github.io/iptv/countries/ma.m3u' },
-        { name: 'r16', index: 16, title: 'قنوات مصر', type: 'channel', kind: 'm3u', m3u: 'https://iptv-org.github.io/iptv/countries/eg.m3u' },
-        { name: 'r17', index: 17, title: 'قنوات السعودية', type: 'channel', kind: 'm3u', m3u: 'https://iptv-org.github.io/iptv/countries/sa.m3u' },
-        { name: 'r18', index: 18, title: 'قنوات الإمارات', type: 'channel', kind: 'm3u', m3u: 'https://iptv-org.github.io/iptv/countries/ae.m3u' },
-        { name: 'r19', index: 19, title: 'قنوات الجزائر', type: 'channel', kind: 'm3u', m3u: 'https://iptv-org.github.io/iptv/countries/dz.m3u' },
-        { name: 'r20', index: 20, title: 'إذاعات المغرب', type: 'channel', kind: 'radio', m3u: 'https://de1.api.radio-browser.info/json/stations/search?countrycode=MA&language=arabic&limit=120&hidebroken=true&order=clickcount&reverse=true' },
-        { name: 'r21', index: 21, title: 'إذاعات مصر', type: 'channel', kind: 'radio', m3u: 'https://de1.api.radio-browser.info/json/stations/search?countrycode=EG&language=arabic&limit=120&hidebroken=true&order=clickcount&reverse=true' },
-        { name: 'r22', index: 22, title: 'إذاعات السعودية', type: 'channel', kind: 'radio', m3u: 'https://de1.api.radio-browser.info/json/stations/search?countrycode=SA&language=arabic&limit=120&hidebroken=true&order=clickcount&reverse=true' },
-        { name: 'r23', index: 23, title: 'إذاعات الإمارات', type: 'channel', kind: 'radio', m3u: 'https://de1.api.radio-browser.info/json/stations/search?countrycode=AE&language=arabic&limit=120&hidebroken=true&order=clickcount&reverse=true' },
-        { name: 'r24', index: 24, title: '⚠ الجديد — أفلام عربية', type: 'movie', cat: 'arabic_latest_movies' },
-        { name: 'r25', index: 25, title: '⚠ الجديد — مسلسلات عربية', type: 'series', cat: 'arabic_latest_series' },
-        { name: 'r26', index: 26, title: '⚠ ShoofLive — أفلام عربية', type: 'movie', cat: 'src_shooflive_arabic_movies' },
-        { name: 'r27', index: 27, title: '⚠ ShoofLive — مسلسلات عربية', type: 'series', cat: 'src_shooflive_arabic_series' },
-        { name: 'r28', index: 28, title: '⚠ ShoofLive — مسلسلات تركية', type: 'series', cat: 'src_shooflive_turkish_series' },
-        { name: 'r29', index: 29, title: '⚠ أكوام — أفلام', type: 'movie', cat: 'src_akwam_movies' },
-        { name: 'r30', index: 30, title: '⚠ أكوام — مسلسلات', type: 'series', cat: 'src_akwam_series' },
-        { name: 'r31', index: 31, title: '⚠ MySeed — أفلام', type: 'movie', cat: 'src_myseed_movies' },
-        { name: 'r32', index: 32, title: '⚠ MySeed — مسلسلات', type: 'series', cat: 'src_myseed_series' },
-        { name: 'r33', index: 33, title: '⚠ EGYBET — أفلام', type: 'movie', cat: 'src_egybet_movies' },
-        { name: 'r34', index: 34, title: '⚠ EgyBeest — أفلام', type: 'movie', cat: 'src_egybeest_movies' },
-        { name: 'r35', index: 35, title: '⚠ EgyBeest — مسلسلات', type: 'series', cat: 'src_egybeest_series' },
-        { name: 'r36', index: 36, title: '⚠ AflamStream — أفلام', type: 'movie', cat: 'src_aflamstream_movies' },
-        { name: 'r37', index: 37, title: '⚠ شاهد وبس — أفلام', type: 'movie', cat: 'src_shahidwbas_movies' },
-        { name: 'r38', index: 38, title: '⚠ شاهد وبس — مسلسلات', type: 'series', cat: 'src_shahidwbas_series' },
-        { name: 'r39', index: 39, title: '⚠ TuniFlix — أفلام تونسية', type: 'movie', cat: 'src_tuniflix_movies' },
-        { name: 'r40', index: 40, title: '⚠ Aflaam — أفلام', type: 'movie', cat: 'src_aflaam_movies' },
-        { name: 'r41', index: 41, title: '⚠ Aflaam — مسلسلات', type: 'series', cat: 'src_aflaam_series' },
-        { name: 'r42', index: 42, title: '⚠ AlooyTv — مسلسلات', type: 'series', cat: 'src_alooytv_series' },
-        { name: 'r43', index: 43, title: '⚠ LodyNet — مسلسلات', type: 'series', cat: 'src_lodynet_series' },
-        { name: 'r44', index: 44, title: '⚠ Eseek — مسلسلات', type: 'series', cat: 'src_eseek_series' },
-        { name: 'r45', index: 45, title: '⚠ Asia2TV — مسلسلات', type: 'series', cat: 'src_aia2tv_series' },
-        { name: 'r46', index: 46, title: '⚠ 5TV — مسلسلات', type: 'series', cat: 'src_5tv_series' },
-        { name: 'r47', index: 47, title: '⚠ MoviesDrive — أفلام', type: 'movie', cat: 'src_moviesdrive_movies' },
-        { name: 'r48', index: 48, title: '⚠ MoviesDrive — مسلسلات', type: 'series', cat: 'src_moviesdrive_series' },
-        { name: 'r49', index: 49, title: '⚠ Bollyflix — أفلام هندية', type: 'movie', cat: 'src_bollyflix_movies' },
-        { name: 'r50', index: 50, title: '⚠ Bollyflix — مسلسلات هندية', type: 'series', cat: 'src_bollyflix_series' },
-        { name: 'r51', index: 51, title: '⚠ RamoFlix — أفلام', type: 'movie', cat: 'src_ramoflix_movies' },
-        { name: 'r52', index: 52, title: '⚠ RamoFlix — مسلسلات', type: 'series', cat: 'src_ramoflix_series' },
-        { name: 'r53', index: 53, title: '⚠ FlixMomo — أفلام', type: 'movie', cat: 'src_flixmomo_movies' },
-        { name: 'r54', index: 54, title: '⚠ FlixMomo — مسلسلات', type: 'series', cat: 'src_flixmomo_series' },
-        { name: 'r55', index: 55, title: '⚠ Cineby — أفلام', type: 'movie', cat: 'src_cinebymom_movies' },
-        { name: 'r56', index: 56, title: '⚠ Cineby — مسلسلات', type: 'series', cat: 'src_cinebymom_series' },
-        { name: 'r57', index: 57, title: '⚠ مباريات معادة', type: 'movie', cat: 'src_replaymatch_movies' },
-        { name: 'r58', index: 58, title: '⚠ Anime3rb — أنيمي', type: 'series', cat: 'src_anim3rb_series' },
-        { name: 'r59', index: 59, title: '⚠ Anime4Up — أنيمي', type: 'series', cat: 'src_anime4up_series' },
-        { name: 'r60', index: 60, title: '⚠ Anime Phoenix — أنيمي', type: 'series', cat: 'src_animephoenix_series' },
-        { name: 'r61', index: 61, title: '⚠ أفلام مصرية', type: 'movie', cat: 'arabic_search_movies', query: 'فيلم مصري' }
+        { name: 'r1', index: 1, title: 'أحدث الأفلام', type: 'movie', kind: 'cinemeta', m3u: 'https://cinemeta-catalogs.strem.io/top/catalog/movie/year.json', main: 1 },
+        { name: 'r2', index: 2, title: 'وثائقيات', type: 'movie', kind: 'cinemeta', m3u: 'https://cinemeta-catalogs.strem.io/top/catalog/movie/top/genre=Documentary.json', main: 1 },
+        { name: 'r3', index: 3, title: 'أحدث المسلسلات', type: 'series', kind: 'cinemeta', m3u: 'https://cinemeta-catalogs.strem.io/top/catalog/series/year.json', main: 1 },
+        { name: 'r4', index: 4, title: 'ننصح بالمشاهدة', type: 'movie', kind: 'cinemeta', m3u: 'https://cinemeta-catalogs.strem.io/top/catalog/movie/top.json', main: 1 },
+        { name: 'r5', index: 5, title: 'أنيمي', type: 'series', cat: 'src_animerco_series', main: 1 },
+        { name: 'r6', index: 6, title: 'مسرحيات عربية — أرشيف', type: 'movie', kind: 'archive', query: 'mediatype:movies AND (subject:مسرحيات OR title:مسرحية)', main: 1 },
+        { name: 'r7', index: 7, title: 'أفلام عربية قديمة — أرشيف', type: 'movie', kind: 'archive', query: 'mediatype:movies AND title:(فيلم) AND year:[1930 TO 1999]', main: 1 },
+        { name: 'r8', index: 8, title: 'أفلام عربية — 3isk', type: 'movie', cat: 'src_3isk_movies', main: 1 },
+        { name: 'r9', index: 9, title: 'مسلسلات عربية — 3isk', type: 'series', cat: 'src_3isk_series', main: 1 },
+        { name: 'r10', index: 10, title: 'مسلسلات عربية — Krmzy', type: 'series', cat: 'src_krmzy_series', main: 1 },
+        { name: 'r11', index: 11, title: 'قنوات عربية مباشرة', type: 'channel', kind: 'm3u', m3u: 'https://iptv-org.github.io/iptv/languages/ara.m3u', main: 1 },
+        { name: 'r12', index: 12, title: 'إذاعات المغرب', type: 'channel', kind: 'radio', m3u: 'https://de1.api.radio-browser.info/json/stations/search?countrycode=MA&language=arabic&limit=120&hidebroken=true&order=clickcount&reverse=true', main: 1 },
+        { name: 'r13', index: 13, title: 'الجديد — أفلام عربية', type: 'movie', cat: 'arabic_latest_movies' },
+        { name: 'r14', index: 14, title: 'الجديد — مسلسلات عربية', type: 'series', cat: 'arabic_latest_series' },
+        { name: 'r15', index: 15, title: 'EGYBET — أفلام', type: 'movie', cat: 'src_egybet_movies' },
+        { name: 'r16', index: 16, title: 'AflamStream — أفلام', type: 'movie', cat: 'src_aflamstream_movies' },
+        { name: 'r17', index: 17, title: 'AflamStream — مسلسلات', type: 'series', cat: 'src_aflamstream_series' },
+        { name: 'r18', index: 18, title: 'MySeed — أفلام', type: 'movie', cat: 'src_myseed_movies' },
+        { name: 'r19', index: 19, title: 'MySeed — مسلسلات', type: 'series', cat: 'src_myseed_series' },
+        { name: 'r20', index: 20, title: 'أكوام — أفلام', type: 'movie', cat: 'src_akwam_movies' },
+        { name: 'r21', index: 21, title: 'أكوام — مسلسلات', type: 'series', cat: 'src_akwam_series' },
+        { name: 'r22', index: 22, title: 'شاهد وبس — أفلام', type: 'movie', cat: 'src_shahidwbas_movies' },
+        { name: 'r23', index: 23, title: 'شاهد وبس — مسلسلات', type: 'series', cat: 'src_shahidwbas_series' },
+        { name: 'r24', index: 24, title: 'ShoofLive — أفلام عربية', type: 'movie', cat: 'src_shooflive_arabic_movies' },
+        { name: 'r25', index: 25, title: 'ShoofLive — مسلسلات عربية', type: 'series', cat: 'src_shooflive_arabic_series' },
+        { name: 'r26', index: 26, title: 'ShoofLive — مسلسلات تركية', type: 'series', cat: 'src_shooflive_turkish_series' },
+        { name: 'r27', index: 27, title: 'EgyBeest — أفلام', type: 'movie', cat: 'src_egybeest_movies' },
+        { name: 'r28', index: 28, title: 'EgyBeest — مسلسلات', type: 'series', cat: 'src_egybeest_series' },
+        { name: 'r29', index: 29, title: 'TuniFlix — أفلام تونسية', type: 'movie', cat: 'src_tuniflix_movies' },
+        { name: 'r30', index: 30, title: 'Aflaam — أفلام', type: 'movie', cat: 'src_aflaam_movies' },
+        { name: 'r31', index: 31, title: 'Aflaam — مسلسلات', type: 'series', cat: 'src_aflaam_series' },
+        { name: 'r32', index: 32, title: 'AlooyTv — مسلسلات', type: 'series', cat: 'src_alooytv_series' },
+        { name: 'r33', index: 33, title: 'LodyNet — مسلسلات', type: 'series', cat: 'src_lodynet_series' },
+        { name: 'r34', index: 34, title: 'Eseek — مسلسلات', type: 'series', cat: 'src_eseek_series' },
+        { name: 'r35', index: 35, title: 'Asia2TV — مسلسلات', type: 'series', cat: 'src_aia2tv_series' },
+        { name: 'r36', index: 36, title: '5TV — مسلسلات', type: 'series', cat: 'src_5tv_series' },
+        { name: 'r37', index: 37, title: 'MoviesDrive — أفلام', type: 'movie', cat: 'src_moviesdrive_movies' },
+        { name: 'r38', index: 38, title: 'MoviesDrive — مسلسلات', type: 'series', cat: 'src_moviesdrive_series' },
+        { name: 'r39', index: 39, title: 'Bollyflix — أفلام هندية', type: 'movie', cat: 'src_bollyflix_movies' },
+        { name: 'r40', index: 40, title: 'Bollyflix — مسلسلات هندية', type: 'series', cat: 'src_bollyflix_series' },
+        { name: 'r41', index: 41, title: 'RamoFlix — أفلام', type: 'movie', cat: 'src_ramoflix_movies' },
+        { name: 'r42', index: 42, title: 'RamoFlix — مسلسلات', type: 'series', cat: 'src_ramoflix_series' },
+        { name: 'r43', index: 43, title: 'FlixMomo — أفلام', type: 'movie', cat: 'src_flixmomo_movies' },
+        { name: 'r44', index: 44, title: 'FlixMomo — مسلسلات', type: 'series', cat: 'src_flixmomo_series' },
+        { name: 'r45', index: 45, title: 'Cineby — أفلام', type: 'movie', cat: 'src_cinebymom_movies' },
+        { name: 'r46', index: 46, title: 'Cineby — مسلسلات', type: 'series', cat: 'src_cinebymom_series' },
+        { name: 'r47', index: 47, title: 'مباريات معادة', type: 'movie', cat: 'src_replaymatch_movies' },
+        { name: 'r48', index: 48, title: 'Anime3rb — أنيمي', type: 'series', cat: 'src_anim3rb_series' },
+        { name: 'r49', index: 49, title: 'Anime4Up — أنيمي', type: 'series', cat: 'src_anime4up_series' },
+        { name: 'r50', index: 50, title: 'Animerco — أنيمي', type: 'series', cat: 'src_animerco_series' },
+        { name: 'r51', index: 51, title: 'WitAnime — أنيمي', type: 'series', cat: 'src_witanime_series' },
+        { name: 'r52', index: 52, title: 'Anime Phoenix — أنيمي', type: 'series', cat: 'src_animephoenix_series' },
+        { name: 'r53', index: 53, title: 'مسرحيات إسماعيل يس', type: 'movie', cat: 'arabic_search_movies', query: 'اسماعيل يس' },
+        { name: 'r54', index: 54, title: 'أفلام مصرية', type: 'movie', cat: 'arabic_search_movies', query: 'فيلم مصري' },
+        { name: 'r55', index: 55, title: 'أفلام أجنبية — الأشهر', type: 'movie', kind: 'cinemeta', m3u: 'https://cinemeta-catalogs.strem.io/top/catalog/movie/top.json' },
+        { name: 'r56', index: 56, title: 'مسلسلات أجنبية — الأشهر', type: 'series', kind: 'cinemeta', m3u: 'https://cinemeta-catalogs.strem.io/top/catalog/series/top.json' },
+        { name: 'r57', index: 57, title: 'قنوات أفلام', type: 'channel', kind: 'm3u', m3u: 'https://iptv-org.github.io/iptv/categories/movies.m3u' },
+        { name: 'r58', index: 58, title: 'قنوات المغرب', type: 'channel', kind: 'm3u', m3u: 'https://iptv-org.github.io/iptv/countries/ma.m3u' },
+        { name: 'r59', index: 59, title: 'قنوات مصر', type: 'channel', kind: 'm3u', m3u: 'https://iptv-org.github.io/iptv/countries/eg.m3u' },
+        { name: 'r60', index: 60, title: 'قنوات السعودية', type: 'channel', kind: 'm3u', m3u: 'https://iptv-org.github.io/iptv/countries/sa.m3u' },
+        { name: 'r61', index: 61, title: 'قنوات الإمارات', type: 'channel', kind: 'm3u', m3u: 'https://iptv-org.github.io/iptv/countries/ae.m3u' },
+        { name: 'r62', index: 62, title: 'قنوات الجزائر', type: 'channel', kind: 'm3u', m3u: 'https://iptv-org.github.io/iptv/countries/dz.m3u' },
+        { name: 'r63', index: 63, title: 'إذاعات مصر', type: 'channel', kind: 'radio', m3u: 'https://de1.api.radio-browser.info/json/stations/search?countrycode=EG&language=arabic&limit=120&hidebroken=true&order=clickcount&reverse=true' },
+        { name: 'r64', index: 64, title: 'إذاعات السعودية', type: 'channel', kind: 'radio', m3u: 'https://de1.api.radio-browser.info/json/stations/search?countrycode=SA&language=arabic&limit=120&hidebroken=true&order=clickcount&reverse=true' },
+        { name: 'r65', index: 65, title: 'إذاعات الإمارات', type: 'channel', kind: 'radio', m3u: 'https://de1.api.radio-browser.info/json/stations/search?countrycode=AE&language=arabic&limit=120&hidebroken=true&order=clickcount&reverse=true' }
     ];
     var M3U_URL = 'https://iptv-org.github.io/iptv/languages/ara.m3u';
 
@@ -201,6 +205,28 @@
         };
     }
 
+    function fetchM3U(url, ok, fail) {
+        getText(url, function (text) {
+            var list = parseM3U(text);
+            if (!list.length) { fail('empty m3u'); return; }
+            ok(list);
+        }, fail);
+    }
+
+    function fetchRadio(url, ok, fail) {
+        getJSON(url, function (data) {
+            var arr = data || [], out = [], i, st, u;
+            for (i = 0; i < arr.length && out.length < 400; i++) {
+                st = arr[i] || {};
+                u = st.url_resolved || st.url || '';
+                if (!u || !/^https?:\/\//i.test(u)) continue;
+                out.push({ name: st.name || ('إذاعة ' + (i + 1)), logo: st.favicon || '', group: 'radio', url: u });
+            }
+            if (!out.length) { fail('empty radio'); return; }
+            ok(out);
+        }, fail);
+    }
+
     function archiveUrl(row, page) {
         return 'https://archive.org/advancedsearch.php?q=' + encodeURIComponent(row.query) +
             '&fl%5B%5D=identifier&fl%5B%5D=title&fl%5B%5D=year&rows=' + PAGE +
@@ -268,26 +294,74 @@
         }, function () { Lampa.Noty.show('تعذر الاتصال بأرشيف الإنترنت'); diag('archive FAIL · ' + x.id); });
     }
 
-    function fetchM3U(url, ok, fail) {
-        getText(url, function (text) {
-            var list = parseM3U(text);
-            if (!list.length) { fail('empty m3u'); return; }
-            ok(list);
-        }, fail);
+    function cardOfCinemeta(m, rowType) {
+        if (!m || !m.id) return null;
+        var poster = m.poster || '';
+        return {
+            id: 'cm:' + m.id,
+            title: m.name || '',
+            poster: imgUrl(poster, 300),
+            img: imgUrl(poster, 300),
+            background_image: imgUrl(m.background || poster, 600),
+            overview: m.description || '',
+            release_date: m.releaseInfo || '',
+            vote_average: parseFloat(m.imdbRating) || 0,
+            source: SRC,
+            method: (rowType === 'series' ? 'tv' : 'movie'),
+            ard: { type: 'foreign', id: m.id, name: m.name || '', sub: (rowType === 'series' ? 'series' : 'movie') }
+        };
     }
 
-    function fetchRadio(url, ok, fail) {
+    function fetchCinemeta(row, page, ok, fail) {
+        var rk = rowKey(row), key = rk + '_' + page;
+        if (mem[key]) { ok(mem[key], null); return; }
+        if (page === 1) {
+            var cached = cacheRead(rk);
+            if (cached && cached.length) { mem[key] = cached; ok(cached, null); return; }
+        }
+        var url = row.m3u;
+        if (page > 1) url = url.replace(/\.json$/, '/skip=' + ((page - 1) * PAGE) + '.json');
         getJSON(url, function (data) {
-            var arr = data || [], out = [], i, st, u;
-            for (i = 0; i < arr.length && out.length < 400; i++) {
-                st = arr[i] || {};
-                u = st.url_resolved || st.url || '';
-                if (!u || !/^https?:\/\//i.test(u)) continue;
-                out.push({ name: st.name || ('إذاعة ' + (i + 1)), logo: st.favicon || '', group: 'radio', url: u });
+            var metas = (data && data.metas) || [], cards = [], i, c;
+            for (i = 0; i < metas.length; i++) { c = cardOfCinemeta(metas[i], row.type); if (c) cards.push(c); }
+            mem[key] = cards;
+            if (cards.length) cacheWrite(rk, cards);
+            diag('OK ' + row.title + ' · ' + cards.length);
+            ok(cards, metas.length);
+        }, function (e) { diag('FAIL ' + row.title + ' · ' + e); fail(e); });
+    }
+
+    function playFromId(id, title, type) {
+        getJSON(streamUrl(type || 'movie', id), function (data) {
+            var streams = (data && data.streams) || [], list = [], i, st;
+            for (i = 0; i < streams.length; i++) {
+                st = streams[i];
+                if (st && st.url) list.push({ title: (title || '') + (st.name ? ' — ' + st.name : ''), url: st.url });
             }
-            if (!out.length) { fail('empty radio'); return; }
-            ok(out);
-        }, fail);
+            if (!list.length) { Lampa.Noty.show('ما لقيتش رابط لهاد الفيلم دابا'); return; }
+            list = sortStreams(list);
+            if (NEEDS_REF.test(list[0].url)) Lampa.Noty.show('هاد المصدر كيطلب Referer — يمكن ما يخدمش فالتلفاز');
+            playList(list, 0);
+        }, function () { Lampa.Noty.show('تعذر الاتصال بالسيرفر'); });
+    }
+
+    function playForeign(x, title) {
+        var q = String(title || x.name || '').replace(/\(.*?\)/g, '').replace(/\[.*?\]/g, '').replace(/\b(19|20)\d\d\b/g, '');
+        q = q.replace(/^\s+|\s+$/g, '');
+        if (!q) { Lampa.Noty.show('ما لقيتش عنوان'); return; }
+        var isSeries = (x && x.sub === 'series');
+        Lampa.Noty.show('كنقلب على نسخة عربية من «' + q + '»…');
+        var url = HOSTS[0] + catalogPath(isSeries ? 'arabic_search_series' : 'arabic_search_movies', isSeries ? 'series' : 'movie', 0, q);
+        getJSON(url, function (data) {
+            var metas = (data && data.metas) || [], i, m;
+            for (i = 0; i < metas.length; i++) {
+                m = metas[i];
+                if (!m || !m.id) continue;
+                playFromId(m.id, (m.name || q), isSeries ? 'series' : 'movie');
+                return;
+            }
+            Lampa.Noty.show('ما لقيتش نسخة عربية لهاد الفيلم');
+        }, function () { Lampa.Noty.show('تعذر الاتصال بالسيرفر'); });
     }
 
     function esc(s) {
@@ -341,6 +415,7 @@
     function fetchCatalog(row, page, ok, fail) {
         var rk = rowKey(row);
         if (row.kind === 'archive') { fetchArchive(row, page, ok, fail); return; }
+        if (row.kind === 'cinemeta') { fetchCinemeta(row, page, ok, fail); return; }
         if (row.kind === 'm3u' || row.kind === 'radio') {
             if (mem[rk]) { ok(mem[rk], mem[rk].length); return; }
             var chc = cacheRead(rk);
@@ -425,37 +500,75 @@
         }, function () { });
     }
 
+    function addOne(r) {
+        Lampa.ContentRows.add({
+            name: r.name,
+            title: r.title,
+            index: r.index,
+            screen: ['main'],
+            call: function () {
+                return function (done) {
+                    try {
+                        if (r.type === 'channel') {
+                            fetchCatalog(r, 1, function (cards) {
+                                if (!cards || !cards.length) { done(null); return; }
+                                done({ title: r.title, results: cards.slice(0, CHANNEL_ROW_LIMIT), url: 'ard:' + (r.cat || r.name), source: SRC });
+                            }, function () { done(null); });
+                            return;
+                        }
+                        fetchRowPages(r, ROW_PAGES, function (cards) {
+                            if (!cards || !cards.length) { done(null); return; }
+                            done({ title: r.title, results: cards, url: 'ard:' + (r.cat || r.name), source: SRC });
+                        }, function () { done(null); });
+                    } catch (e) { done(null); }
+                };
+            }
+        });
+    }
+
+    function addMoreRow() {
+        Lampa.ContentRows.add({
+            name: 'ard_more',
+            title: 'مصادر أخرى',
+            index: 90,
+            screen: ['main'],
+            call: function () {
+                return function (done) {
+                    done({
+                        title: 'مصادر أخرى',
+                        results: [{
+                            id: 'more',
+                            title: 'كل المصادر (' + (ROWS.length - 12) + ')',
+                            poster: '',
+                            img: '',
+                            background_image: '',
+                            source: SRC,
+                            method: 'movie',
+                            ard: { type: 'more', id: 'more', name: 'كل المصادر' }
+                        }],
+                        url: 'ard:more',
+                        source: SRC
+                    });
+                };
+            }
+        });
+    }
+
+    var rowsRegistered = 0;
     function addRows() {
         if (rowsReady) return true;
         if (!window.Lampa) { diag('Lampa غير موجود'); return false; }
         if (!Lampa.ContentRows || !Lampa.ContentRows.add) { diag('ContentRows غير موجود فهاد النسخة'); return false; }
-        for (var i = 0; i < ROWS.length; i++) {
-            (function (r) {
-                Lampa.ContentRows.add({
-                    name: r.name,
-                    title: r.title,
-                    index: r.index,
-                    screen: ['main'],
-                    call: function () {
-                        return function (done) {
-                            if (r.type === 'channel') {
-                                fetchCatalog(r, 1, function (cards) {
-                                    if (!cards || !cards.length) { done(null); return; }
-                                    done({ title: r.title, results: cards.slice(0, CHANNEL_ROW_LIMIT), url: 'ard:' + (r.cat || r.name), source: SRC });
-                                }, function () { done(null); });
-                                return;
-                            }
-                            fetchRowPages(r, ROW_PAGES, function (cards) {
-                                if (!cards || !cards.length) { done(null); return; }
-                                done({ title: r.title, results: cards, url: 'ard:' + (r.cat || r.name), source: SRC });
-                            }, function () { done(null); });
-                        };
-                    }
-                });
-            })(ROWS[i]);
+        var i, r, n = 0;
+        for (i = 0; i < ROWS.length; i++) {
+            r = ROWS[i];
+            if (!r.main) continue;
+            try { addOne(r); n++; } catch (e) { diag('FAIL register ' + r.title + ' · ' + (e && e.message)); }
         }
+        try { addMoreRow(); n++; } catch (e2) { diag('FAIL register more · ' + (e2 && e2.message)); }
+        rowsRegistered = n;
         rowsReady = true;
-        diag('تم تسجيل ' + ROWS.length + ' صفوف');
+        diag('تم تسجيل ' + n + ' صفوف من ' + ROWS.length);
         return true;
     }
 
@@ -510,7 +623,9 @@
     }
 
     function playFilm(x, title) {
+        if (x && x.type === 'more') { openMore(); return; }
         if (x && x.type === 'archive' && x.id) { playArchive(x, title); return; }
+        if (x && x.type === 'foreign' && x.id) { playForeign(x, title); return; }
         if (x && x.type === 'channel' && x.url) {
             playList([{ title: title || x.name || '', url: x.url }], 0);
             return;
@@ -525,7 +640,6 @@
             }
             if (!list.length) { Lampa.Noty.show('ما لقيتش رابط لهاد الفيلم دابا'); diag('لا رابط: ' + x.id); return; }
             list = sortStreams(list);
-            diag('رابط: ' + x.id + ' · ' + (NEEDS_REF.test(list[0].url) ? 'كيحتاج Referer (يمكن ما يخدمش)' : 'مباشر'));
             if (NEEDS_REF.test(list[0].url)) Lampa.Noty.show('هاد المصدر كيطلب Referer — يمكن ما يخدمش فالتلفاز');
             playList(list, 0);
         }, function (e) { Lampa.Noty.show('تعذر الاتصال بالسيرفر'); diag('فشل جلب الرابط: ' + e); });
@@ -566,6 +680,33 @@
                 onBack: function () { try { Lampa.Controller.toggle('content'); } catch (e) { } }
             });
         }, function () { Lampa.Noty.show('تعذر جلب الحلقات'); });
+    }
+
+    function openMore() {
+        var items = [], i, r;
+        for (i = 0; i < ROWS.length; i++) {
+            r = ROWS[i];
+            if (r.main) continue;
+            items.push({ title: r.title, _cat: (r.cat || r.name) });
+        }
+        if (!items.length) { Lampa.Noty.show('ما كاين حتى مصدر زايد'); return; }
+        Lampa.Select.show({
+            title: 'مصادر أخرى (' + items.length + ')',
+            items: items,
+            onSelect: function (a) {
+                if (!a || !a._cat) return;
+                try {
+                    Lampa.Activity.push({
+                        url: 'ard:' + a._cat,
+                        title: a.title,
+                        component: 'category_full',
+                        source: SRC,
+                        page: 1
+                    });
+                } catch (e) { Lampa.Noty.show('تعذر فتح المصدر'); }
+            },
+            onBack: function () { try { Lampa.Controller.toggle('content'); } catch (e) { } }
+        });
     }
 
     var sourceReady = false;
@@ -664,10 +805,11 @@
         var container = body.find('.buttons--container');
         if (!container.length) return;
         container.find('.view--ardaily').remove();
-        var label = a.type === 'series' ? 'الحلقات' : 'شغل';
+        var label = a.type === 'more' ? 'افتح' : (a.type === 'series' ? 'الحلقات' : 'شغل');
         var btn = $('<div class="full-start__button selector view--ardaily"><svg viewBox="0 0 24 24" width="26" height="26" fill="currentColor"><path d="M8 5v14l11-7z"></path></svg><span>' + label + '</span></div>');
         btn.on('hover:enter', function () {
-            if (a.type === 'series') openEpisodes(a, movie.title || movie.name);
+            if (a.type === 'more') openMore();
+            else if (a.type === 'series') openEpisodes(a, movie.title || movie.name);
             else playFilm(a, movie.title || movie.name);
         });
         container.append(btn);
