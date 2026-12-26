@@ -29,18 +29,16 @@
         { name: 'r1', index: 1, title: 'أحدث الأفلام', type: 'movie', kind: 'cinemeta', m3u: 'https://cinemeta-catalogs.strem.io/top/catalog/movie/year.json', main: 1 },
         { name: 'r2', index: 2, title: 'وثائقيات', type: 'movie', kind: 'cinemeta', m3u: 'https://cinemeta-catalogs.strem.io/top/catalog/movie/top/genre=Documentary.json', main: 1 },
         { name: 'r3', index: 3, title: 'أحدث المسلسلات', type: 'series', kind: 'cinemeta', m3u: 'https://cinemeta-catalogs.strem.io/top/catalog/series/year.json', main: 1 },
-        { name: 'r4', index: 4, title: 'ننصح بالمشاهدة', type: 'movie', kind: 'cinemeta', m3u: 'https://cinemeta-catalogs.strem.io/top/catalog/movie/top.json', main: 1 },
-        { name: 'r5', index: 5, title: 'متابعة المشاهدة', type: 'movie', kind: 'history', main: 1 },
-        { name: 'r6', index: 6, title: 'أفلام مغربية', type: 'movie', kind: 'archive', query: 'mediatype:movies AND subject:مغربي AND title:فيلم', sort: 'downloads', main: 1 },
-        { name: 'r7', index: 7, title: 'مسلسلات مغربية', type: 'movie', kind: 'archive', query: 'mediatype:movies AND subject:مغربي AND title:مسلسل', sort: 'downloads', main: 1 },
-        { name: 'r8', index: 8, title: 'مسرحيات و عروض مغربية', type: 'movie', kind: 'archive', query: 'mediatype:movies AND (title:"المعلم عزوز" OR title:"الطيب الصديقي" OR creator:"الطيب الصديقي" OR (subject:مغربي AND (title:مسرحية OR title:كوميديا)))', sort: 'downloads', main: 1 },
-        { name: 'r9', index: 9, title: 'أفلام عربية', type: 'movie', kind: 'addon', cat: 'src_3isk_movies', main: 1 },
-        { name: 'r10', index: 10, title: 'مسلسلات عربية', type: 'series', kind: 'addon', cat: 'src_3isk_series', main: 1 },
-        { name: 'r11', index: 11, title: 'أفلام تركية', type: 'movie', kind: 'archive', query: 'mediatype:movies AND (subject:تركي OR subject:تركيا) AND title:فيلم', sort: 'downloads', main: 1 },
-        { name: 'r12', index: 12, title: 'مسلسلات تركية', type: 'series', kind: 'addon', cat: 'src_shooflive_turkish_series', main: 1 },
-        { name: 'r13', index: 13, title: 'أفضل الأفلام', type: 'movie', kind: 'archive', query: 'mediatype:movies AND collection:feature_films', sort: 'downloads', main: 1 },
-        { name: 'r14', index: 14, title: 'أفضل المسلسلات', type: 'series', kind: 'cinemeta', m3u: 'https://cinemeta-catalogs.strem.io/top/catalog/series/top.json', main: 1 },
-        { name: 'r15', index: 15, title: 'أفلام البقاء', type: 'movie', kind: 'archive', query: 'mediatype:movies AND collection:feature_films AND subject:survival', sort: 'downloads', main: 1 },
+        { name: 'r4', index: 4, title: 'أفلام مغربية', type: 'movie', kind: 'archive', query: 'mediatype:movies AND subject:مغربي AND title:فيلم', sort: 'downloads', main: 1 },
+        { name: 'r5', index: 5, title: 'مسلسلات مغربية', type: 'movie', kind: 'archive', query: 'mediatype:movies AND subject:مغربي AND title:مسلسل', sort: 'downloads', main: 1 },
+        { name: 'r6', index: 6, title: 'مسرحيات و عروض مغربية', type: 'movie', kind: 'archive', query: 'mediatype:movies AND (title:مسرحية OR title:مسرحيات)', sort: 'downloads', main: 1 },
+        { name: 'r7', index: 7, title: 'أفلام عربية', type: 'movie', kind: 'addon', cat: 'src_3isk_movies', main: 1 },
+        { name: 'r8', index: 8, title: 'مسلسلات عربية', type: 'series', kind: 'addon', cat: 'src_3isk_series', main: 1 },
+        { name: 'r9', index: 9, title: 'أفلام تركية', type: 'movie', kind: 'tmdb', path: '/discover/movie?with_original_language=tr&sort_by=popularity.desc&vote_count.gte=30', main: 1 },
+        { name: 'r10', index: 10, title: 'مسلسلات تركية', type: 'series', kind: 'addon', cat: 'src_shooflive_turkish_series', main: 1 },
+        { name: 'r11', index: 11, title: 'أفضل الأفلام', type: 'movie', kind: 'archive', query: 'mediatype:movies AND collection:feature_films', sort: 'downloads', main: 1 },
+        { name: 'r12', index: 12, title: 'أفضل المسلسلات', type: 'series', kind: 'cinemeta', m3u: 'https://cinemeta-catalogs.strem.io/top/catalog/series/top.json', main: 1 },
+        { name: 'r13', index: 13, title: 'أفلام البقاء', type: 'movie', kind: 'archive', query: 'mediatype:movies AND collection:feature_films AND subject:survival', sort: 'downloads', main: 1 },
         { name: 'r16', index: 16, title: 'الجديد — أفلام عربية', type: 'movie', cat: 'arabic_latest_movies' },
         { name: 'r17', index: 17, title: 'الجديد — مسلسلات عربية', type: 'series', cat: 'arabic_latest_series' },
         { name: 'r18', index: 18, title: 'EGYBET — أفلام', type: 'movie', cat: 'src_egybet_movies' },
@@ -94,8 +92,186 @@
         { name: 'r66', index: 66, title: 'إذاعات مصر', type: 'channel', kind: 'radio', m3u: 'https://de1.api.radio-browser.info/json/stations/search?countrycode=EG&language=arabic&limit=120&hidebroken=true&order=clickcount&reverse=true' },
         { name: 'r67', index: 67, title: 'إذاعات السعودية', type: 'channel', kind: 'radio', m3u: 'https://de1.api.radio-browser.info/json/stations/search?countrycode=SA&language=arabic&limit=120&hidebroken=true&order=clickcount&reverse=true' },
         { name: 'r68', index: 68, title: 'إذاعات الإمارات', type: 'channel', kind: 'radio', m3u: 'https://de1.api.radio-browser.info/json/stations/search?countrycode=AE&language=arabic&limit=120&hidebroken=true&order=clickcount&reverse=true' }
-
     ];
+
+    var FALLBACK = {
+        r1: [
+            { id: "cm:tt38884617", a: "tt38884617", t: "'Tis So Sweet", p: "https://images.metahub.space/poster/small/tt38884617/img" },
+            { id: "cm:tt21357150", a: "tt21357150", t: "Avengers: Doomsday", p: "https://images.metahub.space/poster/small/tt21357150/img" },
+            { id: "cm:tt38807532", a: "tt38807532", t: "Batman Knightfall Part 2: Knightquest", p: "https://images.metahub.space/poster/small/tt38807532/img" },
+            { id: "cm:tt31378509", a: "tt31378509", t: "Dune: Part Three", p: "https://images.metahub.space/poster/small/tt31378509/img" },
+            { id: "cm:tt38973703", a: "tt38973703", t: "En nombre de otro", p: "https://images.metahub.space/poster/small/tt38973703/img" },
+            { id: "cm:tt37593192", a: "tt37593192", t: "Bad Day", p: "https://images.metahub.space/poster/small/tt37593192/img" },
+            { id: "cm:tt39396318", a: "tt39396318", t: "Permafrost", p: "https://live.metahub.space/poster/small/tt39396318/img" },
+            { id: "cm:tt34718200", a: "tt34718200", t: "The Debut", p: "https://live.metahub.space/poster/small/tt34718200/img" },
+            { id: "cm:tt0321715", a: "tt0321715", t: "La classe américaine", p: "https://images.metahub.space/poster/small/tt0321715/img" },
+            { id: "cm:tt34382912", a: "tt34382912", t: "The Gallerist", p: "https://images.metahub.space/poster/small/tt34382912/img" },
+            { id: "cm:tt34491649", a: "tt34491649", t: "Zero A.D.: The Birth of Christ", p: "https://live.metahub.space/poster/small/tt34491649/img" },
+            { id: "cm:tt27052307", a: "tt27052307", t: "Maserati: The Brothers", p: "https://live.metahub.space/poster/small/tt27052307/img" }
+        ],
+        r2: [
+            { id: "cm:tt45368240", a: "tt45368240", t: "You Can See Everything", p: "https://images.metahub.space/poster/small/tt45368240/img" },
+            { id: "cm:tt44766123", a: "tt44766123", t: "Naza", p: "https://images.metahub.space/poster/small/tt44766123/img" },
+            { id: "cm:tt51547873", a: "tt51547873", t: "A Deadly Affair: The Pamela Smart Story", p: "https://images.metahub.space/poster/small/tt51547873/img" },
+            { id: "cm:tt36462222", a: "tt36462222", t: "Titanic: The Digital Resurrection", p: "https://images.metahub.space/poster/small/tt36462222/img" },
+            { id: "cm:tt8488126", a: "tt8488126", t: "The Inventor: Out for Blood in Silicon Valley", p: "https://images.metahub.space/poster/small/tt8488126/img" },
+            { id: "cm:tt36957857", a: "tt36957857", t: "Jean-Michel Basquiat", p: "https://live.metahub.space/poster/small/tt36957857/img" },
+            { id: "cm:tt39461889", a: "tt39461889", t: "The Slightest Touch", p: "https://images.metahub.space/poster/small/tt39461889/img" },
+            { id: "cm:tt39150234", a: "tt39150234", t: "The History of Concrete", p: "https://images.metahub.space/poster/small/tt39150234/img" },
+            { id: "cm:tt43682722", a: "tt43682722", t: "14th", p: "https://images.metahub.space/poster/small/tt43682722/img" },
+            { id: "cm:tt27041231", a: "tt27041231", t: "Musk", p: "https://images.metahub.space/poster/small/tt27041231/img" },
+            { id: "cm:tt7664504", a: "tt7664504", t: "Three Identical Strangers", p: "https://images.metahub.space/poster/small/tt7664504/img" },
+            { id: "cm:tt34686029", a: "tt34686029", t: "Bill Burr: Drop Dead Years", p: "https://images.metahub.space/poster/small/tt34686029/img" }
+        ],
+        r3: [
+            { id: "cm:tt31614143", a: "tt31614143", t: "The Murder of JonBenét Ramsey", p: "https://images.metahub.space/poster/small/tt31614143/img" },
+            { id: "cm:tt28756872", a: "tt28756872", t: "All the Love Our Hearts Carry", p: "https://live.metahub.space/poster/small/tt28756872/img" },
+            { id: "cm:tt36475261", a: "tt36475261", t: "Pride and Prejudice", p: "https://images.metahub.space/poster/small/tt36475261/img" },
+            { id: "cm:tt37433759", a: "tt37433759", t: "Trinity", p: "https://images.metahub.space/poster/small/tt37433759/img" },
+            { id: "cm:tt43613803", a: "tt43613803", t: "Fool Night", p: "https://images.metahub.space/poster/small/tt43613803/img" },
+            { id: "cm:tt38681811", a: "tt38681811", t: "Toos: The Van der Valk Kidnapping", p: "https://live.metahub.space/poster/small/tt38681811/img" },
+            { id: "cm:tt18224594", a: "tt18224594", t: "Blade Runner 2099", p: "https://images.metahub.space/poster/small/tt18224594/img" },
+            { id: "cm:tt33004920", a: "tt33004920", t: "The Trials of Karen Read", p: "https://live.metahub.space/poster/small/tt33004920/img" },
+            { id: "cm:tt36843594", a: "tt36843594", t: "Dig", p: "https://images.metahub.space/poster/small/tt36843594/img" },
+            { id: "cm:tt38336631", a: "tt38336631", t: "Road", p: "https://images.metahub.space/poster/small/tt38336631/img" },
+            { id: "cm:tt38734657", a: "tt38734657", t: "River of No Return", p: "https://live.metahub.space/poster/small/tt38734657/img" },
+            { id: "cm:tt36786185", a: "tt36786185", t: "The Altruists", p: "https://images.metahub.space/poster/small/tt36786185/img" }
+        ],
+        r4: [
+            { id: "ia:FilmAndalouseMonAmour", a: "FilmAndalouseMonAmour", t: "Film Andalouse , Mon Amour فيلم مغربي الأندلس مونامور", p: "https://archive.org/services/img/FilmAndalouseMonAmour" },
+            { id: "ia:omar-lotfi-amal-ayouch-sexe-scene-film-marocain", a: "omar-lotfi-amal-ayouch-sexe-scene-film-marocain", t: "OMAR LOTFI AMAL AYOUCH SEXE SCENE FILM MAROCAIN فنانة مغاربة بغاو اوصلو للعالمية بسكس مشاه", p: "https://archive.org/services/img/omar-lotfi-amal-ayouch-sexe-scene-film-marocain" },
+            { id: "ia:FilmMarocainNiaTaghleb", a: "FilmMarocainNiaTaghleb", t: "Film Marocain Nia Taghleb فيلم مغربي النية تغلب", p: "https://archive.org/services/img/FilmMarocainNiaTaghleb" },
+            { id: "ia:FilmLaRoute", a: "FilmLaRoute", t: "Film La Route فيلم مغربي الطريق", p: "https://archive.org/services/img/FilmLaRoute" },
+            { id: "ia:FilmChaouchComplet", a: "FilmChaouchComplet", t: "Film Chaouch Complet فيلم مغربي فيلم شاوش", p: "https://archive.org/services/img/FilmChaouchComplet" },
+            { id: "ia:FilmMarocainYacoute", a: "FilmMarocainYacoute", t: "Film Marocain Yacoute فيلم مغربي ياقوت", p: "https://archive.org/services/img/FilmMarocainYacoute" },
+            { id: "ia:FilmMarocainRajelHlima.", a: "FilmMarocainRajelHlima.", t: "Film Marocain Rajel Hlima فيلم مغربي راجل حليمة .", p: "https://archive.org/services/img/FilmMarocainRajelHlima." },
+            { id: "ia:FilmMarchalHamam", a: "FilmMarchalHamam", t: "Film Marchal Hamam فيلم مغربي مرشال حمام بدون مقدمة", p: "https://archive.org/services/img/FilmMarchalHamam" },
+            { id: "ia:in-shot-20260929-203806101", a: "in-shot-20260929-203806101", t: "فيلم مغربي سر الإنتقام", p: "https://archive.org/services/img/in-shot-20260929-203806101" },
+            { id: "ia:film-marocain-2026-film-dramatique-marocain-complet", a: "film-marocain-2026-film-dramatique-marocain-complet", t: "Film Marocain 2026 فيلم مغربي رفيق بوبكر Film Dramatique Marocain Complet", p: "https://archive.org/services/img/film-marocain-2026-film-dramatique-marocain-complet" },
+            { id: "ia:2023-film-marocain-tahaddi-720p", a: "2023-film-marocain-tahaddi-720p", t: "جديد فيلم مغربي التحدي 2023 Film Marocain Tahaddi [ 720p]", p: "https://archive.org/services/img/2023-film-marocain-tahaddi-720p" },
+            { id: "ia:4b-7783a-0-d-7bb-47d-1-bff-6-3c-9b-8d-69d-8bd", a: "4b-7783a-0-d-7bb-47d-1-bff-6-3c-9b-8d-69d-8bd", t: "فيلم مغربي حب و خيانة", p: "https://archive.org/services/img/4b-7783a-0-d-7bb-47d-1-bff-6-3c-9b-8d-69d-8bd" }
+        ],
+        r5: [
+            { id: "ia:20240614_bamou-maghribi-fi-brazil-2024", a: "20240614_bamou-maghribi-fi-brazil-2024", t: "الحكاية وراء زواجي بفتاة برازيلية كانت مدمنة على مسلسل مغربي", p: "https://archive.org/services/img/20240614_bamou-maghribi-fi-brazil-2024" },
+            { id: "ia:al-madi-la-yamut-part2", a: "al-madi-la-yamut-part2", t: "الماضي لا يموت (2019) — الجزء الثاني — مسلسل مغربي", p: "https://archive.org/services/img/al-madi-la-yamut-part2" },
+            { id: "ia:al-shyatyn-la-ttwb", a: "al-shyatyn-la-ttwb", t: "الشياطين لا تتوب (2024) — مسلسل مغربي", p: "https://archive.org/services/img/al-shyatyn-la-ttwb" },
+            { id: "ia:al-sdyq", a: "al-sdyq", t: "الصديق (2026) — مسلسل مغربي", p: "https://archive.org/services/img/al-sdyq" },
+            { id: "ia:al-madi-la-yamut-part1", a: "al-madi-la-yamut-part1", t: "الماضي لا يموت (2019) — الجزء الأول — مسلسل مغربي", p: "https://archive.org/services/img/al-madi-la-yamut-part1" },
+            { id: "ia:ash-hada", a: "ash-hada", t: "آش هادا (2024) — مسلسل مغربي", p: "https://archive.org/services/img/ash-hada" },
+            { id: "ia:dyrw-al-nya", a: "dyrw-al-nya", t: "ديرو النية (2023) — مسلسل مغربي", p: "https://archive.org/services/img/dyrw-al-nya" }
+        ],
+        r6: [
+            { id: "ia:4Aflam4u", a: "4Aflam4u", t: "مسرحية الحكم لكم جودة واضحة عاليه 3 ساعات كاملة من الضحك المتواصل اشترك بقناتي باليوتيوب A", p: "https://archive.org/services/img/4Aflam4u" },
+            { id: "ia:3Aflam4u", a: "3Aflam4u", t: "مسرحية مبروك ما ياكم جودة واضحة عاليه 3 ساعات كاملة من الضحك المتواصل", p: "https://archive.org/services/img/3Aflam4u" },
+            { id: "ia:IMG7005", a: "IMG7005", t: "مسرحية العظماء السبعه", p: "https://archive.org/services/img/IMG7005" },
+            { id: "ia:Aflam-4u", a: "Aflam-4u", t: "مسرحية اخر رجل بالعالم جودة واضحة عاليه 3 ساعات كاملة من الضحك المتواصل اشترك بقناتي باليو", p: "https://archive.org/services/img/Aflam-4u" },
+            { id: "ia:9Aflam4u", a: "9Aflam4u", t: "مسرحية الحكم لكم جودة Full HD عالية الوضوح اشترك بالقناة", p: "https://archive.org/services/img/9Aflam4u" },
+            { id: "ia:8Aflam4u", a: "8Aflam4u", t: "مسرحية مبروك ماياكم", p: "https://archive.org/services/img/8Aflam4u" },
+            { id: "ia:aboalistar_20220510_1948", a: "aboalistar_20220510_1948", t: "[www.arabp2p.net]_-_مسرحيات قحفية وغترة وعقال [2021][WEB DL][Ballam][1080p]", p: "https://archive.org/services/img/aboalistar_20220510_1948" },
+            { id: "ia:ar-movie.com", a: "ar-movie.com", t: "مسرحية جنوب افريقيا", p: "https://archive.org/services/img/ar-movie.com" },
+            { id: "ia:20210614_20210614_1519", a: "20210614_20210614_1519", t: "مسرحية البغبغان", p: "https://archive.org/services/img/20210614_20210614_1519" },
+            { id: "ia:20210203_20210203_1557", a: "20210203_20210203_1557", t: "مسرحيات زمان", p: "https://archive.org/services/img/20210203_20210203_1557" },
+            { id: "ia:3nbar-9", a: "3nbar-9", t: "مسرحية عنبر 9", p: "https://archive.org/services/img/3nbar-9" },
+            { id: "ia:20210510_20210510_0554", a: "20210510_20210510_0554", t: "مسرحية مدرسة المشاغبين بالألوان", p: "https://archive.org/services/img/20210510_20210510_0554" }
+        ],
+        r7: [
+            { id: "3isk_~d9~81~d9~8a~d9~84~d9~85-~d8~b3~d9~84~d8~b7~d8~a7~d9~86~d8~a9-2026-~d9~85~d8~aa~d8~b1~d8~ac~d9~85", a: "3isk_~d9~81~d9~8a~d9~84~d9~85-~d8~b3~d9~84~d8~b7~d8~a7~d9~86~d8~a9-2026-~d9~85~d8~aa~d8~b1~d8~ac~d9~85", t: "فيلم سلطانة 2026 مترجم", p: "https://3shq.net/wp-content/uploads/2026/09/images-3-244x300.jpg" },
+            { id: "3isk_~d9~81~d9~8a~d9~84~d9~85-~d8~a7~d9~84~d9~85~d8~af~d9~84~d9~84-~d9~85~d8~aa~d8~b1~d8~ac~d9~85-hd", a: "3isk_~d9~81~d9~8a~d9~84~d9~85-~d8~a7~d9~84~d9~85~d8~af~d9~84~d9~84-~d9~85~d8~aa~d8~b1~d8~ac~d9~85-hd", t: "فيلم المدلل مترجم HD", p: "https://3shq.net/wp-content/uploads/2025/06/صورة-المدلل-241x300.webp" },
+            { id: "3isk_~d9~81~d9~8a~d9~84~d9~85-~d9~84~d8~a7-~d8~aa~d8~b1~d8~ad~d9~84~d9~8a-2022-~d9~85~d8~aa~d8~b1~d8~ac~d9~85-njpoc", a: "3isk_~d9~81~d9~8a~d9~84~d9~85-~d9~84~d8~a7-~d8~aa~d8~b1~d8~ad~d9~84~d9~8a-2022-~d9~85~d8~aa~d8~b1~d8~ac~d9~85-njpoc", t: "فيلم لا ترحلي 2022 مترجم HD", p: "https://3shq.net/wp-content/uploads/2022/11/MV5BNzVkNjA0MmYtZGFjOC00ODNmLWE2OTUtMDE2MmM2ZGQ5MTBlXkEyXkFqcGdeQXVyMTIyMjI4OTkx._V1_SX700-393x550-1-214x300.jpg" },
+            { id: "3isk_~d9~81~d9~8a~d9~84~d9~85-~d9~85~d9~87~d8~b1~d8~ac~d8~a7~d9~86-~d8~a7~d9~84~d8~aa~d8~b1~d9~88~d8~a8~d8~a7~d8~af~d9~88~d8~b1-2022-~d9~85~d8~aa~d8~b1~d8~ac~d9~85-yybto", a: "3isk_~d9~81~d9~8a~d9~84~d9~85-~d9~85~d9~87~d8~b1~d8~ac~d8~a7~d9~86-~d8~a7~d9~84~d8~aa~d8~b1~d9~88~d8~a8~d8~a7~d8~af~d9~88~d8~b1-2022-~d9~85~d8~aa~d8~b1~d8~ac~d9~85-yybto", t: "فيلم مهرجان التروبادور 2022 مترجم HD", p: "https://3shq.net/wp-content/uploads/2022/09/MV5BMGFmNGRjZjAtNTQ3ZS00MmYxLWIyOWQtMjEyNDJjNTk1MDU3XkEyXkFqcGdeQXVyMTI1NDEyNTM5._V1_FMjpg_UX1000_-.jpg_UY1200--240x300.jpg" },
+            { id: "3isk_~d9~81~d9~8a~d9~84~d9~85-~d8~a7~d9~84~d8~b9~d9~86~d9~82~d8~a7~d8~a1-~d9~85~d8~aa~d8~b1~d8~ac~d9~85-8au8a", a: "3isk_~d9~81~d9~8a~d9~84~d9~85-~d8~a7~d9~84~d8~b9~d9~86~d9~82~d8~a7~d8~a1-~d9~85~d8~aa~d8~b1~d8~ac~d9~85-8au8a", t: "فيلم العنقاء مترجم HD", p: "https://3shq.net/wp-content/uploads/2022/07/فيلم-Anka-2022-200x300.jpg" },
+            { id: "3isk_~d9~81~d9~8a~d9~84~d9~85-~d9~82~d9~8a~d8~a7~d9~85~d8~a9-~d8~a7~d9~84~d8~ad~d8~a8-~d9~85~d8~aa~d8~b1~d8~ac~d9~85-endk3", a: "3isk_~d9~81~d9~8a~d9~84~d9~85-~d9~82~d9~8a~d8~a7~d9~85~d8~a9-~d8~a7~d9~84~d8~ad~d8~a8-~d9~85~d8~aa~d8~b1~d8~ac~d9~85-endk3", t: "فيلم قيامة الحب مترجم HD", p: "https://3shq.net/wp-content/uploads/2022/06/MV5BMDgyMGE5MjMtNGIxZi00OGI0LTk3ZDctZjdmYTZiZDA1YTRhXkEyXkFqcGdeQXVyMTUxNzAwNw@@._V1_-scaled-1-200x300.jpg" },
+            { id: "3isk_~d9~81~d9~8a~d9~84~d9~85-~d8~b9~d9~86-~d8~a7~d9~84~d8~ad~d8~a8-~d9~88~d8~a7~d9~84~d8~a7~d8~b7~d8~a8~d8~a7~d9~82-~d8~a7~d9~84~d8~b7~d8~a7~d8~a6~d8~b1~d8~a9-2022-~d9~85~d8~aa~d8~b1~d8~ac-4f79171e", a: "3isk_~d9~81~d9~8a~d9~84~d9~85-~d8~b9~d9~86-~d8~a7~d9~84~d8~ad~d8~a8-~d9~88~d8~a7~d9~84~d8~a7~d8~b7~d8~a8~d8~a7~d9~82-~d8~a7~d9~84~d8~b7~d8~a7~d8~a6~d8~b1~d8~a9-2022-~d9~85~d8~aa~d8~b1~d8~ac-4f79171e", t: "فيلم عن الحب والاطباق الطائرة 2022 مترجم HD", p: "https://3shq.net/wp-content/uploads/2022/05/MV5BYTI2MzliNzQtZGJkMy00ZDI3LWFjNjctZDA0N2VmYzE4ZmYyXkEyXkFqcGdeQXVyMTIyMjI4OTkx._V1_FMjpg_UX1000_-.jpg_UY1200--214x300.jpg" },
+            { id: "3isk_~d9~81~d9~8a~d9~84~d9~85-~d8~af~d8~b1~d8~a8-~d8~a7~d9~84~d8~b3~d9~84~d8~a7~d9~85~d8~a9-~d9~85~d8~aa~d8~b1~d8~ac~d9~85-btuce", a: "3isk_~d9~81~d9~8a~d9~84~d9~85-~d8~af~d8~b1~d8~a8-~d8~a7~d9~84~d8~b3~d9~84~d8~a7~d9~85~d8~a9-~d9~85~d8~aa~d8~b1~d8~ac~d9~85-btuce", t: "فيلم درب السلامة مترجم HD", p: "https://3shq.net/wp-content/uploads/2022/05/MV5BZDFlNjcwMmYtMGFkYi00YTQ4LTlhZmUtZmNlYzE5ZmY0Y2NmXkEyXkFqcGdeQXVyMTIyMjI4OTkx._V1_FMjpg_UX1000_-.jpg_UY1200--214x300.jpg" },
+            { id: "3isk_~d9~81~d9~8a~d9~84~d9~85-~d8~a8~d9~8a~d9~86-~d8~a7~d9~8a~d8~af-~d8~a7~d9~85~d9~8a~d9~86~d8~a9-~d9~85~d8~aa~d8~b1~d8~ac~d9~85-isqsu", a: "3isk_~d9~81~d9~8a~d9~84~d9~85-~d8~a8~d9~8a~d9~86-~d8~a7~d9~8a~d8~af-~d8~a7~d9~85~d9~8a~d9~86~d8~a9-~d9~85~d8~aa~d8~b1~d8~ac~d9~85-isqsu", t: "فيلم بين ايد امينة مترجم HD", p: "https://3shq.net/wp-content/uploads/2022/03/MV5BZmRkNTJhYWYtZDM2My00ZDAwLTg5MGItNjE4NjlhNWE5ZjMzXkEyXkFqcGdeQXVyMTkyOTU2NzQ@._V1_FMjpg_UX1000_-.jpg_UY1200-440x550-1-240x300.jpg" },
+            { id: "3isk_~d9~81~d9~8a~d9~84~d9~85-~d9~83~d9~85~d8~a7~d9~86-~d8~a7~d8~a8~d9~8a-babamin-kemani-2022-81pgx", a: "3isk_~d9~81~d9~8a~d9~84~d9~85-~d9~83~d9~85~d8~a7~d9~86-~d8~a7~d8~a8~d9~8a-babamin-kemani-2022-81pgx", t: "فيلم كمان ابي 2022 مترجم", p: "https://3shq.net/wp-content/uploads/2022/01/MV5BYTAwMDQ3MmYtZmJmOC00NzU2LWI3YTEtMjVkNWY2OTE3MzliXkEyXkFqcGdeQXVyMTIyMjI4OTkx._V1_FMjpg_UX1000_-.jpg_UY1200-393x550-1-214x300.jpg" },
+            { id: "3isk_~d9~81~d9~8a~d9~84~d9~85-~d8~ad~d8~a7~d8~b1~d8~b3-~d8~a7~d9~84~d8~a7~d8~ae-brothers-keeper-2021-cbipa", a: "3isk_~d9~81~d9~8a~d9~84~d9~85-~d8~ad~d8~a7~d8~b1~d8~b3-~d8~a7~d9~84~d8~a7~d8~ae-brothers-keeper-2021-cbipa", t: "فيلم حارس الاخ Brother’s Keeper 2021 مترجم", p: "https://3shq.net/wp-content/uploads/2022/01/315x420_c377b51429db8af7054f6e64f9de418e370cb58f7a6c02d2c326bc23cb31b2bb-225x300.jpg" },
+            { id: "3isk_~d9~81~d9~8a~d9~84~d9~85-~d8~a7~d9~86~d8~a7-~d8~a7~d8~b3~d8~aa~d8~ad~d9~82-~d8~ad~d8~a8~d9~83-2021-wogui", a: "3isk_~d9~81~d9~8a~d9~84~d9~85-~d8~a7~d9~86~d8~a7-~d8~a7~d8~b3~d8~aa~d8~ad~d9~82-~d8~ad~d8~a8~d9~83-2021-wogui", t: "فيلم انا استحق حبك 2021 مترجم", p: "https://3shq.net/wp-content/uploads/2021/11/MV5BODViMTFmNzQtY2FmZC00N2E3LWFhMjktN2RiZGJlMWQzMDQ3XkEyXkFqcGdeQXVyMTIyMjI4OTkx._V1_-392x550-1-214x300.jpg" }
+        ],
+        r8: [
+            { id: "3isk_~d9~85~d8~b3~d9~84~d8~b3~d9~84-~d9~87~d8~b0~d8~a7-~d8~a7~d9~84~d8~a8~d8~ad~d8~b1-~d8~b3~d9~88~d9~81-~d9~8a~d9~81~d9~8a~d8~b6", a: "3isk_~d9~85~d8~b3~d9~84~d8~b3~d9~84-~d9~87~d8~b0~d8~a7-~d8~a7~d9~84~d8~a8~d8~ad~d8~b1-~d8~b3~d9~88~d9~81-~d9~8a~d9~81~d9~8a~d8~b6", t: "مسلسل هذا البحر سوف يفيض", p: "https://3shq.net/wp-content/uploads/2026/10/images-239x300.jpg" },
+            { id: "3isk_~d9~85~d8~b3~d9~84~d8~b3~d9~84-~d8~b4~d8~b1~d8~a7~d8~a8-~d8~a7~d9~84~d8~aa~d9~88~d8~aa", a: "3isk_~d9~85~d8~b3~d9~84~d8~b3~d9~84-~d8~b4~d8~b1~d8~a7~d8~a8-~d8~a7~d9~84~d8~aa~d9~88~d8~aa", t: "مسلسل شراب التوت", p: "https://3shq.net/wp-content/uploads/2024/09/Sharab-long-201x300.jpg" },
+            { id: "3isk_~d9~85~d8~b3~d9~84~d8~b3~d9~84-~d8~a7~d9~84~d8~a8~d9~86~d9~81~d8~b3~d8~ac", a: "3isk_~d9~85~d8~b3~d9~84~d8~b3~d9~84-~d8~a7~d9~84~d8~a8~d9~86~d9~81~d8~b3~d8~ac", t: "مسلسل البنفسج", p: "https://3shq.net/wp-content/uploads/2026/12/7Ktw2nFun67hebWdHetW7xZuJER-200x300.webp" },
+            { id: "3isk_~d9~85~d8~b3~d9~84~d8~b3~d9~84-~d8~ad~d9~8a~d8~ab-~d8~aa~d8~b4~d8~b1~d9~82-~d8~a7~d9~84~d8~b4~d9~85~d8~b3", a: "3isk_~d9~85~d8~b3~d9~84~d8~b3~d9~84-~d8~ad~d9~8a~d8~ab-~d8~aa~d8~b4~d8~b1~d9~82-~d8~a7~d9~84~d8~b4~d9~85~d8~b3", t: "مسلسل حيث تشرق الشمس", p: "https://3shq.net/wp-content/uploads/2026/09/images-4-225x300.jpg" },
+            { id: "3isk_~d9~85~d8~b3~d9~84~d8~b3~d9~84-~d8~a3~d9~8a~d8~a7~d9~85-~d9~85~d8~b4~d9~85~d8~b3~d8~a9", a: "3isk_~d9~85~d8~b3~d9~84~d8~b3~d9~84-~d8~a3~d9~8a~d8~a7~d9~85-~d9~85~d8~b4~d9~85~d8~b3~d8~a9", t: "مسلسل أيام مشمسة", p: "https://3shq.net/wp-content/uploads/2026/12/952374825_18181677154454212_4324187089917595575_n-225x300.jpg" },
+            { id: "3isk_~d9~85~d8~b3~d9~84~d8~b3~d9~84-~d8~a3~d9~86~d8~aa-~d9~85~d9~86-~d8~a3~d8~ad~d8~a8", a: "3isk_~d9~85~d8~b3~d9~84~d8~b3~d9~84-~d8~a3~d9~86~d8~aa-~d9~85~d9~86-~d8~a3~d8~ad~d8~a8", t: "مسلسل أنت من أحب", p: "https://3shq.net/wp-content/uploads/2025/12/598121816_122166181934608682_1887353635369791631_n-240x300.jpg" },
+            { id: "3isk_~d9~85~d8~b3~d9~84~d8~b3~d9~84-~d8~a7~d9~84~d8~a8~d8~a6~d8~b1-~d8~a7~d9~84~d9~85~d8~b8~d9~84~d9~85", a: "3isk_~d9~85~d8~b3~d9~84~d8~b3~d9~84-~d8~a7~d9~84~d8~a8~d8~a6~d8~b1-~d8~a7~d9~84~d9~85~d8~b8~d9~84~d9~85", t: "مسلسل البئر المظلم", p: "https://3shq.net/wp-content/uploads/2026/12/841651333_18174772840454212_1287709308814655308_n-225x300.jpg" },
+            { id: "3isk_~d9~85~d8~b3~d9~84~d8~b3~d9~84-~d8~a8~d8~a7~d8~a6~d8~b9~d8~a9-~d8~a7~d9~84~d8~b2~d9~87~d9~88~d8~b1", a: "3isk_~d9~85~d8~b3~d9~84~d8~b3~d9~84-~d8~a8~d8~a7~d8~a6~d8~b9~d8~a9-~d8~a7~d9~84~d8~b2~d9~87~d9~88~d8~b1", t: "مسلسل بائعة الزهور", p: "https://3shq.net/wp-content/uploads/2026/12/6Xr5GQqwxceVpzpKXC6ZOt42slH-200x300.jpg" },
+            { id: "3isk_~d9~85~d8~b3~d9~84~d8~b3~d9~84-~d8~ad~d8~a8~d9~83-~d9~86~d8~a7~d8~b1", a: "3isk_~d9~85~d8~b3~d9~84~d8~b3~d9~84-~d8~ad~d8~a8~d9~83-~d9~86~d8~a7~d8~b1", t: "مسلسل حبك نار", p: "https://3shq.net/wp-content/uploads/2026/09/Nar-long-201x300.jpg" },
+            { id: "3isk_~d9~85~d8~b3~d9~84~d8~b3~d9~84-~d8~aa~d8~ad~d8~aa-~d8~a7~d9~84~d8~a3~d8~b1~d8~b6", a: "3isk_~d9~85~d8~b3~d9~84~d8~b3~d9~84-~d8~aa~d8~ad~d8~aa-~d8~a7~d9~84~d8~a3~d8~b1~d8~b6", t: "مسلسل تحت الأرض", p: "https://3shq.net/wp-content/uploads/2026/10/Taht-ard-long-201x300.jpg" },
+            { id: "3isk_~d9~85~d8~b3~d9~84~d8~b3~d9~84-~d8~a7~d9~84~d9~82~d9~87~d9~88~d8~a9-~d8~a7~d9~84~d9~85~d8~a7~d9~84~d8~ad~d8~a9", a: "3isk_~d9~85~d8~b3~d9~84~d8~b3~d9~84-~d8~a7~d9~84~d9~82~d9~87~d9~88~d8~a9-~d8~a7~d9~84~d9~85~d8~a7~d9~84~d8~ad~d8~a9", t: "مسلسل القهوة المالحة", p: "https://3shq.net/wp-content/uploads/2026/09/images-1-170x300.jpg" },
+            { id: "3isk_~d9~85~d8~b3~d9~84~d8~b3~d9~84-~d9~86~d8~b5~d9~81-~d8~a7~d9~84~d8~a3~d9~85", a: "3isk_~d9~85~d8~b3~d9~84~d8~b3~d9~84-~d9~86~d8~b5~d9~81-~d8~a7~d9~84~d8~a3~d9~85", t: "مسلسل نصف الأم", p: "https://3shq.net/wp-content/uploads/2026/09/images-6-239x300.jpg" }
+        ],
+        r9: [
+            { id: "tmdb:47215", a: "47215", t: "Güneşe Yolculuk", p: "https://image.tmdb.org/t/p/w300/vxCwZGCg6JR45VXPKFEtOfR4UC0.jpg" },
+            { id: "tmdb:654795", a: "654795", t: "Güzelliğin Portresi", p: "https://image.tmdb.org/t/p/w300/uA31e8p2tZK9qwspeSHnWFf1Oc8.jpg" },
+            { id: "tmdb:1248795", a: "1248795", t: "فن الحب", p: "https://image.tmdb.org/t/p/w300/hjYb3zdvuedWmTH4tSD9UU3VjkZ.jpg" },
+            { id: "tmdb:474698", a: "474698", t: "سِـجّـين 4", p: "https://image.tmdb.org/t/p/w300/hVATg6SJpfW5FC8rYpMxhqUyV7l.jpg" },
+            { id: "tmdb:540841", a: "540841", t: "Deliler", p: "https://image.tmdb.org/t/p/w300/eLxFpYttwHHbvVb1qak2XZ8unMp.jpg" },
+            { id: "tmdb:637920", a: "637920", t: "معجزة في الزنزانة 7", p: "https://image.tmdb.org/t/p/w300/sOfUbzu6OUL5cscGODPdpHn9C1g.jpg" },
+            { id: "tmdb:546507", a: "546507", t: "سجّين 5", p: "https://image.tmdb.org/t/p/w300/n35ni2r90lNB0KUGVAuPeksmlHS.jpg" },
+            { id: "tmdb:1318917", a: "1318917", t: "Rüzgara Bırak", p: "https://image.tmdb.org/t/p/w300/pg6sFi0pv8cPelkJGLZqmUxh24F.jpg" },
+            { id: "tmdb:449546", a: "449546", t: "نيابة عنا", p: "https://image.tmdb.org/t/p/w300/a1bwLkRg8I2p6QVPEhFEhDGb3PB.jpg" },
+            { id: "tmdb:674349", a: "674349", t: "مؤتمر التجّار", p: "https://image.tmdb.org/t/p/w300/1NDdIO4LhCtYgYgF0iEiAwx2vOE.jpg" },
+            { id: "tmdb:1495723", a: "1495723", t: "أملي الأخير", p: "https://image.tmdb.org/t/p/w300/lGaVDZ6kLPqxypkio1fREN3z3Li.jpg" },
+            { id: "tmdb:334175", a: "334175", t: "سِـجّـين", p: "https://image.tmdb.org/t/p/w300/fYbhwSIVl42JA4f6rs3MeE2wR4s.jpg" }
+        ],
+        r10: [
+            { id: "shooflive_series__~D9~85~D8~B3~D9~84~D8~B3~D9~84-~D8~A7~D9~84~D9~85~D8~AA~D8~AF~D8~B1~D8~A8", a: "shooflive_series__~D9~85~D8~B3~D9~84~D8~B3~D9~84-~D8~A7~D9~84~D9~85~D8~AA~D8~AF~D8~B1~D8~A8", t: "المتدرب", p: "https://www.shooflive.watch/wp-content/uploads/2026/12/Cirak-2-2026-Cover-title-only-671x377.webp" },
+            { id: "shooflive_series__~D9~85~D8~B3~D9~84~D8~B3~D9~84-~D8~A3~D8~B4~D8~B1~D9~81-~D8~AA~D9~8A~D9~83", a: "shooflive_series__~D9~85~D8~B3~D9~84~D8~B3~D9~84-~D8~A3~D8~B4~D8~B1~D9~81-~D8~AA~D9~8A~D9~83", t: "أشرف تيك", p: "https://www.shooflive.watch/wp-content/uploads/2026/11/Esref-Tek-2026-Cover-b9965d4ef6a5-671x377.webp" },
+            { id: "shooflive_series__~D9~85~D8~B3~D9~84~D8~B3~D9~84-~D8~A7~D9~84~D9~85~D9~87~D8~AF~D9~8A-~D8~A7~D9~84~D9~85~D9~86~D8~AA~D8~B8~D8~B1", a: "shooflive_series__~D9~85~D8~B3~D9~84~D8~B3~D9~84-~D8~A7~D9~84~D9~85~D9~87~D8~AF~D9~8A-~D8~A7~D9~84~D9~85~D9~86~D8~AA~D8~B8~D8~B1", t: "المهدي المنتظر", p: "https://www.shooflive.watch/wp-content/uploads/2026/12/beklenen-mehdi-keyart-en-cover-20261218-671x377.webp" },
+            { id: "shooflive_series__~D9~85~D8~B3~D9~84~D8~B3~D9~84-~D8~A5~D9~8A~D8~AC~D8~AF~D8~B1~D9~87~D8~A7~D9~86", a: "shooflive_series__~D9~85~D8~B3~D9~84~D8~B3~D9~84-~D8~A5~D9~8A~D8~AC~D8~AF~D8~B1~D9~87~D8~A7~D9~86", t: "إيجدرهان", p: "https://www.shooflive.watch/wp-content/uploads/2026/12/ejderhan-cover-671x377.webp" },
+            { id: "shooflive_series__~D9~85~D8~B3~D9~84~D8~B3~D9~84-~D8~AA~D8~AC~D8~B3~D8~B3", a: "shooflive_series__~D9~85~D8~B3~D9~84~D8~B3~D9~84-~D8~AA~D8~AC~D8~B3~D8~B3", t: "تجسس", p: "https://www.shooflive.watch/wp-content/uploads/2026/12/espiyonaj-cover-671x377.webp" },
+            { id: "shooflive_series__~D9~85~D8~B3~D9~84~D8~B3~D9~84-~D8~B9~D9~85~D9~84~D9~8A~D8~A9-~D8~A3~D9~84~D9~8A~D8~B3~D8~AA~D8~A7", a: "shooflive_series__~D9~85~D8~B3~D9~84~D8~B3~D9~84-~D8~B9~D9~85~D9~84~D9~8A~D8~A9-~D8~A3~D9~84~D9~8A~D8~B3~D8~AA~D8~A7", t: "عملية أليستا", p: "https://www.shooflive.watch/wp-content/uploads/2026/12/operasyon-alesta-cover-671x377.webp" },
+            { id: "shooflive_series__~D9~85~D8~B3~D9~84~D8~B3~D9~84-~D8~A7~D8~B3~D8~AA~D9~85~D8~B9", a: "shooflive_series__~D9~85~D8~B3~D9~84~D8~B3~D9~84-~D8~A7~D8~B3~D8~AA~D9~85~D8~B9", t: "استمع", p: "https://www.shooflive.watch/wp-content/uploads/2026/12/bi-dinle-cover-671x377.webp" },
+            { id: "shooflive_series__~D9~85~D8~B3~D9~84~D8~B3~D9~84-~D8~A7~D9~84~D8~A3~D8~AD~D8~AF-~D8~A7~D9~84~D8~B9~D8~A7~D8~B5~D9~81", a: "shooflive_series__~D9~85~D8~B3~D9~84~D8~B3~D9~84-~D8~A7~D9~84~D8~A3~D8~AD~D8~AF-~D8~A7~D9~84~D8~B9~D8~A7~D8~B5~D9~81", t: "الأحد العاصف", p: "https://www.shooflive.watch/wp-content/uploads/2026/12/ruzgarli-pazar-cover-671x377.webp" },
+            { id: "shooflive_series__~D9~85~D8~B3~D9~84~D8~B3~D9~84-~D8~A8~D9~8A~D8~B1~D8~A7-~D8~A7~D9~86~D8~B8~D8~B1-~D8~A5~D9~84~D9~8A~D9~91", a: "shooflive_series__~D9~85~D8~B3~D9~84~D8~B3~D9~84-~D8~A8~D9~8A~D8~B1~D8~A7-~D8~A7~D9~86~D8~B8~D8~B1-~D8~A5~D9~84~D9~8A~D9~91", t: "بيرا: انظر إليّ", p: "https://www.shooflive.watch/wp-content/uploads/2026/12/pera-gor-beni-cover-671x377.webp" },
+            { id: "shooflive_series__~D9~85~D8~B3~D9~84~D8~B3~D9~84-~D8~A3~D8~BA~D9~86~D9~8A~D8~A9-~D8~B4~D8~AE~D8~B5-~D8~A2~D8~AE~D8~B1", a: "shooflive_series__~D9~85~D8~B3~D9~84~D8~B3~D9~84-~D8~A3~D8~BA~D9~86~D9~8A~D8~A9-~D8~B4~D8~AE~D8~B5-~D8~A2~D8~AE~D8~B1", t: "أغنية شخص آخر", p: "https://www.shooflive.watch/wp-content/uploads/2026/12/baskasinin-sarkisi-official-cover-671x377.webp" },
+            { id: "shooflive_series__~D9~85~D8~B3~D9~84~D8~B3~D9~84-~D8~AC~D9~88~D9~87~D8~B1", a: "shooflive_series__~D9~85~D8~B3~D9~84~D8~B3~D9~84-~D8~AC~D9~88~D9~87~D8~B1", t: "جوهر", p: "https://www.shooflive.watch/wp-content/uploads/2026/12/cevher-cover-671x377.webp" },
+            { id: "shooflive_series__~D9~85~D8~B3~D9~84~D8~B3~D9~84-~D8~A3~D9~84~D9~81-~D9~84~D9~8A~D9~84~D8~A9-~D9~88~D9~84~D9~8A~D9~84~D8~A9", a: "shooflive_series__~D9~85~D8~B3~D9~84~D8~B3~D9~84-~D8~A3~D9~84~D9~81-~D9~84~D9~8A~D9~84~D8~A9-~D9~88~D9~84~D9~8A~D9~84~D8~A9", t: "ألف ليلة وليلة", p: "https://www.shooflive.watch/wp-content/uploads/2026/12/binbir-gece-masallari-cover-671x377.webp" }
+        ],
+        r11: [
+            { id: "ia:HisNewJobCharlesChaplin-1915", a: "HisNewJobCharlesChaplin-1915", t: "CUKESIM's New Job! ( Charles Chaplin-1915)", p: "https://archive.org/services/img/HisNewJobCharlesChaplin-1915" },
+            { id: "ia:sex_madness", a: "sex_madness", t: "Sex Madness", p: "https://archive.org/services/img/sex_madness" },
+            { id: "ia:charlie_chaplin_film_fest", a: "charlie_chaplin_film_fest", t: "Charlie Chaplin Festival", p: "https://archive.org/services/img/charlie_chaplin_film_fest" },
+            { id: "ia:TheFastandtheFuriousJohnIreland1954goofyrip", a: "TheFastandtheFuriousJohnIreland1954goofyrip", t: "The Fast And The Furious", p: "https://archive.org/services/img/TheFastandtheFuriousJohnIreland1954goofyrip" },
+            { id: "ia:Dr.Sex", a: "Dr.Sex", t: "Dr. Sex.", p: "https://archive.org/services/img/Dr.Sex" },
+            { id: "ia:his_girl_friday", a: "his_girl_friday", t: "His Girl Friday", p: "https://archive.org/services/img/his_girl_friday" },
+            { id: "ia:VoyagetothePlanetofPrehistoricWomen", a: "VoyagetothePlanetofPrehistoricWomen", t: "Voyage to the Planet of Prehistoric Women", p: "https://archive.org/services/img/VoyagetothePlanetofPrehistoricWomen" },
+            { id: "ia:house_on_haunted_hill_ipod", a: "house_on_haunted_hill_ipod", t: "House on Haunted Hill", p: "https://archive.org/services/img/house_on_haunted_hill_ipod" },
+            { id: "ia:JungleBook", a: "JungleBook", t: "Jungle Book", p: "https://archive.org/services/img/JungleBook" },
+            { id: "ia:reefer_madness1938", a: "reefer_madness1938", t: "Reefer Madness", p: "https://archive.org/services/img/reefer_madness1938" },
+            { id: "ia:Sita_Sings_the_Blues", a: "Sita_Sings_the_Blues", t: "Sita Sings the Blues", p: "https://archive.org/services/img/Sita_Sings_the_Blues" },
+            { id: "ia:utopia", a: "utopia", t: "Utopia", p: "https://archive.org/services/img/utopia" }
+        ],
+        r12: [
+            { id: "cm:tt33043892", a: "tt33043892", t: "Dexter: Resurrection", p: "https://images.metahub.space/poster/small/tt33043892/img" },
+            { id: "cm:tt31614143", a: "tt31614143", t: "The Murder of JonBenét Ramsey", p: "https://images.metahub.space/poster/small/tt31614143/img" },
+            { id: "cm:tt7441658", a: "tt7441658", t: "Black Clover", p: "https://images.metahub.space/poster/small/tt7441658/img" },
+            { id: "cm:tt37196475", a: "tt37196475", t: "Frisco King", p: "https://images.metahub.space/poster/small/tt37196475/img" },
+            { id: "cm:tt26598805", a: "tt26598805", t: "Nocturne", p: "https://images.metahub.space/poster/small/tt26598805/img" },
+            { id: "cm:tt11691774", a: "tt11691774", t: "Only Murders in the Building", p: "https://images.metahub.space/poster/small/tt11691774/img" },
+            { id: "cm:tt9813792", a: "tt9813792", t: "From", p: "https://images.metahub.space/poster/small/tt9813792/img" },
+            { id: "cm:tt36475261", a: "tt36475261", t: "Pride and Prejudice", p: "https://images.metahub.space/poster/small/tt36475261/img" },
+            { id: "cm:tt16358384", a: "tt16358384", t: "Tulsa King", p: "https://images.metahub.space/poster/small/tt16358384/img" },
+            { id: "cm:tt8014982", a: "tt8014982", t: "The Body", p: "https://images.metahub.space/poster/small/tt8014982/img" },
+            { id: "cm:tt31038430", a: "tt31038430", t: "The Hunting Wives", p: "https://images.metahub.space/poster/small/tt31038430/img" },
+            { id: "cm:tt4406178", a: "tt4406178", t: "The Gilded Age", p: "https://images.metahub.space/poster/small/tt4406178/img" }
+        ],
+        r13: [
+            { id: "ia:1091-mujeres-salvajes-1984-tvrip-lat-mx-v.mkv", a: "1091-mujeres-salvajes-1984-tvrip-lat-mx-v.mkv", t: "Mujeres Salvajes ( 1984)", p: "https://archive.org/services/img/1091-mujeres-salvajes-1984-tvrip-lat-mx-v.mkv" },
+            { id: "ia:mujeres-salvajes-1984-1080p", a: "mujeres-salvajes-1984-1080p", t: "Mujeres Salvajes ( 1984) 1080p", p: "https://archive.org/services/img/mujeres-salvajes-1984-1080p" },
+            { id: "ia:onibaba.-1964_202511", a: "onibaba.-1964_202511", t: "Onibaba (1964)", p: "https://archive.org/services/img/onibaba.-1964_202511" },
+            { id: "ia:ciclo-n", a: "ciclo-n", t: "CICLÓN(1978)", p: "https://archive.org/services/img/ciclo-n" },
+            { id: "ia:hombre-1967_202511", a: "hombre-1967_202511", t: "Hombre (1967)", p: "https://archive.org/services/img/hombre-1967_202511" },
+            { id: "ia:the.big.house.1930", a: "the.big.house.1930", t: "The Big House (1930)", p: "https://archive.org/services/img/the.big.house.1930" },
+            { id: "ia:the-glass-house-1972_202511", a: "the-glass-house-1972_202511", t: "The Glass House (1972)", p: "https://archive.org/services/img/the-glass-house-1972_202511" },
+            { id: "ia:survival-zone-1983", a: "survival-zone-1983", t: "Survival Zone - Camilla Sparv, Zoli Marki", p: "https://archive.org/services/img/survival-zone-1983" },
+            { id: "ia:high-voltage-1929_202506", a: "high-voltage-1929_202506", t: "High Voltage (1929)", p: "https://archive.org/services/img/high-voltage-1929_202506" },
+            { id: "ia:national-geographic-i-should-be-dead-buried-alive", a: "national-geographic-i-should-be-dead-buried-alive", t: "National Geographic I Should Be Dead Buried Alive", p: "https://archive.org/services/img/national-geographic-i-should-be-dead-buried-alive" }
+        ]
+    };
+
     var M3U_URL = 'https://iptv-org.github.io/iptv/languages/ara.m3u';
 
     var mem = {};
@@ -601,32 +777,90 @@
         };
     }
 
-    var ROW_WAIT = 6000;
+    function fallbackCards(r) {
+        var list = FALLBACK[r.name] || [], out = [], i, it, isIa;
+        for (i = 0; i < list.length; i++) {
+            it = list[i];
+            if (!it || !it.id) continue;
+            isIa = String(it.id).indexOf('ia:') === 0;
+            out.push({
+                id: it.id,
+                title: it.t,
+                poster: imgUrl(it.p, 300),
+                img: imgUrl(it.p, 300),
+                background_image: imgUrl(it.p, 600),
+                overview: '',
+                release_date: '',
+                vote_average: 0,
+                source: SRC,
+                method: (r.type === 'series' ? 'tv' : 'movie'),
+                ard: { type: (isIa ? 'archive' : 'foreign'), id: it.a, name: it.t, sub: (r.type === 'series' ? 'series' : 'movie') }
+            });
+        }
+        return out;
+    }
 
     function rowData(r, cards) {
+        var list = (cards && cards.length) ? cards : fallbackCards(r);
+        if (!list.length) list = [emptyCard(r)];
         return {
             title: r.title,
-            results: cards && cards.length ? cards : [emptyCard(r)],
+            results: list,
             url: 'ard:' + (r.cat || r.name),
             source: SRC,
             total_pages: 2
         };
     }
 
-    function runRow(r, done) {
-        var sent = false;
-        function finish(cards) {
-            if (sent) return;
-            sent = true;
-            done(rowData(r, cards));
+    function mainRows() {
+        var out = [], i;
+        for (i = 0; i < ROWS.length; i++) if (ROWS[i].main) out.push(ROWS[i]);
+        return out;
+    }
+
+    function buildMain(done) {
+        var rows = mainRows(), out = [], left = rows.length, fired = false, i;
+        function flush() {
+            if (fired) return;
+            fired = true;
+            var lines = [], k;
+            for (k = 0; k < out.length; k++) if (out[k]) lines.push(out[k]);
+            done(lines);
         }
-        try {
-            if (r.kind === 'history') {
-                fetchHistory(r, function (cards) { finish(cards); }, function () { finish(null); });
-                return;
-            }
-            fetchRowPages(r, ROW_PAGES, function (cards) { finish(cards); }, function () { finish(null); });
-        } catch (e) { finish(null); }
+        if (!rows.length) { flush(); return; }
+        function set(k, r, cards) {
+            try { out[k] = rowData(r, cards); } catch (e) { out[k] = rowData(r, null); }
+            left = left - 1;
+            if (left <= 0) flush();
+        }
+        for (i = 0; i < rows.length; i++) {
+            (function (k) {
+                var r = rows[k];
+                try {
+                    fetchRowPages(r, ROW_PAGES, function (cards) { set(k, r, cards); }, function () { set(k, r, null); });
+                } catch (e) { set(k, r, null); }
+            })(i);
+        }
+        setTimeout(flush, 20000);
+    }
+
+    var mainApiReady = false;
+    function patchMainApi() {
+        var Api = (window.Lampa && Lampa.Api) ? Lampa.Api : null;
+        if (!Api || typeof Api.main !== 'function') return false;
+        if (mainApiReady) return true;
+        Api.main = function (object, complete, error) {
+            try {
+                buildMain(function (lines) {
+                    var arr = lines;
+                    try { arr.results = lines.slice(0); } catch (e) { }
+                    if (complete) complete(arr);
+                });
+            } catch (e) { if (error) error(); }
+        };
+        mainApiReady = true;
+        diag('الرئيسية من الإضافة: ' + mainRows().length + ' صفوف');
+        return true;
     }
 
     function addOne(r) {
@@ -638,21 +872,14 @@
             call: function () {
                 return function (done) {
                     var sent = false;
-                    var watch = null;
                     function finish(cards) {
                         if (sent) return;
                         sent = true;
-                        try { clearTimeout(watch); } catch (e) { }
                         done(rowData(r, cards));
                     }
-                    try { watch = setTimeout(function () { finish(null); }, ROW_WAIT); } catch (e2) { }
                     try {
-                        if (r.kind === 'history') {
-                            fetchHistory(r, function (cards) { finish(cards); }, function () { finish(null); });
-                            return;
-                        }
                         fetchRowPages(r, ROW_PAGES, function (cards) { finish(cards); }, function () { finish(null); });
-                    } catch (e3) { finish(null); }
+                    } catch (e) { finish(null); }
                 };
             }
         });
@@ -1137,6 +1364,7 @@
         if (!window.Lampa || !Lampa.Storage) return false;
         registerSource();
         hideTmdbRows();
+        patchMainApi();
         if (!addRows()) return false;
         earlyDone = true;
         try { window.__ARD_READY = true; } catch (e) { }
@@ -1153,8 +1381,9 @@
     var patchTries = 0;
     var patchTimer = setInterval(function () {
         patchTries++;
-        if (rowsPatched || patchTries > 150) { clearInterval(patchTimer); return; }
+        if ((rowsPatched && mainApiReady) || patchTries > 150) { clearInterval(patchTimer); return; }
         try { hideTmdbRows(); } catch (e) { }
+        try { patchMainApi(); } catch (e2) { }
     }, 200);
 
     if (window.appready) init();
