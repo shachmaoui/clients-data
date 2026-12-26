@@ -134,7 +134,7 @@
                 if (x.status >= 200 && x.status < 300) {
                     try {
                         var d = JSON.parse(x.responseText);
-                        if (valid(d)) { d.t = Date.now(); catalog = d; storeSet(CACHE_KEY, d); diag('catalog ok ' + (d.updated || '') + ' ' + idx); try { registerRows(); } catch (e0) { } next(true); return; }
+                        if (valid(d)) { d.t = Date.now(); catalog = d; storeSet(CACHE_KEY, d); diag('catalog ok ' + (d.updated || '') + ' ' + idx); next(true); return; }
                         diag('catalog bad shape');
                     } catch (e4) { diag('catalog json fail'); }
                 } else diag('catalog http ' + x.status);
@@ -201,7 +201,7 @@
         return { title: TITLES[kind], results: results.slice(0, 15), url: 'mayt:' + kind, source: SRC, total_pages: results.length > 15 ? 2 : 1 };
     }
 
-    var rowsDone = false, regKinds = {};
+    var rowsDone = false;
     function registerRows() {
         if (rowsDone) return true;
         if (!window.Lampa || !Lampa.ContentRows || typeof Lampa.ContentRows.add !== 'function') return false;
@@ -209,8 +209,6 @@
         for (i = 0; i < ord.length; i++) {
             kind = ord[i];
             if (!filtered(kind).length) continue;
-            if (regKinds[kind]) continue;
-            regKinds[kind] = true;
             (function (k, n) {
                 Lampa.ContentRows.add({
                     name: 'mayt_' + k,
@@ -229,9 +227,6 @@
             })(kind, idx);
             idx++;
         }
-        var allReg = true, j0;
-        for (j0 = 0; j0 < ord.length; j0++) if (!regKinds[ord[j0]]) allReg = false;
-        rowsDone = allReg;
         try {
             window.__MAYT_LINES = function () {
                 var out = [], i, k, line;
@@ -319,14 +314,7 @@
                 }
                 done({ results: out, page: 1, total_pages: 1 });
             },
-            category: function (p, done) {
-                try {
-                    var k = String((p && p.url) || '').replace(/^mayt:/, '');
-                    var ln = lineFor(k);
-                    if (ln && ln.results && ln.results.length) { done(ln); return; }
-                } catch (e5) { }
-                done({ results: [] });
-            },
+            category: function (p, done) { done({ results: [] }); },
             seasons: function (p, done) { done({}); },
             genres: function (p, done) { done([]); },
             menu: function (p, done) { done([]); },
