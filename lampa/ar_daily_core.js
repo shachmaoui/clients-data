@@ -818,11 +818,43 @@
         return fallbackCards(r);
     }
 
+    /* rows.json: the first page of every row, captured from a real run.
+       It lets the home paint before any catalog request. */
+    function snapshotCards(r) {
+        try {
+            var snap = window.__AR_SNAPSHOT;
+            if (!snap || !snap.rows) return null;
+            var i, j, row, cards, out, c;
+            for (i = 0; i < snap.rows.length; i++) {
+                row = snap.rows[i];
+                if (!row || row.title !== r.title || !row.cards || !row.cards.length) continue;
+                cards = row.cards, out = [];
+                for (j = 0; j < cards.length; j++) {
+                    c = cards[j];
+                    if (!c || !c.id) continue;
+                    out.push({
+                        id: c.id, title: c.title || '',
+                        poster: c.poster || '', img: c.poster || '',
+                        background_image: c.bg || c.poster || '',
+                        overview: '', release_date: c.rd || '', vote_average: c.va || 0,
+                        source: c.src || SRC, method: c.m || 'movie',
+                        ard: c.ard, ako: c.ako, mayt: c.mayt
+                    });
+                }
+                return out.length ? out : null;
+            }
+        } catch (e) { }
+        return null;
+    }
+
     function buildLines() {
-        var rows = [], lines = [], i;
+        var rows = [], lines = [], i, snap;
         for (i = 0; i < ROWS.length; i++) if (ROWS[i].main) rows.push(ROWS[i]);
         for (i = 0; i < rows.length; i++) {
-            try { lines.push(rowData(rows[i], instantCards(rows[i]))); } catch (e) { }
+            try {
+                snap = snapshotCards(rows[i]);
+                lines.push(rowData(rows[i], snap || instantCards(rows[i])));
+            } catch (e) { }
         }
         return lines;
     }
