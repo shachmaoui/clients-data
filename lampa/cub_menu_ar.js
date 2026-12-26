@@ -1,22 +1,32 @@
 /**
- * Lampa: Arabic names for the menu items that come from the CUB catalogue.
+ * Lampa Arabic: one small plugin for the Russian that comes from outside the language pack.
+ * Built for sunic007/lampa-samsung (Lampa core) with the "ar" language pack installed.
+ * No account, no extra request, no reinstall of the wgt.
  *
- * The left menu items Радио, В качестве, Okko, Кинопоиск, Мультфильмы, Спорт, TV Skaz are not
- * strings of the app - they arrive as data from the CUB server, so the Arabic language pack
- * never sees them. This file renames them on the way to the screen and hides the two Russian
- * services that cannot work outside Russia. Nothing else is touched, no account, no request.
+ * It does five things:
+ *  1. Renames the left-menu items that arrive as data from the CUB server (Радио, Okko, Спорт,
+ *     TV Skaz, ...) - they are not app strings, so the language pack never sees them.
+ *  2. Hides the two Russian services that cannot work outside Russia (list at HIDE below).
+ *  3. Forces TMDB into Arabic: the stored `tmdb_lang` key is set to "ar" and "العربية" is made a
+ *     real option in the TMDB settings row, so titles, plots, posters and logos come back Arabic
+ *     without anyone picking the language by hand.
+ *  4. Asks TMDB for season and episode names in Arabic (the Skaz modules hard-code
+ *     &language=ru for that one request only; it is display-only).
+ *  5. Gives the plugin sections in Settings Arabic names (Пиратские плагины, Подборки, Детям,
+ *     Онлайн Мод ...). Everything not listed is left exactly as it is.
  *
- * It also asks TMDB for season and episode names in Arabic instead of the Russian the Skaz
- * modules hard-code for those two requests (titles and plots elsewhere already follow the
- * language set in Settings > «لغة بيانات TMDB»).
+ * Deliberately not touched: the Skaz "тёзка" request, which searches TMDB by the card's Russian
+ * title and compares Russian titles - that one call must stay in Russian or the check stops
+ * working. And nothing inside the wgt.
  *
- * Install: Settings > Extensions > Add extension, paste the URL, restart Lampa.
+ * Install: Settings > Extensions > add extension, paste the URL, restart Lampa.
+ * Remove: delete the extension row, restart.
  */
 (function () {
   'use strict';
   if (typeof window === 'undefined') return;
 
-  /* Russian title -> Arabic title. Add a line here to rename another menu item. */
+  /* ---- 1. left-menu items (CUB data) ---- */
   var NAMES = {
     'Радио': 'راديو',
     'В качестве': 'بجودة عالية',
@@ -31,20 +41,34 @@
     'Телеканалы': 'القنوات'
   };
 
-  /* Season and episode names: the Skaz modules ask TMDB with &language=ru for those two
-     requests, so they came back Russian. Set to false to leave them as they are. */
-  var FIX_SEASONS = true;
-
-  /* Items to hide from the menu (Russian titles, as the CUB server sends them).
-     They can be brought back from Lampa's own menu editor. Empty list = hide nothing. */
+  /* ---- 2. items to hide (Russian titles, as CUB sends them). [] = hide nothing. ---- */
   var HIDE = ['Okko', 'Кинопоиск'];
 
+  /* ---- 3. language forced on TMDB ---- */
+  var TMDB_LANG = 'ar';
+
+  /* ---- 4. seasons / episodes in Arabic ---- */
+  var FIX_SEASONS = true;
+
+  /* ---- 5. settings sections that come from plugins ---- */
+  var SECTIONS = {
+    'Пиратские плагины': 'إضافات مقرصنة',
+    'Подборки': 'مجموعات',
+    'Детям': 'للأطفال',
+    'Онлайн Мод': 'أونلاين مود',
+    'Онлайн мод': 'أونلاين مود',
+    'Онлайн-мод': 'أونلاين مود'
+  };
+  var SECTION_TEXT = '.settings-folder__name, .settings-param__name';
+
   var tries = 0;
+
   function start() {
     if (!window.Lampa || !window.jQuery) { if (tries++ < 20) return setTimeout(start, 300); return; }
 
     var $ = window.jQuery;
-    var Lang = window.Lampa.Lang;
+    var L = window.Lampa;
+    var Lang = L.Lang;
 
     function arabic(title) {
       if (typeof title !== 'string') return null;
@@ -56,8 +80,8 @@
       return null;
     }
 
-    /* 1. Translation hook: whatever the core or the language pack already translated wins;
-          only titles that come back unchanged (i.e. nobody knows them) are renamed here. */
+    /* ---- menu: translation hook. Whatever the core or the pack already translated wins;
+            only titles that come back unchanged are renamed here. ---- */
     if (Lang && typeof Lang.translate === 'function' && !Lang.translate.__arMenu) {
       var orig = Lang.translate;
       var wrapped = function (key) {
@@ -72,30 +96,42 @@
       Lang.translate = wrapped;
     }
 
-    /* 2. Hide the services that cannot work here, through Lampa's own hidden-items list,
-          so the remote never lands on them. Done before renaming, because that list matches
-          the Russian titles. */
+    /* ---- hide, through Lampa's own hidden-items list, before renaming (that list matches
+            the Russian titles) ---- */
     try {
-      if (HIDE.length && window.Lampa.Storage) {
-        var hid = window.Lampa.Storage.get('menu_hide', '[]');
+      if (HIDE.length && L.Storage) {
+        var hid = L.Storage.get('menu_hide', '[]');
         hid = Object.prototype.toString.call(hid) === '[object Array]' ? hid.slice() : [];
         var changed = false;
         for (var i = 0; i < HIDE.length; i++) if (hid.indexOf(HIDE[i]) < 0) { hid.push(HIDE[i]); changed = true; }
-        if (changed) window.Lampa.Storage.set('menu_hide', hid);
+        if (changed) L.Storage.set('menu_hide', hid);
       }
     } catch (e) {}
 
-    /* 3. Season and episode names in Arabic. Only the season endpoints are touched, because
-          that request is display-only; the other TMDB calls the modules make keep working. */
-    if (FIX_SEASONS) {
+    /* ---- TMDB in Arabic: the storage key Lampa reads for every TMDB request ---- */
+    function forceLang() {
       try {
-        var TM = window.Lampa.TMDB;
-        if (TM && typeof TM.api === 'function' && !TM.api.__arMenu) {
+        if (L.Storage && L.Storage.field('tmdb_lang') !== TMDB_LANG) L.Storage.set('tmdb_lang', TMDB_LANG, true);
+      } catch (e) {}
+      /* The TMDB row builds its list at boot, before the Arabic pack has registered its code,
+         which is why Arabic was missing from it. Rebuild the list now that "ar" exists. */
+      try {
+        if (L.Params && typeof L.Params.select === 'function' && Lang && typeof Lang.codes === 'function') {
+          L.Params.select('tmdb_lang', Lang.codes(), TMDB_LANG);
+        }
+      } catch (e) {}
+    }
+
+    /* ---- seasons and episodes: only that request is touched ---- */
+    function patchApi() {
+      try {
+        var TM = L.TMDB;
+        if (FIX_SEASONS && TM && typeof TM.api === 'function' && !TM.api.__arMenu) {
           var api = TM.api;
           var wrapApi = function (url) {
             var out = api.apply(this, arguments);
             if (typeof out === 'string' && out.indexOf('/season') > -1) {
-              out = out.replace(/([?&])language=ru\b/g, '$1language=ar');
+              out = out.replace(/([?&])language=ru\b/g, '$1language=' + TMDB_LANG);
             }
             return out;
           };
@@ -105,7 +141,32 @@
       } catch (e) {}
     }
 
-    /* 4. Safety net for anything that reached the DOM without passing through translate. */
+    /* ---- settings section names ---- */
+    function sections() {
+      try {
+        var all = L.SettingsApi && L.SettingsApi.allComponents ? L.SettingsApi.allComponents() : null;
+        if (!all) return;
+        for (var id in all) {
+          if (!Object.prototype.hasOwnProperty.call(all, id)) continue;
+          var c = all[id];
+          if (c && typeof c.name === 'string' && SECTIONS[c.name]) c.name = SECTIONS[c.name];
+        }
+      } catch (e) {}
+    }
+    try {
+      var S = L.SettingsApi;
+      if (S && typeof S.addComponent === 'function' && !S.addComponent.__arMenu) {
+        var add = S.addComponent;
+        var addWrapped = function (data) {
+          try { if (data && typeof data.name === 'string' && SECTIONS[data.name]) data.name = SECTIONS[data.name]; } catch (e) {}
+          return add.apply(this, arguments);
+        };
+        addWrapped.__arMenu = true;
+        S.addComponent = addWrapped;
+      }
+    } catch (e) {}
+
+    /* ---- menu: safety net for anything that reached the DOM without passing through translate ---- */
     function rename() {
       try {
         $('.menu .menu__item').each(function () {
@@ -117,16 +178,51 @@
         });
       } catch (e) {}
     }
-    rename();
-    try { if (window.appready) rename(); } catch (e) {}
-    try { Lampa.Listener.follow('app', function (e) { if (e.type === 'ready') rename(); }); } catch (e) {}
+
+    /* ---- settings: same safety net, only on the settings screen ---- */
+    function sectionText() {
+      try {
+        $(SECTION_TEXT).each(function () {
+          var el = $(this);
+          var t = el.text();
+          if (SECTIONS[t]) el.text(SECTIONS[t]);
+        });
+      } catch (e) {}
+    }
+
+    function pass() {
+      rename();
+      try { if ($('.settings-folder__name').length) sectionText(); } catch (e) {}
+    }
+
+    forceLang();
+    patchApi();
+    sections();
+    pass();
+
+    try { if (window.appready) pass(); } catch (e) {}
+    try { L.Listener.follow('app', function (e) { if (e && e.type === 'ready') { forceLang(); patchApi(); sections(); pass(); } }); } catch (e) {}
+    try {
+      if (L.Settings && L.Settings.listener && typeof L.Settings.listener.follow === 'function') {
+        L.Settings.listener.follow('open', function () { sections(); setTimeout(pass, 80); setTimeout(pass, 400); });
+      }
+    } catch (e) {}
     try {
       var timer = null;
-      var mo = new MutationObserver(function () { if (timer) return; timer = setTimeout(function () { timer = null; rename(); }, 120); });
+      var mo = new MutationObserver(function () { if (timer) return; timer = setTimeout(function () { timer = null; pass(); }, 150); });
       mo.observe(document.body || document.documentElement, { childList: true, subtree: true });
     } catch (e) {}
 
-    try { console.log('Lampa-AR-Menu', 'ready, names:', Object.keys(NAMES).length, 'hidden:', HIDE.join(',')); } catch (e) {}
+    /* If something sets the TMDB language back (the language picker writes it), put it back.
+       One string compare every 10s, nothing else. */
+    try {
+      setInterval(function () {
+        if (L.Storage && L.Storage.field('tmdb_lang') !== TMDB_LANG) L.Storage.set('tmdb_lang', TMDB_LANG, true);
+      }, 10000);
+    } catch (e) {}
+
+    try { console.log('Lampa-AR', 'ready; menu', Object.keys(NAMES).length, 'hidden', HIDE.join(','), 'tmdb', TMDB_LANG); } catch (e) {}
   }
+
   start();
 })();
