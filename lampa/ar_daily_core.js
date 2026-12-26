@@ -395,7 +395,34 @@
             ok(cards, res.length);
         }, function (e) { diag('FAIL ' + row.title + ' · ' + e); fail(e); });
     }
-    function fetchM3U(url, ok, fail) { getText(url, function (text) { var list = parseM3U(text); if (!list.length) { fail('empty m3u'); return; } ok(list); }, fail); }
+    /* one card per channel: of the same channel in SD/HD/FHD keep the best one */
+    function chKey(name) {
+        var n = String(name || '').toLowerCase();
+        n = n.replace(/\b(fhd|uhd|4k|hd|sd|1080p?|720p?|480p?|hevc|h\.?26[45])\b/g, ' ');
+        n = n.replace(/[\(\)\[\]\-_\.\|:]+/g, ' ').replace(/\s+/g, ' ').replace(/^\s+|\s+$/g, '');
+        return n;
+    }
+    function chQuality(name) {
+        var n = String(name || '').toLowerCase();
+        if (/\b(4k|uhd)\b/.test(n)) return 4;
+        if (/\b(fhd|1080p?)\b/.test(n)) return 3;
+        if (/\b(hd|720p?)\b/.test(n)) return 2;
+        if (/\b(sd|480p?)\b/.test(n)) return 0;
+        return 1;   /* no quality marker: better than an explicit SD feed */
+    }
+    function bestChannels(list) {
+        var out = [], pos = {}, i, c, k;
+        for (i = 0; i < list.length; i++) {
+            c = list[i];
+            if (!c || !c.name) continue;
+            k = chKey(c.name) || ('#' + i);
+            if (pos[k] === undefined) { pos[k] = out.length; out.push(c); continue; }
+            if (chQuality(c.name) > chQuality(out[pos[k]].name)) out[pos[k]] = c;
+        }
+        return out;
+    }
+
+    function fetchM3U(url, ok, fail) { getText(url, function (text) { var list = parseM3U(text); if (!list.length) { fail('empty m3u'); return; } ok(bestChannels(list)); }, fail); }
     function fetchRadio(url, ok, fail) {
         getJSON(url, function (data) {
             var arr = data || [], out = [], i, st, u;
