@@ -13,6 +13,7 @@
         'https://raw.githubusercontent.com/SafaaSalam/Arabic-Nuvio/data/addon'
     ];
     var PAGE = 50;
+    var ROW_CARDS = 15;
     var ROW_PAGES = 1;
     var LIST_PAGES = 40;
     var listSeen = {};
@@ -568,7 +569,7 @@
         };
     }
     function rowData(r, cards) {
-        var list = (cards && cards.length) ? cards : [emptyCard(r)];
+        var list = (cards && cards.length) ? cards.slice(0, ROW_CARDS) : [emptyCard(r)];
         return { title: r.title, results: list, url: 'ard:' + (r.cat || r.name), source: SRC, total_pages: 2 };
     }
     function addOne(r) {
