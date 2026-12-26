@@ -607,11 +607,10 @@
     }
 
     function playForeign(x, title) {
-        var q = String(title || x.name || '').replace(/\(.*?\)/g, '').replace(/\[.*?\]/g, '').replace(/\b(19|20)\d\d\b/g, '');
-        q = q.replace(/^\s+|\s+$/g, '');
-        if (!q) { Lampa.Noty.show('ما لقيتش عنوان'); return; }
+        Lampa.Noty.show('هاد الفيلم ماشي من المصادر العربية — ما كنبدلش الفيلم');
+        diag('foreign: بلا تبديل · ' + (title || ''));
+        return;
         var isSeries = (x && x.sub === 'series');
-        Lampa.Noty.show('كنقلب على نسخة عربية من «' + q + '»…');
         var url = HOSTS[0] + catalogPath(isSeries ? 'arabic_search_series' : 'arabic_search_movies', isSeries ? 'series' : 'movie', 0, q);
         getJSON(url, function (data) {
             var metas = (data && data.metas) || [], i, m;
