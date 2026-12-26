@@ -714,7 +714,42 @@
                 }, fail);
             },
             category: function (p, done) { done({ results: [] }); },
-            search: function (p, done) { done({ results: [] }); },
+            /* F1: Arabic search — TMDB answers Arabic queries, and the rows we already hold
+               are matched locally on their Arabic titles */
+            search: function (p, done) {
+                var q = String((p && (p.query || p.q || p.search)) || '').replace(/^\s+|\s+$/g, '');
+                if (!q) { done({ results: [], page: 1, total_pages: 1 }); return; }
+                var out = [], seen = {}, i, j, cards, c, lq = q.toLowerCase();
+                try {
+                    for (i = 0; i < ROWS.length; i++) {
+                        if (!ROWS[i].main) continue;
+                        cards = instantCards(ROWS[i]) || [];
+                        for (j = 0; j < cards.length; j++) {
+                            c = cards[j];
+                            if (!c || !c.id) continue;
+                            if (String(c.title || '').toLowerCase().indexOf(lq) < 0) continue;
+                            if (seen[c.id]) continue;
+                            seen[c.id] = 1;
+                            out.push(c);
+                        }
+                    }
+                } catch (e) { }
+                var url = TMDB_BASE + '/search/multi?api_key=' + TMDB_KEY + '&language=ar&include_adult=false&query=' + encodeURIComponent(q);
+                getJSON(url, function (d) {
+                    var res = (d && d.results) || [], k, card, type;
+                    for (k = 0; k < res.length && out.length < 40; k++) {
+                        if (res[k].media_type === 'person') continue;
+                        type = res[k].media_type === 'tv' ? 'series' : 'movie';
+                        card = cardOfTmdb(res[k], type);
+                        if (!card || seen[card.id]) continue;
+                        seen[card.id] = 1;
+                        out.push(card);
+                    }
+                    done({ results: out, page: 1, total_pages: 1 });
+                }, function () {
+                    done({ results: out, page: 1, total_pages: 1 });
+                }, 9000);
+            },
             seasons: function (p, done) { done({}); },
             genres: function (p, done) { done([]); },
             menu: function (p, done) { done([]); },
