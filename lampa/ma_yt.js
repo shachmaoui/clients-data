@@ -166,19 +166,43 @@
             + '&w=' + (w || 220) + '&output=jpg&q=80';
     }
 
+    /* main's call: the app carries no Latin. YouTube titles arrive mixed - "Said Naciri: NAYDA [Film
+       Complet] فيلم سعيد الناصري" - so keep the Arabic and drop the rest. If nothing usable in Arabic
+       is left, use the channel name; if that is Latin too, the card is dropped rather than shown. */
+    function arabicOnly(s) {
+        var t = String(s || '');
+        t = t.replace(/[A-Za-z][A-Za-z0-9'\u2019._\-&\/\[\]()]*/g, ' ');
+        t = t.replace(/[|\u2022\u00b7:\u060c,;\u061b\-\u2013\u2014_\/\\\[\]\(\)\.]+/g, ' ');
+        t = t.replace(/\s+/g, ' ').replace(/^\s+|\s+$/g, '');
+        return t;
+    }
+    function arabicCount(s) {
+        var m = String(s || '').match(/[\u0600-\u06FF]/g);
+        return m ? m.length : 0;
+    }
+    function cleanTitle(t, channel) {
+        var a = arabicOnly(t);
+        if (arabicCount(a) >= 2) return a;
+        var c = arabicOnly(channel);
+        if (arabicCount(c) >= 2) return c;
+        return '';
+    }
+
     function cardOf(it, kind) {
         if (!it || !it.id) return null;
         var id = String(it.id);
         var poster = ytImg(id, 220);
         var bg = it.hd ? ('https://wsrv.nl/?url=' + encodeURIComponent('https://i.ytimg.com/vi/' + id + '/hq720.jpg') + '&w=600&output=jpg&q=80') : poster;
+        var shown = cleanTitle(it.t, it.c);
+        if (!shown) return null;
         var meta = [];
-        if (it.c) meta.push(it.c);
+        if (it.c && !/[A-Za-z]/.test(it.c)) meta.push(it.c);
         if (it.v) meta.push(fmtNum(it.v) + ' مشاهدة');
         if (it.s) meta.push(fmtDur(it.s));
         if (it.hd) meta.push('HD');
         return {
             id: 'yt:' + id,
-            title: it.t || 'فيديو',
+            title: shown,
             poster: poster,
             img: poster,
             background_image: bg,
