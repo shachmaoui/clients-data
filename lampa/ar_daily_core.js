@@ -607,8 +607,6 @@
     }
 
     function playForeign(x, title) {
-        Lampa.Noty.show('هاد الفيلم ماشي من المصادر العربية — ما كنبدلش الفيلم');
-        diag('foreign: بلا تبديل · ' + (title || ''));
         return;
         var isSeries = (x && x.sub === 'series');
         var url = HOSTS[0] + catalogPath(isSeries ? 'arabic_search_series' : 'arabic_search_movies', isSeries ? 'series' : 'movie', 0, q);
@@ -987,7 +985,7 @@
     function playFilm(x, title) {
         if (x && x.type === 'more') { openMore(); return; }
         if (x && x.type === 'archive' && x.id) { playArchive(x, title); return; }
-        if (x && x.type === 'foreign' && x.id) { playForeign(x, title); return; }
+        if (x && x.type === 'foreign') { return; }
         if (x && x.type === 'channel' && x.url) {
             playList([{ title: title || x.name || '', url: x.url }], 0);
             return;
@@ -1266,6 +1264,7 @@
         var movie = e.data.movie;
         var a = movie.ard || (e.object && e.object.card && e.object.card.ard);
         if (!a || !a.id) return;
+        if (a.type === 'foreign' || a.type === 'none') return;
         var body = (e.body && e.body.length) ? e.body : (e.link && e.link.html ? $(e.link.html) : null);
         if (!body) return;
         var container = body.find('.buttons--container');
