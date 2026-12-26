@@ -378,6 +378,6 @@
 
     if (window.appready) init();
     else if (window.Lampa && Lampa.Listener && Lampa.Listener.follow) {
-        Lampa.Listener.follow('app', function (e) { if (e && e.type === 'ready') nit(); });
+        Lampa.Listener.follow('app', function (e) { if (e && e.type === 'ready') init(); });
     }
 })();
