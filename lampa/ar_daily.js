@@ -13,7 +13,7 @@
 (function () {
     'use strict';
 
-    var BUILD = '20261228a';
+    var BUILD = '20261229c';
     var BASE = 'https://shachmaoui.github.io/clients-data/lampa/';
     var ROWS_BUNDLE = 'ar_pack.js';
     var UI_BUNDLE = 'ar_pack_ui.js';
@@ -135,6 +135,18 @@
                     } catch (e) { }
                 }
             });
+        } catch (e) { }
+    }
+
+    /* 48: animations off from inside the addon, set once so he can turn them back on */
+    function applyAnimationsOff() {
+        try {
+            if (!window.Lampa || !Lampa.Storage) return;
+            if (Lampa.Storage.get('ar_anim_off', false)) return;
+            Lampa.Storage.set('animation', false);
+            Lampa.Storage.set('advanced_animation', false);
+            Lampa.Storage.set('ar_anim_off', true);
+            log('animations off');
         } catch (e) { }
     }
 
@@ -314,6 +326,7 @@
         startedAt = Date.now();
         PERF.nav = nowMs();
         applyResume();
+        applyAnimationsOff();
         watchFull();
 
         var warm = !!cachedText('rows', 5000);
