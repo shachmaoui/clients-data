@@ -192,7 +192,7 @@
             c = cardOf(src[i], kind);
             if (c) results.push(c);
         }
-        return { title: TITLES[kind], results: results, url: 'mayt:' + kind, source: SRC, total_pages: results.length > 15 ? 2 : 1 };
+        return { title: TITLES[kind], results: results.slice(0, 15), url: 'mayt:' + kind, source: SRC, total_pages: results.length > 15 ? 2 : 1 };
     }
 
     var rowsDone = false;

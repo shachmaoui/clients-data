@@ -142,7 +142,7 @@
         if (!cards.length) return null;
         return {
             title: row.t,
-            results: cards,
+            results: cards.slice(0, 15),
             url: 'ako:' + row.k,
             source: SRC,
             row_name: row.k,
