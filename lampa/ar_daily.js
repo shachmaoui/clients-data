@@ -14,7 +14,7 @@
 (function () {
     'use strict';
 
-    var BUILD = '20261227c';
+    var BUILD = '20261227e';
     var BASE = 'https://shachmaoui.github.io/clients-data/lampa/';
     var BUNDLE = 'ar_pack.js';
     var SNAPSHOT = 'rows.json';
@@ -108,6 +108,7 @@
         if (ready[key]) return;
         if (!codes[key]) return;
         ready[key] = true;
+        if (key === 'core') { PERF.core = nowMs(); savePerf(); watchFirstRow(); }
         try { (0, eval)(codes[key]); }
         catch (e) { log(key + ' error: ' + (e && e.message)); }
     }
@@ -201,6 +202,7 @@
             done = true;
             if (ok && text && text.length > 5000 && text.indexOf('/*=p:core=*/') >= 0) {
                 storeSet('all', text);
+                PERF.bundle = nowMs();
                 splitBundle(text);
                 pump();
                 laterRun();
@@ -220,6 +222,15 @@
         try { x.send(); } catch (e4) { fin(false); }
     }
 
+    function afterAppReady() {
+        try {
+            if (window.appready) { perfSettingsRow(); return; }
+            if (window.Lampa && Lampa.Listener && Lampa.Listener.follow) {
+                Lampa.Listener.follow('app', function (e) { if (e && e.type === 'ready') perfSettingsRow(); });
+            }
+        } catch (e) { }
+    }
+
     function watchFull() {
         try {
             if (!window.Lampa || !Lampa.Listener || !Lampa.Listener.follow) return;
@@ -230,10 +241,23 @@
         } catch (e2) { }
     }
 
+    /* item 34: open where he left off. Set once, so a later manual choice sticks. */
+    function applyResume() {
+        try {
+            if (!window.Lampa || !Lampa.Storage) return;
+            if (Lampa.Storage.get('ar_resume', false)) return;
+            Lampa.Storage.set('start_page', 'last');
+            Lampa.Storage.set('ar_resume', true);
+            log('resume on');
+        } catch (e) { }
+    }
+
     function start() {
         startedAt = Date.now();
+        applyResume();
         var text = cachedBundle();
         if (text) {
+            PERF.warm = 1;
             log('warm ' + BUILD);
             applySnapshot(cachedText('rows', 500));
             splitBundle(text);
@@ -246,6 +270,59 @@
         snapDeadline = Date.now() + 700;
         fetchSnapshot();
         fetchBundle();
+    }
+
+    /* ---------- start timings (invisible: storage + the plugin's own settings row) ---------- */
+
+    function nowMs() {
+        try { if (window.performance && performance.now) return Math.round(performance.now()); } catch (e) { }
+        return Date.now();
+    }
+
+    var PERF = { b: BUILD, nav: nowMs(), warm: 0, bundle: 0, core: 0, rows: 0 };
+
+    function savePerf() {
+        try {
+            if (window.Lampa && Lampa.Storage) Lampa.Storage.set('ar_perf', JSON.stringify(PERF));
+        } catch (e) { }
+    }
+
+    function watchFirstRow() {
+        if (PERF.rows) return;
+        try {
+            var obs = new MutationObserver(function () {
+                try {
+                    if (document.querySelectorAll('.items-line').length > 0) {
+                        PERF.rows = nowMs();
+                        savePerf();
+                        obs.disconnect();
+                    }
+                } catch (e) { }
+            });
+            obs.observe(document.documentElement, { childList: true, subtree: true });
+            setTimeout(function () { try { obs.disconnect(); } catch (e) { } }, 30000);
+        } catch (e) { }
+    }
+
+    function perfSettingsRow() {
+        try {
+            if (!window.Lampa || !Lampa.SettingsApi || !Lampa.SettingsApi.addParam) return;
+            Lampa.SettingsApi.addParam({
+                component: 'ar_daily',
+                param: { name: 'ar_perf_row', type: 'static', default: '' },
+                field: { name: 'وقت التشغيل', description: 'أرقام البدء (بالمللي ثانية)' },
+                onRender: function (row) {
+                    try {
+                        var d = row.find('.settings-param__descr');
+                        var v = {};
+                        try { v = JSON.parse(Lampa.Storage.get('ar_perf', '{}')) || {}; } catch (e2) { }
+                        var txt = 'بدء ' + (v.nav || 0) + ' · حزمة ' + (v.bundle || 0) + ' · نواة ' + (v.core || 0)
+                            + ' · صفوف ' + (v.rows || 0) + (v.warm ? ' · كاش' : '');
+                        if (d.length) d.text(txt);
+                    } catch (e) { }
+                }
+            });
+        } catch (e) { }
     }
 
     var tries = 0;
