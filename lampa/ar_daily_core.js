@@ -316,13 +316,13 @@
         lastLoad = 'تم مسح الكاش';
     }
 
-    function getJSON(url, ok, fail) {
+    function getJSON(url, ok, fail, ms) {
         var x = null;
         var done = false;
         function finish(fn, arg) { if (done) return; done = true; if (fn) fn(arg); }
         try { x = new XMLHttpRequest(); } catch (e) { finish(fail, 'no xhr'); return; }
         try { x.open('GET', url, true); } catch (e2) { finish(fail, 'open'); return; }
-        try { x.timeout = 20000; } catch (e3) { }
+        try { x.timeout = ms || 12000; } catch (e3) { }
         x.onload = function () {
             if (x.status >= 200 && x.status < 300) {
                 var d = null;
@@ -721,7 +721,7 @@
                 diag('FAIL ' + row.cat + ' · ' + host.replace(/^https:\/\//, '').split('/')[0] + ' · ' + e);
                 i = i + 1;
                 attempt();
-            });
+            }, 6000);
         }
         attempt();
     }
@@ -817,30 +817,35 @@
         return out;
     }
 
+    function instantCards(r) {
+        var cached = null;
+        try { cached = cacheRead(rowKey(r)); } catch (e) { cached = null; }
+        if (cached && cached.length) return cached;
+        return fallbackCards(r);
+    }
+
     function buildMain(done) {
-        var rows = mainRows(), out = [], left = rows.length, fired = false, i;
-        function flush() {
-            if (fired) return;
-            fired = true;
-            var lines = [], k;
-            for (k = 0; k < out.length; k++) if (out[k]) lines.push(out[k]);
-            done(lines);
-        }
-        if (!rows.length) { flush(); return; }
-        function set(k, r, cards) {
-            try { out[k] = rowData(r, cards); } catch (e) { out[k] = rowData(r, null); }
-            left = left - 1;
-            if (left <= 0) flush();
-        }
+        var rows = mainRows(), lines = [], i;
         for (i = 0; i < rows.length; i++) {
-            (function (k) {
-                var r = rows[k];
-                try {
-                    fetchRowPages(r, ROW_PAGES, function (cards) { set(k, r, cards); }, function () { set(k, r, null); });
-                } catch (e) { set(k, r, null); }
-            })(i);
+            try { lines.push(rowData(rows[i], instantCards(rows[i]))); } catch (e) { }
         }
-        setTimeout(flush, 20000);
+        done(lines);
+        setTimeout(function () { refreshRows(rows); }, 1500);
+    }
+
+    var refreshStarted = false;
+    function refreshRows(rows) {
+        if (refreshStarted) return;
+        refreshStarted = true;
+        var i = 0;
+        function step() {
+            if (i >= rows.length) return;
+            var r = rows[i++];
+            try {
+                fetchCatalog(r, 1, function () { setTimeout(step, 400); }, function () { setTimeout(step, 400); });
+            } catch (e) { setTimeout(step, 400); }
+        }
+        step();
     }
 
     var mainApiReady = false;

@@ -8,7 +8,7 @@
 (function () {
     'use strict';
 
-    var BUILD = '20261226c';
+    var BUILD = '20261226d';
     var BASE = 'https://shachmaoui.github.io/clients-data/lampa/';
     var PARTS = [
         { key: 'core', file: 'ar_daily_core.js' },
@@ -112,8 +112,8 @@
                 if (back) { codes[p.key] = back; log(p.key + ' من الكاش'); }
                 else { ready[p.key] = true; log(p.key + ' ما تحملش'); }
             }
+            run(p.key);
             if (p.key === 'core') release();
-            drain();
         }
         try { x = new XMLHttpRequest(); } catch (e) { finish(false); return; }
         try { x.open('GET', url, true); } catch (e2) { finish(false); return; }
@@ -130,7 +130,7 @@
     function start() {
         var i;
         for (i = 0; i < PARTS.length; i++) fetchPart(PARTS[i]);
-        setTimeout(release, WAIT_MAIN + 4000);
+        setTimeout(release, 3000);
     }
 
     var tries = 0;
@@ -138,7 +138,6 @@
         tries = tries + 1;
         if (window.Lampa && Lampa.Storage && Lampa.Api) {
             clearInterval(timer);
-            holdMain();
             start();
         } else if (tries > 300) {
             clearInterval(timer);
