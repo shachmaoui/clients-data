@@ -160,11 +160,17 @@
         return m + ' د';
     }
 
+    /* one image domain: YouTube thumbnails go through the same jpg proxy as the rest */
+    function ytImg(id, w) {
+        return 'https://wsrv.nl/?url=' + encodeURIComponent('https://i.ytimg.com/vi/' + id + '/mqdefault.jpg')
+            + '&w=' + (w || 220) + '&output=jpg&q=80';
+    }
+
     function cardOf(it, kind) {
         if (!it || !it.id) return null;
         var id = String(it.id);
-        var poster = 'https://i.ytimg.com/vi/' + id + '/hqdefault.jpg';
-        var bg = it.hd ? ('https://i.ytimg.com/vi/' + id + '/hq720.jpg') : poster;
+        var poster = ytImg(id, 220);
+        var bg = it.hd ? ('https://wsrv.nl/?url=' + encodeURIComponent('https://i.ytimg.com/vi/' + id + '/hq720.jpg') + '&w=600&output=jpg&q=80') : poster;
         var meta = [];
         if (it.c) meta.push(it.c);
         if (it.v) meta.push(fmtNum(it.v) + ' مشاهدة');
@@ -256,9 +262,9 @@
                     original_title: card.title || a.t || '',
                     source: SRC,
                     method: 'movie',
-                    poster: card.poster || ('https://i.ytimg.com/vi/' + a.id + '/hqdefault.jpg'),
-                    img: card.img || card.poster || ('https://i.ytimg.com/vi/' + a.id + '/hqdefault.jpg'),
-                    background_image: card.background_image || card.poster || ('https://i.ytimg.com/vi/' + a.id + '/hqdefault.jpg'),
+                    poster: card.poster || (ytImg(a.id, 220)),
+                    img: card.img || card.poster || (ytImg(a.id, 220)),
+                    background_image: card.background_image || card.poster || (ytImg(a.id, 220)),
                     overview: card.overview || '',
                     release_date: card.release_date || (a.d ? String(a.d) : ''),
                     vote_average: 0,
