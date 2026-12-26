@@ -639,6 +639,7 @@
                 var num = e.episode_num || (j + 1);
                 eps.push({
                     season: keys[i],
+                    num: num,
                     title: e.title || ('الحلقة ' + num),
                     sub: 'الموسم ' + keys[i] + ' · الحلقة ' + num,
                     id: e.id,
@@ -698,9 +699,17 @@
                 list.push({ title: eps[i].title, url: episodeUrl({ id: eps[i].id, ext: eps[i].ext }) });
                 items.push({ title: eps[i].title, subtitle: eps[i].sub, _i: i });
             }
+            var sname = String(title || x.name || '');
+            var items2 = [];
+            for (i = 0; i < items.length; i++) {
+                items2.push({
+                    title: (sname ? sname + ' · ' : '') + 'الموسم ' + eps[i].season + ' · الحلقة ' + eps[i].num,
+                    _i: items[i]._i
+                });
+            }
             Lampa.Select.show({
-                title: title || x.name || 'الحلقات',
-                items: items,
+                title: sname || 'الحلقات',
+                items: items2,
                 onSelect: function (a) {
                     playList(list, (a && typeof a._i === 'number') ? a._i : 0);
                 },
@@ -738,6 +747,29 @@
             if (dm) movie.runtime = Math.round(parseInt(dm[1], 10) * 60 + parseInt(dm[2], 10) + parseInt(dm[3], 10) / 60);
             else if (parseInt(i.episode_run_time || 0, 10)) movie.runtime = parseInt(i.episode_run_time, 10);
         }
+    }
+
+    function hasArabic(t) {
+        return /[\u0600-\u06FF]/.test(String(t || ''));
+    }
+
+    function arabicTitle(movie, info, done) {
+        var finished = false;
+        function finish() { if (!finished) { finished = true; done(); } }
+        if (hasArabic(movie.title)) { finish(); return; }
+        var alt = String((info && (info.o_name || info.name)) || '');
+        if (hasArabic(alt)) { movie.title = alt; movie.original_title = alt; finish(); return; }
+        var id = info && info.tmdb_id;
+        var key = null;
+        try { key = (window.Lampa && Lampa.TMDB && Lampa.TMDB.key) ? Lampa.TMDB.key() : null; } catch (e) { key = null; }
+        if (!id || !key) { finish(); return; }
+        var type = (movie.method === 'tv' || movie.name) ? 'tv' : 'movie';
+        setTimeout(finish, 3500);
+        getJSON('https://api.themoviedb.org/3/' + type + '/' + encodeURIComponent(id) + '?api_key=' + encodeURIComponent(key) + '&language=ar', function (d) {
+            var n = d && (d.title || d.name);
+            if (n && hasArabic(n)) { movie.title = n; movie.original_title = n; }
+            finish();
+        }, function () { finish(); });
     }
 
     var sourceReady = false;
@@ -783,10 +815,12 @@
                 if (x.kind === 'f') {
                     getJSON(apiUrl('&action=get_vod_info&vod_id=' + encodeURIComponent(x.id)), function (info) {
                         enrich(movie, info);
-                        done({ movie: movie });
-                    }, function () { done({ movie: movie }); });
+                        arabicTitle(movie, (info && info.info) ? info.info : info, function () { done({ movie: movie }); });
+                    }, function () {
+                        arabicTitle(movie, null, function () { done({ movie: movie }); });
+                    });
                 } else {
-                    done({ movie: movie });
+                    arabicTitle(movie, null, function () { done({ movie: movie }); });
                 }
             },
             list: function (p, done) { done({ results: [] }); },
