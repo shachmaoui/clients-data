@@ -231,6 +231,10 @@
     /* ---------- rows ---------- */
     var rowsReady = false;
     function registerRows() {
+        /* the core owns every row on the home now; registering here too is what put the same
+           catalogue on the screen twice. Keep the source and the play path, drop the rows. */
+        rowsReady = true;
+        return true;
         if (rowsReady) return true;
         if (!window.Lampa || !Lampa.ContentRows || typeof Lampa.ContentRows.add !== 'function') return false;
         for (var i = 0; i < ROWS.length; i++) {
