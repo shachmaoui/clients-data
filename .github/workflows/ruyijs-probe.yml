@@ -6,6 +6,10 @@ on:
         description: 'JSON list of targets (optional)'
         required: false
         default: ''
+      examples:
+        description: 'Run official examples too (truepeople, creepjs)'
+        required: false
+        default: 'no'
 
 jobs:
   probe:
@@ -14,23 +18,17 @@ jobs:
     steps:
       - name: runner info
         run: |
-          set -x
           uname -a
           cat /etc/os-release | head -4
           ldd --version | head -1
-          python3 --version
       - uses: actions/setup-python@v5
         with:
           python-version: '3.12'
       - name: install ruyijs
         run: |
-          python -m pip install --upgrade pip
+          python -m pip install --upgrade pip >/dev/null
           python -m pip install ruyijs
-          python -m pip show ruyijs | head -8
           python -c "import ruyijs; print('RUYIJS_VERSION', ruyijs.__version__)"
-      - name: list built-in examples
-        run: |
-          python -m ruyijs.examples 2>&1 | head -60 || true
       - name: smoke + probes
         env:
           TARGETS: ${{ inputs.targets }}
@@ -42,11 +40,11 @@ jobs:
           import ruyijs
           from ruyijs import Context, JSError
 
-          print('RUYIJS_VERSION', getattr(ruyijs, '__version__', '?'))
+          print('RUYIJS_VERSION', getattr(ruyijs, '__version__', '?'), flush=True)
 
           with Context(timeout=30) as c:
               c.eval('let x = 40')
-              print('SMOKE', c.eval('x + 2'), c.eval('navigator.userAgent'))
+              print('SMOKE', c.eval('x + 2'), c.eval('navigator.userAgent'), flush=True)
 
           DEFAULT_TARGETS = [
               {'name': 'baseline-example', 'url': 'https://example.com/', 'budget': 25},
@@ -60,7 +58,7 @@ jobs:
               'just a moment', 'attention required', 'checking your browser',
               'verifying you are human', 'ddos protection', 'access denied',
               'are you a robot', 'please enable cookies', 'enable javascript and cookies',
-              'error code: 10', 'bot detection', 'captcha',
+              'error code: 10', 'bot detection', 'captcha', 'powered and protected by',
           ]
           HARD_BLOCK = ['attention required', 'access denied', 'error code: 10', 'you have been blocked']
 
@@ -72,7 +70,7 @@ jobs:
                     title: String(document.title || ''),
                     url: String(location.href || ''),
                     textLen: text.length,
-                    textHead: text.slice(0, 300).replace(/\\s+/g, ' '),
+                    textHead: text.slice(0, 400).replace(/\\s+/g, ' '),
                     htmlLen: document.documentElement ? document.documentElement.outerHTML.length : 0,
                     cfCookie: String(document.cookie || '').indexOf('cf_clearance') >= 0};
           })()'''
@@ -82,6 +80,13 @@ jobs:
               try:
                   with Context(timeout=90, http_timeout=60, http_read_timeout=30) as ctx:
                       ctx.configure_clock('system')
+                      if t.get('fingerprint'):
+                          try:
+                              snap = ctx.configure_fingerprint(t['fingerprint'])
+                              out['fingerprintApplied'] = True
+                              out['uaAfterFp'] = snap.get('navigator', {}).get('userAgent') if isinstance(snap, dict) else None
+                          except Exception as e:
+                              out['fingerprintError'] = (type(e).__name__ + ': ' + str(e))[:300]
                       t0 = time.time()
                       try:
                           ctx.navigate(t['url'])
@@ -120,13 +125,15 @@ jobs:
                           elif state.get('ready') == 'complete' and not in_challenge and time.time() - stable_since >= 1.5:
                               break
                       out['final'] = state
+                      out['ua'] = ctx.eval('navigator.userAgent')
+                      out['tz'] = ctx.eval('Intl.DateTimeFormat().resolvedOptions().timeZone')
                       out['jsErrors'] = errors
                       log = ctx.net_log()
                       host = urlsplit(t['url']).hostname or ''
                       docs = [r for r in log if urlsplit(r.get('url', '')).hostname == host]
                       out['netTotal'] = len(log)
-                      out['docRecords'] = [{'url': r.get('url'), 'status': r.get('status'), 'method': r.get('method')} for r in docs][:12]
-                      out['challengePosts'] = [{'status': r.get('status'), 'url': r.get('url')} for r in log if 'challenge-platform' in (r.get('url') or '') and r.get('method') == 'POST'][:5]
+                      out['docRecords'] = [{'url': r.get('url'), 'status': r.get('status'), 'method': r.get('method')} for r in docs][:10]
+                      out['challengePosts'] = [{'status': r.get('status'), 'host': urlsplit(r.get('url') or '').hostname} for r in log if 'challenge-platform' in (r.get('url') or '') and r.get('method') == 'POST'][:6]
                       out['cfChallengeSeen'] = any(('challenge-platform' in (r.get('url') or '')) or ('challenges.cloudflare.com' in (r.get('url') or '')) for r in log)
               except Exception as e:
                   out['error'] = (type(e).__name__ + ': ' + str(e))[:500]
@@ -136,7 +143,7 @@ jobs:
                   if any(m in low for m in HARD_BLOCK):
                       out['verdict'] = 'blocked'
                   elif any(m in low for m in CHALLENGE_MARKERS):
-                      out['verdict'] = 'stuck_on_challenge'
+                      out['verdict'] = 'stuck_on_challenge_or_block_page'
                   elif st.get('ready') == 'complete' and st.get('textLen', 0) > 200:
                       out['verdict'] = 'content_read'
                   else:
@@ -155,3 +162,10 @@ jobs:
               print('PROBE_RESULT ' + json.dumps(r, ensure_ascii=False), flush=True)
           PY
           python probe.py
+      - name: official examples
+        if: ${{ inputs.examples == 'yes' }}
+        run: |
+          echo '--- truepeople ---'
+          timeout 210 python -m ruyijs.examples truepeople --direct --timeout 90 --retries 0 2>&1 | tail -40 || true
+          echo '--- creepjs ---'
+          timeout 210 python -m ruyijs.examples creepjs --direct 2>&1 | tail -60 || true
