@@ -427,3 +427,8 @@ https://raw.githubusercontent.com/shachmaoui/clients-data/main/lampa/saidtv.lamp
 
 - تبدلت الإضافة فـlampa/: القائمة ولات «Nostra» و كتنزل لتحت القائمة الرئيسية، و ولات كترسم الأفلام و المسرحيات و المسلسلات تحت القنوات. الداتا تعاودت بـids ديال archive.org: lampa/saidtv.lampa.js و lampa/saidtv-plugin.json (commit e30a0e2).
 - تحيد keystore.b64 من الريبو الخاص clientstv-build (commit 6d0e3ba). الملف مازال كاين فتاريخ الريبو، و 8 ملفات ديال workflows كيستخرجوه، يعني البناء الجاي خاصو المفتاح بطريقة أخرى.
+
+## 2026-12-27 15:39 (instinct)
+
+- المفتاح خرج من الريبو: keystore.b64 تحيد، و تعوّض بـsecret سميتو KEYSTORE_B64. 8 ملفات ديال workflows و ci/scripts/lecture_103.sh ولات كتحل المفتاح من الـsecret فـ$RUNNER_TEMP و كتمسحو من بعد. ما كاين حتى توكن و لا باسورد فالريبو.
+- البناء التجريبي ما دارش: GitHub Actions واقف على الأداء (payments failed / spending limit). خاص سعيد يصلح Billing قبل أي بناء.
