@@ -796,7 +796,7 @@
 (function () {
     if (window.__SAIDTV_CHANNELS) return;
     window.__SAIDTV_CHANNELS = 1;
-    var CH = [{"n": "2M", "u": "https://d2qh3gh0k5vp3v.cloudfront.net/v1/master/3722c60a815c199d9c0ef36c5b73da68a62b09d1/cc-n6pess5lwbghr/2M_ES.m3u8", "g": "المغرب", "src": "2M Monde +1 (1080p)"}, {"n": "ميدي 1 تي في", "u": "https://cdn.live.easybroadcast.io/abr_corp/83_medi1tv-arabic_g90v4ec/playlist.m3u8", "g": "المغرب", "src": "Medi1TV Arabic (1080p)"}, {"n": "ميدي 1 المغرب", "u": "https://cdn.live.easybroadcast.io/abr_corp/83_medi1tv-maghreb_jnbspmg/playlist.m3u8", "g": "المغرب", "src": "Medi1TV Maghreb (1080p)"}, {"n": "M6", "u": "http://edge02.cdn.omxx.net/live/fr/fr/unit/m6_international/index.m3u8", "g": "فرنسا", "src": "M6 SD (1080p)"}, {"n": "M6 ميوزيك", "u": "http://edge02.cdn.omxx.net/live/fr/fr/unit/m6/index.m3u8", "g": "فرنسا", "src": "M6 Music (1080p)"}, {"n": "BFM2", "u": "https://d1ib1gsg71oarf.cloudfront.net/v1/master/3722c60a815c199d9c0ef36c5b73da68a62b09d1/cc-scp7wda722jph/BFM2_FR.m3u8", "g": "فرنسا", "src": "BFM2 (1080p)"}, {"n": "TV5 موند", "u": "http://edge02.cdn.omxx.net/live/fr/fr/unit/tv5_monde/index.m3u8", "g": "فرنسا", "src": "TV5 Monde (1080p)"}, {"n": "TV5 فرنسا", "u": "https://n-5-2.eu.cdn-redge.media/livehls/oeu/mt/live/tv5_monde_fbs/live.livx/playlist.m3u8", "g": "فرنسا", "src": "TV5Monde France Belgium Switzerland Monaco (720p)"}, {"n": "فرانس 24", "u": "https://live.france24.com/hls/live/2037222-b/F24_AR_HI_HLS/master_5000.m3u8", "g": "أخبار", "src": "France 24 Arabic (1080p)"}, {"n": "الجزيرة", "u": "https://live-hls-apps-aja-fa.getaj.net/AJA/01.m3u8", "g": "أخبار", "src": "Al Jazeera (1080p)"}, {"n": "الجزيرة مباشر", "u": "https://live-hls-apps-ajm-fa.getaj.net/AJM/index.m3u8", "g": "أخبار", "src": "Al Jazeera Mubasher (1080p)"}, {"n": "الجزيرة 2", "u": "https://live-hls-web-aja2-gcp.thehlive.com/AJA2/index.m3u8", "g": "أخبار", "src": "Al Jazeera 2 (1080p)"}, {"n": "الاقتصادية", "u": "https://live.alarabiya.net/alarabiapublish/aswaaq.smil/playlist.m3u8", "g": "أخبار", "src": "Al Arabiya Business (1080p)"}, {"n": "الشروق", "u": "http://edge02.cdn.omxx.net/live/ar/dz/xx/echoruk/index.m3u8", "g": "عربية", "src": "Echorouk TV (1080p)"}, {"n": "الشروق نيوز", "u": "http://edge02.cdn.omxx.net/live/ar/dz/xx/echoruk_news/index.m3u8", "g": "عربية", "src": "Echorouk News (1080p)"}, {"n": "MBC مصر", "u": "https://shd-gcp-live.edgenextcdn.net/live/bitmovin-mbc-1-na/eec141533c90dd34722c503a296dd0d8/index.m3u8", "g": "عربية", "src": "MBC 1 Egypt (1080p)"}];
+    var CH = [{"n": "2M", "u": "https://d2qh3gh0k5vp3v.cloudfront.net/v1/master/3722c60a815c199d9c0ef36c5b73da68a62b09d1/cc-n6pess5lwbghr/2M_ES.m3u8", "g": "المغرب", "src": "2M Monde +1 (1080p)"}, {"n": "ميدي 1 تي في", "u": "https://cdn.live.easybroadcast.io/abr_corp/83_medi1tv-arabic_g90v4ec/playlist.m3u8", "g": "المغرب", "src": "Medi1TV Arabic (1080p)"}, {"n": "ميدي 1 المغرب", "u": "https://cdn.live.easybroadcast.io/abr_corp/83_medi1tv-maghreb_jnbspmg/playlist.m3u8", "g": "المغرب", "src": "Medi1TV Maghreb (1080p)"}, {"n": "beIN سبورت 1", "u": "http://edge02.cdn.omxx.net/live/ar/qa/bein/bein_sport_1_fhd/index.m3u8", "g": "beIN سبورت", "src": "beIN (omxx CDN)"}, {"n": "beIN سبورت 2", "u": "http://edge02.cdn.omxx.net/live/ar/qa/bein/bein_sport_2_fhd/index.m3u8", "g": "beIN سبورت", "src": "beIN (omxx CDN)"}, {"n": "beIN سبورت 3", "u": "http://edge02.cdn.omxx.net/live/ar/qa/bein/bein_sport_3_fhd/index.m3u8", "g": "beIN سبورت", "src": "beIN (omxx CDN)"}, {"n": "beIN سبورت 4", "u": "http://edge02.cdn.omxx.net/live/ar/qa/bein/bein_sport_4_fhd/index.m3u8", "g": "beIN سبورت", "src": "beIN (omxx CDN)"}, {"n": "beIN سبورت 5", "u": "http://edge02.cdn.omxx.net/live/ar/qa/bein/bein_sport_5_fhd/index.m3u8", "g": "beIN سبورت", "src": "beIN (omxx CDN)"}, {"n": "beIN سبورت 6", "u": "http://edge02.cdn.omxx.net/live/ar/qa/bein/bein_sport_6_fhd/index.m3u8", "g": "beIN سبورت", "src": "beIN (omxx CDN)"}, {"n": "beIN سبورت 7", "u": "http://edge02.cdn.omxx.net/live/ar/qa/bein/bein_sport_7_fhd/index.m3u8", "g": "beIN سبورت", "src": "beIN (omxx CDN)"}, {"n": "beIN سبورت 8", "u": "http://edge02.cdn.omxx.net/live/ar/qa/bein/bein_sport_8_fhd/index.m3u8", "g": "beIN سبورت", "src": "beIN (omxx CDN)"}, {"n": "beIN سبورت 9", "u": "http://edge02.cdn.omxx.net/live/ar/qa/bein/bein_sport_9_fhd/index.m3u8", "g": "beIN سبورت", "src": "beIN (omxx CDN)"}, {"n": "beIN سبورت 1 إنجليزي", "u": "http://edge02.cdn.omxx.net/live/ar/qa/bein/bein_sport_1_en_hd/index.m3u8", "g": "beIN سبورت", "src": "beIN (omxx CDN)"}, {"n": "beIN سبورت نيوز", "u": "http://edge02.cdn.omxx.net/live/ar/qa/bein/bein_sports_news/index.m3u8", "g": "beIN سبورت", "src": "beIN (omxx CDN)"}, {"n": "beIN إكسترا 1", "u": "http://edge02.cdn.omxx.net/live/ar/qa/bein/bein_sport_xtra_1_hd/index.m3u8", "g": "beIN سبورت", "src": "beIN (omxx CDN)"}, {"n": "beIN إكسترا 2", "u": "http://edge02.cdn.omxx.net/live/ar/qa/bein/bein_sport_xtra_2_hd/index.m3u8", "g": "beIN سبورت", "src": "beIN (omxx CDN)"}, {"n": "M6", "u": "http://edge02.cdn.omxx.net/live/fr/fr/unit/m6_international/index.m3u8", "g": "فرنسا", "src": "M6 SD (1080p)"}, {"n": "M6 ميوزيك", "u": "http://edge02.cdn.omxx.net/live/fr/fr/unit/m6/index.m3u8", "g": "فرنسا", "src": "M6 Music (1080p)"}, {"n": "BFM2", "u": "https://d1ib1gsg71oarf.cloudfront.net/v1/master/3722c60a815c199d9c0ef36c5b73da68a62b09d1/cc-scp7wda722jph/BFM2_FR.m3u8", "g": "فرنسا", "src": "BFM2 (1080p)"}, {"n": "TV5 موند", "u": "http://edge02.cdn.omxx.net/live/fr/fr/unit/tv5_monde/index.m3u8", "g": "فرنسا", "src": "TV5 Monde (1080p)"}, {"n": "TV5 فرنسا", "u": "https://n-5-2.eu.cdn-redge.media/livehls/oeu/mt/live/tv5_monde_fbs/live.livx/playlist.m3u8", "g": "فرنسا", "src": "TV5Monde France Belgium Switzerland Monaco (720p)"}, {"n": "فرانس 24", "u": "https://live.france24.com/hls/live/2037222-b/F24_AR_HI_HLS/master_5000.m3u8", "g": "أخبار", "src": "France 24 Arabic (1080p)"}, {"n": "الجزيرة", "u": "https://live-hls-apps-aja-fa.getaj.net/AJA/01.m3u8", "g": "أخبار", "src": "Al Jazeera (1080p)"}, {"n": "الجزيرة مباشر", "u": "https://live-hls-apps-ajm-fa.getaj.net/AJM/index.m3u8", "g": "أخبار", "src": "Al Jazeera Mubasher (1080p)"}, {"n": "الجزيرة 2", "u": "https://live-hls-web-aja2-gcp.thehlive.com/AJA2/index.m3u8", "g": "أخبار", "src": "Al Jazeera 2 (1080p)"}, {"n": "الاقتصادية", "u": "https://live.alarabiya.net/alarabiapublish/aswaaq.smil/playlist.m3u8", "g": "أخبار", "src": "Al Arabiya Business (1080p)"}, {"n": "الشروق", "u": "http://edge02.cdn.omxx.net/live/ar/dz/xx/echoruk/index.m3u8", "g": "عربية", "src": "Echorouk TV (1080p)"}, {"n": "الشروق نيوز", "u": "http://edge02.cdn.omxx.net/live/ar/dz/xx/echoruk_news/index.m3u8", "g": "عربية", "src": "Echorouk News (1080p)"}, {"n": "MBC مصر", "u": "https://shd-gcp-live.edgenextcdn.net/live/bitmovin-mbc-1-na/eec141533c90dd34722c503a296dd0d8/index.m3u8", "g": "عربية", "src": "MBC 1 Egypt (1080p)"}];
     var box = null, items = [], idx = 0;
     function play(i) {
         var c = CH[i]; if (!c) return;
@@ -825,15 +825,27 @@
         var d = document.createElement('div'), i, it, list;
         d.id = 'saidtv-channels';
         d.setAttribute('dir', 'rtl');
-        d.setAttribute('style', 'position:fixed;top:0;left:0;right:0;bottom:0;z-index:90000;background:rgba(8,9,10,.97);'
-            + 'font-family:Arial,Tahoma,sans-serif;color:#f2f2f2;display:flex;flex-direction:column;padding:38px 60px;box-sizing:border-box');
+        d.setAttribute('style', 'position:fixed;top:0;left:0;right:0;bottom:0;z-index:90000;background:#08090a;'
+            + 'font-family:Arial,Tahoma,sans-serif;color:#f2f2f2;display:flex;flex-direction:column;padding:38px 60px 100px;box-sizing:border-box');
         d.innerHTML = '<div style="font-size:34px;font-weight:bold;color:#f0c45a;margin-bottom:6px">القنوات</div>'
             + '<div style="font-size:18px;color:#bdbdbd;margin-bottom:22px">اختر قناة بالأسهم ثم اضغط OK</div>'
             + '<div id="sc-list" style="flex:1;overflow:auto"></div>';
         document.body.appendChild(d);
         box = d; window.__SAIDTV_CH_OPEN = 1;
         list = d.querySelector('#sc-list');
+        /* his order, with a heading for each section: المغرب، beIN سبورت، فرنسا، ثم الباقي.
+           A heading is never focusable, so the remote only ever stops on a channel that plays. */
+        var lastGroup = '';
         for (i = 0; i < CH.length; i++) {
+            if (CH[i].g && CH[i].g !== lastGroup) {
+                lastGroup = CH[i].g;
+                var hd = document.createElement('div');
+                hd.className = 'sc-head';
+                hd.textContent = lastGroup;
+                hd.setAttribute('style', 'font-size:21px;font-weight:bold;color:#f0c45a;margin:18px 0 8px;'
+                    + 'padding-bottom:6px;border-bottom:1px solid rgba(240,196,90,.25)');
+                list.appendChild(hd);
+            }
             it = document.createElement('div');
             it.className = 'sc-item';
             it.textContent = CH[i].n;
@@ -1263,7 +1275,8 @@
             /* the channels panel is translucent: hide the home behind it so it reads as one screen */
             var head = document.querySelector('.head__title');
             if (head && (head.textContent || '').trim() !== 'SaidTV') head.textContent = 'SaidTV';
-            var veil = (document.body.textContent || '').indexOf('اختر قناة بالأسهم') !== -1;
+            var veil = !!(document.getElementById('saidtv-channels') || document.getElementById('saidtv-yt'))
+                || (document.body.textContent || '').indexOf('اختر قناة بالأسهم') !== -1;
             if (veil !== document.body.classList.contains('saidtv-veil'))
                 document.body.classList.toggle('saidtv-veil', veil);
             var col = document.querySelector('.wrap__left'), i, els;
@@ -1650,7 +1663,7 @@
         d = document.createElement('div');
         d.id = 'saidtv-yt';
         d.setAttribute('dir', 'rtl');
-        d.setAttribute('style', 'position:fixed;top:0;left:0;right:0;bottom:0;z-index:90000;background:rgba(8,9,10,.97);'
+        d.setAttribute('style', 'position:fixed;top:0;left:0;right:0;bottom:0;z-index:90000;background:#08090a;'
             + 'font-family:Arial,Tahoma,sans-serif;color:#f2f2f2;display:flex;flex-direction:column;padding:38px 60px;box-sizing:border-box');
         d.innerHTML = '<div style="font-size:34px;font-weight:bold;color:#f0c45a;margin-bottom:6px">يوتيوب مغربي</div>'
             + '<div style="font-size:18px;color:#bdbdbd;margin-bottom:22px">اختر بالأسهم ثم اضغط OK</div>'
