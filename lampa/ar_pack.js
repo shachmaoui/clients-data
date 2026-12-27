@@ -792,80 +792,332 @@
 })();
 
 
-/* SaidTV «القنوات»: live TV from a baked list, its own list on screen so the remote drives it, a pick goes to Lampa's player. */
+/* SaidTV «القنوات» in the shape he uses on IBO: the groups are the navigation on one side with their counts, the
+   channels of the open group on the other with their number and name, focus moves between the two with the arrows,
+   and a pick goes to Lampa's player. The built-in list is one set of groups among his own pasted playlists, and a
+   pasted list is stored on the device only: never in the pack, never published, never sent anywhere. */
 (function () {
     if (window.__SAIDTV_CHANNELS) return;
     window.__SAIDTV_CHANNELS = 1;
-    var CH = [{"n": "2M", "u": "https://d2qh3gh0k5vp3v.cloudfront.net/v1/master/3722c60a815c199d9c0ef36c5b73da68a62b09d1/cc-n6pess5lwbghr/2M_ES.m3u8", "g": "المغرب", "src": "2M Monde +1 (1080p)"}, {"n": "ميدي 1 تي في", "u": "https://cdn.live.easybroadcast.io/abr_corp/83_medi1tv-arabic_g90v4ec/playlist.m3u8", "g": "المغرب", "src": "Medi1TV Arabic (1080p)"}, {"n": "ميدي 1 المغرب", "u": "https://cdn.live.easybroadcast.io/abr_corp/83_medi1tv-maghreb_jnbspmg/playlist.m3u8", "g": "المغرب", "src": "Medi1TV Maghreb (1080p)"}, {"n": "beIN سبورت 1", "u": "http://edge02.cdn.omxx.net/live/ar/qa/bein/bein_sport_1_fhd/index.m3u8", "g": "beIN سبورت", "src": "beIN (omxx CDN)"}, {"n": "beIN سبورت 2", "u": "http://edge02.cdn.omxx.net/live/ar/qa/bein/bein_sport_2_fhd/index.m3u8", "g": "beIN سبورت", "src": "beIN (omxx CDN)"}, {"n": "beIN سبورت 3", "u": "http://edge02.cdn.omxx.net/live/ar/qa/bein/bein_sport_3_fhd/index.m3u8", "g": "beIN سبورت", "src": "beIN (omxx CDN)"}, {"n": "beIN سبورت 4", "u": "http://edge02.cdn.omxx.net/live/ar/qa/bein/bein_sport_4_fhd/index.m3u8", "g": "beIN سبورت", "src": "beIN (omxx CDN)"}, {"n": "beIN سبورت 5", "u": "http://edge02.cdn.omxx.net/live/ar/qa/bein/bein_sport_5_fhd/index.m3u8", "g": "beIN سبورت", "src": "beIN (omxx CDN)"}, {"n": "beIN سبورت 6", "u": "http://edge02.cdn.omxx.net/live/ar/qa/bein/bein_sport_6_fhd/index.m3u8", "g": "beIN سبورت", "src": "beIN (omxx CDN)"}, {"n": "beIN سبورت 7", "u": "http://edge02.cdn.omxx.net/live/ar/qa/bein/bein_sport_7_fhd/index.m3u8", "g": "beIN سبورت", "src": "beIN (omxx CDN)"}, {"n": "beIN سبورت 8", "u": "http://edge02.cdn.omxx.net/live/ar/qa/bein/bein_sport_8_fhd/index.m3u8", "g": "beIN سبورت", "src": "beIN (omxx CDN)"}, {"n": "beIN سبورت 9", "u": "http://edge02.cdn.omxx.net/live/ar/qa/bein/bein_sport_9_fhd/index.m3u8", "g": "beIN سبورت", "src": "beIN (omxx CDN)"}, {"n": "beIN سبورت 1 إنجليزي", "u": "http://edge02.cdn.omxx.net/live/ar/qa/bein/bein_sport_1_en_hd/index.m3u8", "g": "beIN سبورت", "src": "beIN (omxx CDN)"}, {"n": "beIN سبورت نيوز", "u": "http://edge02.cdn.omxx.net/live/ar/qa/bein/bein_sports_news/index.m3u8", "g": "beIN سبورت", "src": "beIN (omxx CDN)"}, {"n": "beIN إكسترا 1", "u": "http://edge02.cdn.omxx.net/live/ar/qa/bein/bein_sport_xtra_1_hd/index.m3u8", "g": "beIN سبورت", "src": "beIN (omxx CDN)"}, {"n": "beIN إكسترا 2", "u": "http://edge02.cdn.omxx.net/live/ar/qa/bein/bein_sport_xtra_2_hd/index.m3u8", "g": "beIN سبورت", "src": "beIN (omxx CDN)"}, {"n": "M6", "u": "http://edge02.cdn.omxx.net/live/fr/fr/unit/m6_international/index.m3u8", "g": "فرنسا", "src": "M6 SD (1080p)"}, {"n": "M6 ميوزيك", "u": "http://edge02.cdn.omxx.net/live/fr/fr/unit/m6/index.m3u8", "g": "فرنسا", "src": "M6 Music (1080p)"}, {"n": "BFM2", "u": "https://d1ib1gsg71oarf.cloudfront.net/v1/master/3722c60a815c199d9c0ef36c5b73da68a62b09d1/cc-scp7wda722jph/BFM2_FR.m3u8", "g": "فرنسا", "src": "BFM2 (1080p)"}, {"n": "TV5 موند", "u": "http://edge02.cdn.omxx.net/live/fr/fr/unit/tv5_monde/index.m3u8", "g": "فرنسا", "src": "TV5 Monde (1080p)"}, {"n": "TV5 فرنسا", "u": "https://n-5-2.eu.cdn-redge.media/livehls/oeu/mt/live/tv5_monde_fbs/live.livx/playlist.m3u8", "g": "فرنسا", "src": "TV5Monde France Belgium Switzerland Monaco (720p)"}, {"n": "فرانس 24", "u": "https://live.france24.com/hls/live/2037222-b/F24_AR_HI_HLS/master_5000.m3u8", "g": "أخبار", "src": "France 24 Arabic (1080p)"}, {"n": "الجزيرة", "u": "https://live-hls-apps-aja-fa.getaj.net/AJA/01.m3u8", "g": "أخبار", "src": "Al Jazeera (1080p)"}, {"n": "الجزيرة مباشر", "u": "https://live-hls-apps-ajm-fa.getaj.net/AJM/index.m3u8", "g": "أخبار", "src": "Al Jazeera Mubasher (1080p)"}, {"n": "الجزيرة 2", "u": "https://live-hls-web-aja2-gcp.thehlive.com/AJA2/index.m3u8", "g": "أخبار", "src": "Al Jazeera 2 (1080p)"}, {"n": "الاقتصادية", "u": "https://live.alarabiya.net/alarabiapublish/aswaaq.smil/playlist.m3u8", "g": "أخبار", "src": "Al Arabiya Business (1080p)"}, {"n": "الشروق", "u": "http://edge02.cdn.omxx.net/live/ar/dz/xx/echoruk/index.m3u8", "g": "عربية", "src": "Echorouk TV (1080p)"}, {"n": "الشروق نيوز", "u": "http://edge02.cdn.omxx.net/live/ar/dz/xx/echoruk_news/index.m3u8", "g": "عربية", "src": "Echorouk News (1080p)"}, {"n": "MBC مصر", "u": "https://shd-gcp-live.edgenextcdn.net/live/bitmovin-mbc-1-na/eec141533c90dd34722c503a296dd0d8/index.m3u8", "g": "عربية", "src": "MBC 1 Egypt (1080p)"}];
-    var box = null, items = [], idx = 0;
+    var CH = [{"n": "2M", "u": "https://d2qh3gh0k5vp3v.cloudfront.net/v1/master/3722c60a815c199d9c0ef36c5b73da68a62b09d1/cc-n6pess5lwbghr/2M_ES.m3u8", "g": "المغرب", "src": "2M Monde +1 (1080p)", "s": ["https://d2qh3gh0k5vp3v.cloudfront.net/v1/master/3722c60a815c199d9c0ef36c5b73da68a62b09d1/cc-n6pess5lwbghr/2M_ES.m3u8"]}, {"n": "ميدي 1 تي في", "u": "https://cdn.live.easybroadcast.io/abr_corp/83_medi1tv-arabic_g90v4ec/playlist.m3u8", "g": "المغرب", "src": "Medi1TV Arabic (1080p)", "s": ["https://cdn.live.easybroadcast.io/abr_corp/83_medi1tv-arabic_g90v4ec/playlist.m3u8"]}, {"n": "ميدي 1 المغرب", "u": "https://cdn.live.easybroadcast.io/abr_corp/83_medi1tv-maghreb_jnbspmg/playlist.m3u8", "g": "المغرب", "src": "Medi1TV Maghreb (1080p)", "s": ["https://cdn.live.easybroadcast.io/abr_corp/83_medi1tv-maghreb_jnbspmg/playlist.m3u8"]}, {"n": "2M الشرق الأوسط", "u": "http://edge02.cdn.omxx.net/live/ar/ma/xx/2m/index.m3u8", "g": "مغرب", "s": ["http://edge02.cdn.omxx.net/live/ar/ma/xx/2m/index.m3u8"]}, {"n": "2M العالم", "u": "https://r.eu.cdn-redge.media/livehls/oeu/mt/live/2m_monde/live.livx/playlist.m3u8", "g": "مغرب", "s": ["https://r.eu.cdn-redge.media/livehls/oeu/mt/live/2m_monde/live.livx/playlist.m3u8"]}, {"n": "أفلام TV", "u": "http://edge02.cdn.omxx.net/live/ar/ma/xx/aflam/index.m3u8", "g": "مغرب", "s": ["http://edge02.cdn.omxx.net/live/ar/ma/xx/aflam/index.m3u8"]}, {"n": "الرياضية", "u": "http://149.100.11.252:8000/play/a065/index.m3u8", "g": "مغرب", "s": ["http://149.100.11.252:8000/play/a065/index.m3u8"]}, {"n": "شذى", "u": "http://edge02.cdn.omxx.net/live/ar/ma/xx/chada/index.m3u8", "g": "مغرب", "s": ["http://edge02.cdn.omxx.net/live/ar/ma/xx/chada/index.m3u8"]}, {"n": "العيون", "u": "http://edge02.cdn.omxx.net/live/ar/ma/xx/laayoune/index.m3u8", "g": "مغرب", "s": ["http://edge02.cdn.omxx.net/live/ar/ma/xx/laayoune/index.m3u8"]}, {"n": "ميدي 1 إفريقيا", "u": "https://cdn.live.easybroadcast.io/abr_corp/83_medi1tv-afrique_tm7tu45/playlist.m3u8", "g": "مغرب", "s": ["https://cdn.live.easybroadcast.io/abr_corp/83_medi1tv-afrique_tm7tu45/playlist.m3u8"]}, {"n": "ميدي 1 عربية", "u": "https://cdn.live.easybroadcast.io/abr_corp/83_medi1tv-arabic_g90v4ec/playlist_dvr.m3u8", "g": "مغرب", "s": ["https://cdn.live.easybroadcast.io/abr_corp/83_medi1tv-arabic_g90v4ec/playlist_dvr.m3u8"]}, {"n": "ستوري", "u": "https://136044159.r.cdnsun.net/storychannel.m3u8", "g": "مغرب", "s": ["https://136044159.r.cdnsun.net/storychannel.m3u8"]}, {"n": "تمازيغت", "u": "http://edge02.cdn.omxx.net/live/ar/ma/xx/tamazight/index.m3u8", "g": "مغرب", "s": ["http://edge02.cdn.omxx.net/live/ar/ma/xx/tamazight/index.m3u8"]}, {"n": "تيلي ماروك", "u": "http://edge02.cdn.omxx.net/live/ar/ma/xx/tele_maroc/index.m3u8", "g": "مغرب", "s": ["http://edge02.cdn.omxx.net/live/ar/ma/xx/tele_maroc/index.m3u8"]}, {"n": "beIN سبورت 1", "u": "http://edge02.cdn.omxx.net/live/ar/qa/bein/bein_sport_1_fhd/index.m3u8", "g": "beIN سبورت", "src": "beIN (omxx CDN)", "s": ["http://edge02.cdn.omxx.net/live/ar/qa/bein/bein_sport_1_fhd/index.m3u8", "http://edge02.cdn.omxx.net/live/tr/tr/unit/beIN_Sports_1/index.m3u8", "http://edge02.cdn.omxx.net/live/ar/qa/bein/bein_sport_1_fr_hd/index.m3u8"]}, {"n": "beIN سبورت 2", "u": "http://edge02.cdn.omxx.net/live/ar/qa/bein/bein_sport_2_fhd/index.m3u8", "g": "beIN سبورت", "src": "beIN (omxx CDN)", "s": ["http://edge02.cdn.omxx.net/live/ar/qa/bein/bein_sport_2_fhd/index.m3u8", "http://edge02.cdn.omxx.net/live/tr/tr/unit/beIN_Sports_2/index.m3u8"]}, {"n": "beIN سبورت 3", "u": "http://edge02.cdn.omxx.net/live/ar/qa/bein/bein_sport_3_fhd/index.m3u8", "g": "beIN سبورت", "src": "beIN (omxx CDN)", "s": ["http://edge02.cdn.omxx.net/live/ar/qa/bein/bein_sport_3_fhd/index.m3u8", "http://edge02.cdn.omxx.net/live/tr/tr/unit/beIN_Sports_3/index.m3u8"]}, {"n": "beIN سبورت 4", "u": "http://edge02.cdn.omxx.net/live/ar/qa/bein/bein_sport_4_fhd/index.m3u8", "g": "beIN سبورت", "src": "beIN (omxx CDN)", "s": ["http://edge02.cdn.omxx.net/live/ar/qa/bein/bein_sport_4_fhd/index.m3u8", "http://edge02.cdn.omxx.net/live/tr/tr/unit/beIN_Sports_4/index.m3u8"]}, {"n": "beIN سبورت 5", "u": "http://edge02.cdn.omxx.net/live/ar/qa/bein/bein_sport_5_fhd/index.m3u8", "g": "beIN سبورت", "src": "beIN (omxx CDN)", "s": ["http://edge02.cdn.omxx.net/live/ar/qa/bein/bein_sport_5_fhd/index.m3u8"]}, {"n": "beIN سبورت 6", "u": "http://edge02.cdn.omxx.net/live/ar/qa/bein/bein_sport_6_fhd/index.m3u8", "g": "beIN سبورت", "src": "beIN (omxx CDN)", "s": ["http://edge02.cdn.omxx.net/live/ar/qa/bein/bein_sport_6_fhd/index.m3u8"]}, {"n": "beIN سبورت 7", "u": "http://edge02.cdn.omxx.net/live/ar/qa/bein/bein_sport_7_fhd/index.m3u8", "g": "beIN سبورت", "src": "beIN (omxx CDN)", "s": ["http://edge02.cdn.omxx.net/live/ar/qa/bein/bein_sport_7_fhd/index.m3u8"]}, {"n": "beIN سبورت 8", "u": "http://edge02.cdn.omxx.net/live/ar/qa/bein/bein_sport_8_fhd/index.m3u8", "g": "beIN سبورت", "src": "beIN (omxx CDN)", "s": ["http://edge02.cdn.omxx.net/live/ar/qa/bein/bein_sport_8_fhd/index.m3u8"]}, {"n": "beIN سبورت 9", "u": "http://edge02.cdn.omxx.net/live/ar/qa/bein/bein_sport_9_fhd/index.m3u8", "g": "beIN سبورت", "src": "beIN (omxx CDN)", "s": ["http://edge02.cdn.omxx.net/live/ar/qa/bein/bein_sport_9_fhd/index.m3u8"]}, {"n": "beIN سبورت 1 إنجليزي", "u": "http://edge02.cdn.omxx.net/live/ar/qa/bein/bein_sport_1_en_hd/index.m3u8", "g": "beIN سبورت", "src": "beIN (omxx CDN)", "s": ["http://edge02.cdn.omxx.net/live/ar/qa/bein/bein_sport_1_en_hd/index.m3u8"]}, {"n": "beIN سبورت نيوز", "u": "http://edge02.cdn.omxx.net/live/ar/qa/bein/bein_sports_news/index.m3u8", "g": "beIN سبورت", "src": "beIN (omxx CDN)", "s": ["http://edge02.cdn.omxx.net/live/ar/qa/bein/bein_sports_news/index.m3u8"]}, {"n": "beIN إكسترا 1", "u": "http://edge02.cdn.omxx.net/live/ar/qa/bein/bein_sport_xtra_1_hd/index.m3u8", "g": "beIN سبورت", "src": "beIN (omxx CDN)", "s": ["http://edge02.cdn.omxx.net/live/ar/qa/bein/bein_sport_xtra_1_hd/index.m3u8", "https://bein-xtra-bein.amagi.tv/playlist.m3u8", "https://d9ssxzmclhfo4.cloudfront.net/bein_sports.m3u8"]}, {"n": "beIN إكسترا 2", "u": "http://edge02.cdn.omxx.net/live/ar/qa/bein/bein_sport_xtra_2_hd/index.m3u8", "g": "beIN سبورت", "src": "beIN (omxx CDN)", "s": ["http://edge02.cdn.omxx.net/live/ar/qa/bein/bein_sport_xtra_2_hd/index.m3u8", "https://bein-beinxtrasports-firetv.amagi.tv/playlist.m3u8"]}, {"n": "M6", "u": "http://edge02.cdn.omxx.net/live/fr/fr/unit/m6_international/index.m3u8", "g": "فرنسا", "src": "M6 SD (1080p)", "s": ["http://edge02.cdn.omxx.net/live/fr/fr/unit/m6_international/index.m3u8"]}, {"n": "M6 ميوزيك", "u": "http://edge02.cdn.omxx.net/live/fr/fr/unit/m6/index.m3u8", "g": "فرنسا", "src": "M6 Music (1080p)", "s": ["http://edge02.cdn.omxx.net/live/fr/fr/unit/m6/index.m3u8"]}, {"n": "BFM2", "u": "https://d1ib1gsg71oarf.cloudfront.net/v1/master/3722c60a815c199d9c0ef36c5b73da68a62b09d1/cc-scp7wda722jph/BFM2_FR.m3u8", "g": "فرنسا", "src": "BFM2 (1080p)", "s": ["https://d1ib1gsg71oarf.cloudfront.net/v1/master/3722c60a815c199d9c0ef36c5b73da68a62b09d1/cc-scp7wda722jph/BFM2_FR.m3u8"]}, {"n": "TV5 موند", "u": "http://edge02.cdn.omxx.net/live/fr/fr/unit/tv5_monde/index.m3u8", "g": "فرنسا", "src": "TV5 Monde (1080p)", "s": ["http://edge02.cdn.omxx.net/live/fr/fr/unit/tv5_monde/index.m3u8"]}, {"n": "TV5 فرنسا", "u": "https://n-5-2.eu.cdn-redge.media/livehls/oeu/mt/live/tv5_monde_fbs/live.livx/playlist.m3u8", "g": "فرنسا", "src": "TV5Monde France Belgium Switzerland Monaco (720p)", "s": ["https://n-5-2.eu.cdn-redge.media/livehls/oeu/mt/live/tv5_monde_fbs/live.livx/playlist.m3u8"]}, {"n": "6ter", "u": "https://r.eu.cdn-redge.media/livehls/oeu/mt/live/6ter_fr/live.livx/playlist.m3u8", "g": "فرنسا", "s": ["https://r.eu.cdn-redge.media/livehls/oeu/mt/live/6ter_fr/live.livx/playlist.m3u8"]}, {"n": "AB1", "u": "https://r.eu.cdn-redge.media/livehls/oeu/mt/live/ab1/live.livx/playlist.m3u8", "g": "فرنسا", "s": ["https://r.eu.cdn-redge.media/livehls/oeu/mt/live/ab1/live.livx/playlist.m3u8"]}, {"n": "Action", "u": "https://r.eu.cdn-redge.media/livehls/oeu/mt/live/action/live.livx/playlist.m3u8", "g": "فرنسا", "s": ["https://r.eu.cdn-redge.media/livehls/oeu/mt/live/action/live.livx/playlist.m3u8"]}, {"n": "Animaux", "u": "https://r.eu.cdn-redge.media/livehls/oeu/mt/live/animaux/live.livx/playlist.m3u8", "g": "فرنسا", "s": ["https://r.eu.cdn-redge.media/livehls/oeu/mt/live/animaux/live.livx/playlist.m3u8"]}, {"n": "BFM Business", "u": "https://live-cdn-stream-euw1.bfmb.bct.nextradiotv.com/master.m3u8", "g": "فرنسا", "s": ["https://live-cdn-stream-euw1.bfmb.bct.nextradiotv.com/master.m3u8"]}, {"n": "BFM Lyon", "u": "https://live-cdn-bfmtvlyo-euw1.bfmtv.bct.nextradiotv.com/master.m3u8", "g": "فرنسا", "s": ["https://live-cdn-bfmtvlyo-euw1.bfmtv.bct.nextradiotv.com/master.m3u8"]}, {"n": "BFM TV", "u": "https://live-cdn-stream-euw1.bfmtv.bct.nextradiotv.com/master.m3u8", "g": "فرنسا", "s": ["https://live-cdn-stream-euw1.bfmtv.bct.nextradiotv.com/master.m3u8"]}, {"n": "Boomerang", "u": "http://41.205.93.154/BOOMERANG/index.m3u8", "g": "فرنسا", "s": ["http://41.205.93.154/BOOMERANG/index.m3u8"]}, {"n": "Canal+", "u": "http://edge02.cdn.omxx.net/live/fr/fr/unit/canal/index.m3u8", "g": "فرنسا", "s": ["http://edge02.cdn.omxx.net/live/fr/fr/unit/canal/index.m3u8"]}, {"n": "Chasse et Pêche", "u": "https://r.eu.cdn-redge.media/livehls/oeu/mt/live/chasse_et_peche/live.livx/playlist.m3u8", "g": "فرنسا", "s": ["https://r.eu.cdn-redge.media/livehls/oeu/mt/live/chasse_et_peche/live.livx/playlist.m3u8"]}, {"n": "Ciné+ Classic", "u": "https://vuvuu-geil-m3u8.yaskar661.workers.dev/?url=https%3A%2F%2Fgeil.to%2Flive%2Fplay%2F1398934027", "g": "فرنسا", "s": ["https://vuvuu-geil-m3u8.yaskar661.workers.dev/?url=https%3A%2F%2Fgeil.to%2Flive%2Fplay%2F1398934027"]}, {"n": "Ciné+ Émotion", "u": "http://edge02.cdn.omxx.net/live/fr/fr/unit/cine_emotion_hd/index.m3u8", "g": "فرنسا", "s": ["http://edge02.cdn.omxx.net/live/fr/fr/unit/cine_emotion_hd/index.m3u8"]}, {"n": "CNEWS", "u": "https://n-5-2.eu.cdn-redge.media/livehls/oeu/mt/live/cnews/live.livx/playlist.m3u8", "g": "فرنسا", "s": ["https://n-5-2.eu.cdn-redge.media/livehls/oeu/mt/live/cnews/live.livx/playlist.m3u8"]}, {"n": "CStar", "u": "http://edge02.cdn.omxx.net/live/fr/fr/unit/c_star/index.m3u8", "g": "فرنسا", "s": ["http://edge02.cdn.omxx.net/live/fr/fr/unit/c_star/index.m3u8"]}, {"n": "Discovery", "u": "http://edge02.cdn.omxx.net/live/fr/fr/discovery/discovery_world/index.m3u8", "g": "فرنسا", "s": ["http://edge02.cdn.omxx.net/live/fr/fr/discovery/discovery_world/index.m3u8"]}, {"n": "Disney Channel", "u": "http://edge02.cdn.omxx.net/live/no/no/disney/disney_channel_hd/index.m3u8", "g": "فرنسا", "s": ["http://edge02.cdn.omxx.net/live/no/no/disney/disney_channel_hd/index.m3u8"]}, {"n": "Euronews", "u": "https://2f6c5bf4.wurl.com/master/f36d25e7e52f1ba8d7e56eb859c636563214f541/UmxheHhUVi1ldV9FdXJvbmV3c0ZyYW5jYWlzX0hMUw/playlist.m3u8", "g": "فرنسا", "s": ["https://2f6c5bf4.wurl.com/master/f36d25e7e52f1ba8d7e56eb859c636563214f541/UmxheHhUVi1ldV9FdXJvbmV3c0ZyYW5jYWlzX0hMUw/playlist.m3u8"]}, {"n": "France 2", "u": "https://r.eu.cdn-redge.media/livehls/oeu/mt/live/france_2/live.livx/playlist.m3u8", "g": "فرنسا", "s": ["https://r.eu.cdn-redge.media/livehls/oeu/mt/live/france_2/live.livx/playlist.m3u8"]}, {"n": "France 3", "u": "https://r.eu.cdn-redge.media/livehls/oeu/mt/live/france_3_nice/live.livx/playlist.m3u8", "g": "فرنسا", "s": ["https://r.eu.cdn-redge.media/livehls/oeu/mt/live/france_3_nice/live.livx/playlist.m3u8"]}, {"n": "France 4", "u": "https://r.eu.cdn-redge.media/livehls/oeu/mt/live/france_4/live.livx/playlist.m3u8", "g": "فرنسا", "s": ["https://r.eu.cdn-redge.media/livehls/oeu/mt/live/france_4/live.livx/playlist.m3u8"]}, {"n": "France 5", "u": "https://r.eu.cdn-redge.media/livehls/oeu/mt/live/france_5/live.livx/playlist.m3u8", "g": "فرنسا", "s": ["https://r.eu.cdn-redge.media/livehls/oeu/mt/live/france_5/live.livx/playlist.m3u8"]}, {"n": "France 24", "u": "https://live.france24.com/hls/live/2037218/F24_EN_HI_HLS/master_2300.m3u8", "g": "فرنسا", "s": ["https://live.france24.com/hls/live/2037218/F24_EN_HI_HLS/master_2300.m3u8"]}, {"n": "France Info", "u": "https://r.eu.cdn-redge.media/livehls/oeu/mt/live/france_info/live.livx/playlist.m3u8", "g": "فرنسا", "s": ["https://r.eu.cdn-redge.media/livehls/oeu/mt/live/france_info/live.livx/playlist.m3u8"]}, {"n": "Gulli", "u": "http://99.27.51.147:8080/Gulli/index.m3u8", "g": "فرنسا", "s": ["http://99.27.51.147:8080/Gulli/index.m3u8"]}, {"n": "LCI", "u": "https://r.eu.cdn-redge.media/livehls/oeu/mt/live/lci/live.livx/playlist.m3u8", "g": "فرنسا", "s": ["https://r.eu.cdn-redge.media/livehls/oeu/mt/live/lci/live.livx/playlist.m3u8"]}, {"n": "M6 Music", "u": "https://r.eu.cdn-redge.media/livehls/oeu/mt/live/m6_music_hits/live.livx/playlist.m3u8", "g": "فرنسا", "s": ["https://r.eu.cdn-redge.media/livehls/oeu/mt/live/m6_music_hits/live.livx/playlist.m3u8"]}, {"n": "Mangas", "u": "https://r.eu.cdn-redge.media/livehls/oeu/mt/live/mangas/live.livx/playlist.m3u8", "g": "فرنسا", "s": ["https://r.eu.cdn-redge.media/livehls/oeu/mt/live/mangas/live.livx/playlist.m3u8"]}, {"n": "MTV", "u": "https://r.eu.cdn-redge.media/livehls/oeu/mt/live/mtv/live.livx/playlist.m3u8", "g": "فرنسا", "s": ["https://r.eu.cdn-redge.media/livehls/oeu/mt/live/mtv/live.livx/playlist.m3u8"]}, {"n": "Nickelodeon", "u": "https://r.eu.cdn-redge.media/livehls/oeu/mt/live/nickelodeon/live.livx/playlist.m3u8", "g": "فرنسا", "s": ["https://r.eu.cdn-redge.media/livehls/oeu/mt/live/nickelodeon/live.livx/playlist.m3u8"]}, {"n": "Paris Première", "u": "https://r.eu.cdn-redge.media/livehls/oeu/mt/live/paris_premiere/live.livx/playlist.m3u8", "g": "فرنسا", "s": ["https://r.eu.cdn-redge.media/livehls/oeu/mt/live/paris_premiere/live.livx/playlist.m3u8"]}, {"n": "Piwi+", "u": "http://edge02.cdn.omxx.net/live/fr/fr/unit/piwi_hd/index.m3u8", "g": "فرنسا", "s": ["http://edge02.cdn.omxx.net/live/fr/fr/unit/piwi_hd/index.m3u8"]}, {"n": "Planète+", "u": "http://edge02.cdn.omxx.net/live/fr/fr/unit/planete/index.m3u8", "g": "فرنسا", "s": ["http://edge02.cdn.omxx.net/live/fr/fr/unit/planete/index.m3u8"]}, {"n": "RMC Découverte", "u": "https://n-5-2.eu.cdn-redge.media/livehls/oeu/mt/live/rmc_decouverte/live.livx/playlist.m3u8", "g": "فرنسا", "s": ["https://n-5-2.eu.cdn-redge.media/livehls/oeu/mt/live/rmc_decouverte/live.livx/playlist.m3u8"]}, {"n": "RMC Life", "u": "https://n-5-2.eu.cdn-redge.media/livehls/oeu/mt/live/cherie_25/live.livx/playlist.m3u8", "g": "فرنسا", "s": ["https://n-5-2.eu.cdn-redge.media/livehls/oeu/mt/live/cherie_25/live.livx/playlist.m3u8"]}, {"n": "RMC Sport 1", "u": "http://edge02.cdn.omxx.net/live/fr/fr/unit/rmc_sport_1/index.m3u8", "g": "فرنسا", "s": ["http://edge02.cdn.omxx.net/live/fr/fr/unit/rmc_sport_1/index.m3u8"]}, {"n": "RMC Story", "u": "https://n-5-2.eu.cdn-redge.media/livehls/oeu/mt/live/rmc_story/live.livx/playlist.m3u8", "g": "فرنسا", "s": ["https://n-5-2.eu.cdn-redge.media/livehls/oeu/mt/live/rmc_story/live.livx/playlist.m3u8"]}, {"n": "Série Club", "u": "https://r.eu.cdn-redge.media/livehls/oeu/mt/live/serie_club/live.livx/playlist.m3u8", "g": "فرنسا", "s": ["https://r.eu.cdn-redge.media/livehls/oeu/mt/live/serie_club/live.livx/playlist.m3u8"]}, {"n": "TF1", "u": "https://r.eu.cdn-redge.media/livehls/oeu/mt/live/tf1/live.livx/playlist.m3u8", "g": "فرنسا", "s": ["https://r.eu.cdn-redge.media/livehls/oeu/mt/live/tf1/live.livx/playlist.m3u8"]}, {"n": "TF1 Séries Films", "u": "https://r.eu.cdn-redge.media/livehls/oeu/mt/live/tf1_series_films/live.livx/playlist.m3u8", "g": "فرنسا", "s": ["https://r.eu.cdn-redge.media/livehls/oeu/mt/live/tf1_series_films/live.livx/playlist.m3u8"]}, {"n": "TFX", "u": "https://r.eu.cdn-redge.media/livehls/oeu/mt/live/tfx/live.livx/playlist.m3u8", "g": "فرنسا", "s": ["https://r.eu.cdn-redge.media/livehls/oeu/mt/live/tfx/live.livx/playlist.m3u8"]}, {"n": "TMC", "u": "http://edge02.cdn.omxx.net/live/fr/fr/unit/tmc/index.m3u8", "g": "فرنسا", "s": ["http://edge02.cdn.omxx.net/live/fr/fr/unit/tmc/index.m3u8"]}, {"n": "Trace Africa", "u": "https://channels.trace.plus/Traceprod/AFRICA_FR_hd/index.m3u8", "g": "فرنسا", "s": ["https://channels.trace.plus/Traceprod/AFRICA_FR_hd/index.m3u8"]}, {"n": "Trace Jama", "u": "https://channels.trace.plus/Traceprod/JAMA_hd/index.m3u8", "g": "فرنسا", "s": ["https://channels.trace.plus/Traceprod/JAMA_hd/index.m3u8"]}, {"n": "Trace Kitoko", "u": "https://channels.trace.plus/Traceprod/KITOKO_hd/index.m3u8", "g": "فرنسا", "s": ["https://channels.trace.plus/Traceprod/KITOKO_hd/index.m3u8"]}, {"n": "Trace Sport", "u": "http://tracesportstars-samsunges.amagi.tv/hls/amagi_hls_data_samsunguk-tracesport-samsungspain/CDN/playlist.m3u8", "g": "فرنسا", "s": ["http://tracesportstars-samsunges.amagi.tv/hls/amagi_hls_data_samsunguk-tracesport-samsungspain/CDN/playlist.m3u8"]}, {"n": "Trace Urban", "u": "https://channels.trace.plus/Traceprod/URBAN_DOM_hd/index.m3u8", "g": "فرنسا", "s": ["https://channels.trace.plus/Traceprod/URBAN_DOM_hd/index.m3u8"]}, {"n": "TV5 Chefs", "u": "https://tvf-tv5ch.otteravision.com/tvf/tv5ch/tv5ch.m3u8", "g": "فرنسا", "s": ["https://tvf-tv5ch.otteravision.com/tvf/tv5ch/tv5ch.m3u8"]}, {"n": "TV5 Monde", "u": "https://tvf-tvfm.otteravision.com/tvf/tvfm/tvfm_720.m3u8", "g": "فرنسا", "s": ["https://tvf-tvfm.otteravision.com/tvf/tvfm/tvfm_720.m3u8"]}, {"n": "W9", "u": "http://edge02.cdn.omxx.net/live/fr/fr/unit/w9/index.m3u8", "g": "فرنسا", "s": ["http://edge02.cdn.omxx.net/live/fr/fr/unit/w9/index.m3u8"]}, {"n": "فرانس 24", "u": "https://live.france24.com/hls/live/2037222-b/F24_AR_HI_HLS/master_5000.m3u8", "g": "أخبار", "src": "France 24 Arabic (1080p)", "s": ["https://live.france24.com/hls/live/2037222-b/F24_AR_HI_HLS/master_5000.m3u8"]}, {"n": "الجزيرة", "u": "https://live-hls-apps-aja-fa.getaj.net/AJA/01.m3u8", "g": "أخبار", "src": "Al Jazeera (1080p)", "s": ["https://live-hls-apps-aja-fa.getaj.net/AJA/01.m3u8"]}, {"n": "الجزيرة مباشر", "u": "https://live-hls-apps-ajm-fa.getaj.net/AJM/index.m3u8", "g": "أخبار", "src": "Al Jazeera Mubasher (1080p)", "s": ["https://live-hls-apps-ajm-fa.getaj.net/AJM/index.m3u8"]}, {"n": "الجزيرة 2", "u": "https://live-hls-web-aja2-gcp.thehlive.com/AJA2/index.m3u8", "g": "أخبار", "src": "Al Jazeera 2 (1080p)", "s": ["https://live-hls-web-aja2-gcp.thehlive.com/AJA2/index.m3u8"]}, {"n": "الاقتصادية", "u": "https://live.alarabiya.net/alarabiapublish/aswaaq.smil/playlist.m3u8", "g": "أخبار", "src": "Al Arabiya Business (1080p)", "s": ["https://live.alarabiya.net/alarabiapublish/aswaaq.smil/playlist.m3u8"]}, {"n": "الشروق", "u": "http://edge02.cdn.omxx.net/live/ar/dz/xx/echoruk/index.m3u8", "g": "عربية", "src": "Echorouk TV (1080p)", "s": ["http://edge02.cdn.omxx.net/live/ar/dz/xx/echoruk/index.m3u8"]}, {"n": "الشروق نيوز", "u": "http://edge02.cdn.omxx.net/live/ar/dz/xx/echoruk_news/index.m3u8", "g": "عربية", "src": "Echorouk News (1080p)", "s": ["http://edge02.cdn.omxx.net/live/ar/dz/xx/echoruk_news/index.m3u8"]}, {"n": "MBC مصر", "u": "https://shd-gcp-live.edgenextcdn.net/live/bitmovin-mbc-1-na/eec141533c90dd34722c503a296dd0d8/index.m3u8", "g": "عربية", "src": "MBC 1 Egypt (1080p)", "s": ["https://shd-gcp-live.edgenextcdn.net/live/bitmovin-mbc-1-na/eec141533c90dd34722c503a296dd0d8/index.m3u8"]}, {"n": "العالم اليوم", "u": "https://mn-nl.mncdn.com/mekameleen/smil:mekameleentv.smil/chunklist_b928000.m3u8", "g": "عربية", "s": ["https://mn-nl.mncdn.com/mekameleen/smil:mekameleentv.smil/chunklist_b928000.m3u8"]}, {"n": "العالم", "u": "http://live2.alalam.ir/alalam.m3u8", "g": "عربية", "s": ["http://live2.alalam.ir/alalam.m3u8"]}, {"n": "العربية", "u": "https://live.alarabiya.net/alarabiapublish/alarabiya.smil/alarabiapublish/alarabiya_1080p/chunks.m3u8", "g": "عربية", "s": ["https://live.alarabiya.net/alarabiapublish/alarabiya.smil/alarabiapublish/alarabiya_1080p/chunks.m3u8"]}, {"n": "العربية برامج", "u": "https://live.alarabiya.net/alarabiapublish/aaprograms.smil/playlist.m3u8", "g": "عربية", "s": ["https://live.alarabiya.net/alarabiapublish/aaprograms.smil/playlist.m3u8"]}, {"n": "الإخبارية", "u": "https://shd-gcp-live.edgenextcdn.net/live/bitmovin-al-ekhbaria/297b3ef1cd0633ad9cfba7473a686a06/index.m3u8", "g": "عربية", "s": ["https://shd-gcp-live.edgenextcdn.net/live/bitmovin-al-ekhbaria/297b3ef1cd0633ad9cfba7473a686a06/index.m3u8"]}, {"n": "الغد", "u": "https://eazyvwqssi.erbvr.com/alghadtv/alghadtv.m3u8", "g": "عربية", "s": ["https://eazyvwqssi.erbvr.com/alghadtv/alghadtv.m3u8"]}, {"n": "الحدث", "u": "https://live.alarabiya.net/alarabiapublish/alhadath.smil/playlist.m3u8", "g": "عربية", "s": ["https://live.alarabiya.net/alarabiapublish/alhadath.smil/playlist.m3u8"]}, {"n": "القاهرة والناس", "u": "http://edge02.cdn.omxx.net/live/ar/eg/xx/alkahera_wal_nas/index.m3u8", "g": "عربية", "s": ["http://edge02.cdn.omxx.net/live/ar/eg/xx/alkahera_wal_nas/index.m3u8"]}, {"n": "المنار", "u": "https://edge.fastpublish.me/live/index.m3u8", "g": "عربية", "s": ["https://edge.fastpublish.me/live/index.m3u8"]}, {"n": "القاهرة الإخبارية", "u": "http://edge02.cdn.omxx.net/live/ar/eg/xx/alqahera_news/index.m3u8", "g": "عربية", "s": ["http://edge02.cdn.omxx.net/live/ar/eg/xx/alqahera_news/index.m3u8"]}, {"n": "السعودية", "u": "https://shd-gcp-live.edgenextcdn.net/live/bitmovin-saudi-tv/2ad66056b51fd8c1b624854623112e43/index.m3u8", "g": "عربية", "s": ["https://shd-gcp-live.edgenextcdn.net/live/bitmovin-saudi-tv/2ad66056b51fd8c1b624854623112e43/index.m3u8"]}, {"n": "السعودية الآن", "u": "https://shd-gcp-live.edgenextcdn.net/live/bitmovin-ksa-now/71ed3aa814c643306c0a8bc4fcc7d17f/index.m3u8", "g": "عربية", "s": ["https://shd-gcp-live.edgenextcdn.net/live/bitmovin-ksa-now/71ed3aa814c643306c0a8bc4fcc7d17f/index.m3u8"]}, {"n": "الشرق ديسكفري", "u": "https://svs.itworkscdn.net/asharqdiscoverylive/asharqd.smil/playlist_dvr.m3u8", "g": "عربية", "s": ["https://svs.itworkscdn.net/asharqdiscoverylive/asharqd.smil/playlist_dvr.m3u8"]}, {"n": "الشرق وثائقيات", "u": "https://svs.itworkscdn.net/asharqdocumentarylive/asharqdocumentary.smil/playlist_dvr.m3u8", "g": "عربية", "s": ["https://svs.itworkscdn.net/asharqdocumentarylive/asharqdocumentary.smil/playlist_dvr.m3u8"]}, {"n": "الشرق", "u": "https://live-news.asharq.com/asharq.m3u8", "g": "عربية", "s": ["https://live-news.asharq.com/asharq.m3u8"]}, {"n": "CBC", "u": "http://edge02.cdn.omxx.net/live/ar/eg/cbc/cbc/index.m3u8", "g": "عربية", "s": ["http://edge02.cdn.omxx.net/live/ar/eg/cbc/cbc/index.m3u8"]}, {"n": "CBC دراما", "u": "http://edge02.cdn.omxx.net/live/ar/eg/cbc/cbc_drama/index.m3u8", "g": "عربية", "s": ["http://edge02.cdn.omxx.net/live/ar/eg/cbc/cbc_drama/index.m3u8"]}, {"n": "CBC سفرة", "u": "http://edge02.cdn.omxx.net/live/ar/eg/cbc/cbc_sofra/index.m3u8", "g": "عربية", "s": ["http://edge02.cdn.omxx.net/live/ar/eg/cbc/cbc_sofra/index.m3u8"]}, {"n": "DMC", "u": "http://edge02.cdn.omxx.net/live/ar/eg/dmc/dmc/index.m3u8", "g": "عربية", "s": ["http://edge02.cdn.omxx.net/live/ar/eg/dmc/dmc/index.m3u8"]}, {"n": "DMC دراما", "u": "http://edge02.cdn.omxx.net/live/ar/eg/dmc/dmc_drama/index.m3u8", "g": "عربية", "s": ["http://edge02.cdn.omxx.net/live/ar/eg/dmc/dmc_drama/index.m3u8"]}, {"n": "إكسترا نيوز", "u": "http://edge02.cdn.omxx.net/live/ar/eg/xx/extra_news/index.m3u8", "g": "عربية", "s": ["http://edge02.cdn.omxx.net/live/ar/eg/xx/extra_news/index.m3u8"]}, {"n": "MBC 1", "u": "https://shd-gcp-live.edgenextcdn.net/live/bitmovin-mbc-1/15cf99af5de54063fdabfefe66adc075/index.m3u8", "g": "عربية", "s": ["https://shd-gcp-live.edgenextcdn.net/live/bitmovin-mbc-1/15cf99af5de54063fdabfefe66adc075/index.m3u8"]}, {"n": "MBC 2", "u": "http://185.9.2.18/chid_375/index.m3u8", "g": "عربية", "s": ["http://185.9.2.18/chid_375/index.m3u8"]}, {"n": "MBC 3", "u": "http://edge02.cdn.omxx.net/live/ar/sa/mbc/mbc_3/index.m3u8", "g": "عربية", "s": ["http://edge02.cdn.omxx.net/live/ar/sa/mbc/mbc_3/index.m3u8"]}, {"n": "MBC 4", "u": "https://shd-gcp-live.edgenextcdn.net/live/bitmovin-mbc-4/24f134f1cd63db9346439e96b86ca6ed/index.m3u8", "g": "عربية", "s": ["https://shd-gcp-live.edgenextcdn.net/live/bitmovin-mbc-4/24f134f1cd63db9346439e96b86ca6ed/index.m3u8"]}, {"n": "MBC 5", "u": "https://shd-gcp-live.edgenextcdn.net/live/bitmovin-mbc-5/ee6b000cee0629411b666ab26cb13e9b/index.m3u8", "g": "عربية", "s": ["https://shd-gcp-live.edgenextcdn.net/live/bitmovin-mbc-5/ee6b000cee0629411b666ab26cb13e9b/index.m3u8"]}, {"n": "MBC Action", "u": "http://edge02.cdn.omxx.net/live/ar/sa/mbc/mbc_action/index.m3u8", "g": "عربية", "s": ["http://edge02.cdn.omxx.net/live/ar/sa/mbc/mbc_action/index.m3u8"]}, {"n": "MBC بوليوود", "u": "https://shd-gcp-live.edgenextcdn.net/live/bitmovin-mbc-bollywood/546eb40d7dcf9a209255dd2496903764/index.m3u8", "g": "عربية", "s": ["https://shd-gcp-live.edgenextcdn.net/live/bitmovin-mbc-bollywood/546eb40d7dcf9a209255dd2496903764/index.m3u8"]}, {"n": "MBC دراما", "u": "https://shd-gcp-live.edgenextcdn.net/live/bitmovin-mbc-drama/2c28a458e2f3253e678b07ac7d13fe71/index.m3u8", "g": "عربية", "s": ["https://shd-gcp-live.edgenextcdn.net/live/bitmovin-mbc-drama/2c28a458e2f3253e678b07ac7d13fe71/index.m3u8"]}, {"n": "MBC مصر 2", "u": "https://shd-gcp-live.edgenextcdn.net/live/bitmovin-mbc-masr-2/754931856515075b0aabf0e583495c68/index.m3u8", "g": "عربية", "s": ["https://shd-gcp-live.edgenextcdn.net/live/bitmovin-mbc-masr-2/754931856515075b0aabf0e583495c68/index.m3u8"]}, {"n": "MBC Max", "u": "http://edge02.cdn.omxx.net/live/ar/sa/mbc/mbc_max/index.m3u8", "g": "عربية", "s": ["http://edge02.cdn.omxx.net/live/ar/sa/mbc/mbc_max/index.m3u8"]}, {"n": "النيل دراما", "u": "http://185.9.2.18/chid_352/index.m3u8", "g": "عربية", "s": ["http://185.9.2.18/chid_352/index.m3u8"]}, {"n": "One TV", "u": "https://hms.pfs.gdn/v1/broadcast/one/playlist.m3u8", "g": "عربية", "s": ["https://hms.pfs.gdn/v1/broadcast/one/playlist.m3u8"]}, {"n": "روتانا سينما", "u": "https://r.eu.cdn-redge.media/livehls/oeu/mt/live/rotana_cinema/live.livx/playlist.m3u8", "g": "عربية", "s": ["https://r.eu.cdn-redge.media/livehls/oeu/mt/live/rotana_cinema/live.livx/playlist.m3u8"]}, {"n": "سكاي نيوز عربية", "u": "https://stream.skynewsarabia.com/ott/ott.m3u8", "g": "عربية", "s": ["https://stream.skynewsarabia.com/ott/ott.m3u8"]}];
+
+    var LS_LISTS = 'saidtv_lists';       /* [{ id, name, url, at, groups: [{ t, items: [{n,u}] }] }] */
+    var LS_RECENT = 'saidtv_recent';     /* [{ n, u }] most recent first, at most 15 */
+    var box = null, groups = [], gi = 0, ci = 0, side = 'g', gEls = [], cEls = [];
+
+    /* ---- group names: short, Arabic, his words. A brand with no Arabic name he uses keeps its own spelling. ---- */
+    function label(raw) {
+        var t = String(raw || '').replace(/\s+/g, ' ').trim();
+        var up = t.toUpperCase();
+        if (!t) return 'عام';
+        if (t === 'المغرب') return 'مغرب';
+        if (t === 'beIN سبورت') return 'beIN Sport';
+        if (/BEIN/.test(up) || /الجزيرة الرياضية|الجزيرة الرياضه/.test(t) || /AL ?JAZEERA ?SPORT/.test(up)) return 'beIN Sport';
+        if (/^FR\s*\|?\s*G[EÉ]N[EÉ]RALE/.test(up)) return 'فرنسا عام';
+        if (/^FR\s*\|?\s*SPORT/.test(up)) return 'فرنسا رياضة';
+        if (/^FR\s*\|?\s*INFO/.test(up)) return 'فرنسا أخبار';
+        if (/^FR\s*\|?\s*(FILMS?|S[EÉ]RIES?)/.test(up)) return 'فرنسا أفلام';
+        if (/^FR\s*\|?\s*JEUNESSE/.test(up)) return 'فرنسا أطفال';
+        if (/^FR\s*\|?\s*DIVERTISSEMENT/.test(up)) return 'فرنسا ترفيه';
+        if (/^FR\s*\|/.test(up) || /^FRANCE$/.test(up)) return 'فرنسا';
+        if (/^OSN/.test(up)) return 'OSN';
+        if (/^UHD|4K/.test(up) && up.length < 14) return 'UHD';
+        if (/^UEFA|CHAMPIONS/.test(up)) return 'أبطال أوروبا';
+        if (/^AR\s*\|/.test(up)) return t.replace(/^AR\s*\|\s*/i, 'عربية ');
+        /* unclear: his rule is to keep the playlist's own name rather than guess */
+        return t;
+    }
+
+    function lsGet(k, d) { try { var v = localStorage.getItem(k); return v ? JSON.parse(v) : d; } catch (e) { return d; } }
+    function lsSet(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); return true; } catch (e) { return false; } }
+
+    function builtinGroups() {
+        var out = [], byName = {};
+        for (var i = 0; i < CH.length; i++) {
+            var g = label(CH[i].g || '');
+            if (!byName[g]) { byName[g] = { t: g, items: [] }; out.push(byName[g]); }
+            byName[g].items.push({ n: CH[i].n, u: CH[i].u, s: (CH[i].s && CH[i].s.length ? CH[i].s : [CH[i].u]) });
+        }
+        return out;
+    }
+
+    function recentGroup() {
+        var r = lsGet(LS_RECENT, []), items = [], i;
+        for (i = 0; i < r.length && items.length < 15; i++) if (r[i] && r[i].u) items.push({ n: r[i].n, u: r[i].u });
+        return { t: 'شوهد مؤخراً', items: items, recent: 1 };
+    }
+
+    function lists() { return lsGet(LS_LISTS, []); }
+
+    function build() {
+        groups = [];
+        groups.push(recentGroup());
+        var b = builtinGroups(), i, j, L = lists();
+        for (i = 0; i < b.length; i++) groups.push(b[i]);
+        for (i = 0; i < L.length; i++) {
+            var pl = L[i], gs = pl.groups || [];
+            for (j = 0; j < gs.length; j++) groups.push({ t: gs[j].t, items: gs[j].items, list: pl.id });
+        }
+        /* a group with nothing in it is not shown at all */
+        groups = groups.filter(function (g) { return g.items && g.items.length; });
+        if (gi > groups.length - 1) gi = 0;
+    }
+
+    function style(el, css) { el.setAttribute('style', css); return el; }
+
+    function draw() {
+        if (!box) return;
+        var gcol = box.querySelector('#sc-groups'), ccol = box.querySelector('#sc-chans');
+        gcol.innerHTML = ''; ccol.innerHTML = '';
+        gEls = []; cEls = [];
+        for (var i = 0; i < groups.length; i++) {
+            (function (n) {
+                var r = document.createElement('div');
+                r.className = 'sc-g' + (n === gi ? ' sc-on' : '');
+                style(r, 'display:flex;align-items:center;justify-content:space-between;gap:10px;padding:9px 12px;'
+                    + 'border-radius:8px;margin-bottom:3px;font-size:17px;' + (n === gi ? 'background:#1b2b4d;color:#fff;' : 'color:#c9cfda;'));
+                r.innerHTML = '<span style="opacity:.75;font-size:14px">' + groups[n].items.length + '</span>'
+                    + '<span style="flex:1;text-align:right">' + groups[n].t + '</span>';
+                r.addEventListener('click', function (e) { e.preventDefault(); e.stopPropagation(); gi = n; ci = 0; side = 'c'; draw(); }, true);
+                gcol.appendChild(r); gEls.push(r);
+            })(i);
+        }
+        var g = groups[gi] || { items: [] };
+        for (var k = 0; k < g.items.length; k++) {
+            (function (n) {
+                var r = document.createElement('div');
+                r.className = 'sc-c' + (side === 'c' && n === ci ? ' sc-on' : '');
+                style(r, 'display:flex;align-items:center;gap:12px;padding:9px 12px;border-radius:8px;margin-bottom:3px;'
+                    + 'font-size:17px;' + (side === 'c' && n === ci ? 'background:#1b2b4d;color:#fff;' : 'color:#c9cfda;'));
+                r.innerHTML = '<span style="opacity:.7;font-size:14px;min-width:44px">' + (n + 1) + '</span>'
+                    + '<span style="flex:1;text-align:right">' + g.items[n].n + '</span>';
+                r.addEventListener('click', function (e) { e.preventDefault(); e.stopPropagation(); play(n); }, true);
+                ccol.appendChild(r); cEls.push(r);
+            })(k);
+        }
+        var on = (side === 'g' ? gEls[gi] : cEls[ci]);
+        if (on && on.scrollIntoView) { try { on.scrollIntoView({ block: 'nearest' }); } catch (e) { } }
+    }
+
+    function remember(it) {
+        try {
+            var r = lsGet(LS_RECENT, []), out = [], i;
+            out.push({ n: it.n, u: it.u });
+            for (i = 0; i < r.length && out.length < 15; i++) if (r[i].u && r[i].u !== it.u) out.push(r[i]);
+            lsSet(LS_RECENT, out);
+        } catch (e) { }
+    }
+
+    function rawGet(k, d) { try { var v = localStorage.getItem(k); return v === null ? d : v; } catch (e) { return d; } }
+    function rawSet(k, v) { try { localStorage.setItem(k, v); } catch (e) { } }
+    function keyOf(it, srcs) {
+        var t = it.n + '|' + srcs[0], h = 0, i;
+        for (i = 0; i < t.length; i++) h = ((h * 31) + t.charCodeAt(i)) >>> 0;
+        return 'saidtv_src_' + h.toString(36);
+    }
+
+    /* a channel is one row with several sources: start at the one that worked last time, fall through to the next
+       without asking him, and remember the one that played so the next launch starts there */
+    function playSource(it, srcs, key, tries) {
+        if (tries >= srcs.length) {
+            try { Lampa.Noty.show('هذه القناة ما كتخدمش'); } catch (e) { }
+            return;
+        }
+        var start = parseInt(rawGet(key, '0'), 10) || 0;
+        if (start >= srcs.length) start = 0;
+        var idx = (start + tries) % srcs.length;
+        var u = srcs[idx];
+        try { Lampa.Player.play({ title: it.n, url: u }); }
+        catch (e2) { try { Lampa.Player.play({ url: u, title: it.n }); } catch (e3) { } }
+        setTimeout(function () {
+            var v = document.querySelector('video');
+            if (v && (v.readyState >= 2 || v.currentTime > 0)) { rawSet(key, String(idx)); return; }
+            playSource(it, srcs, key, tries + 1);
+        }, 7000);
+    }
+
     function play(i) {
-        var c = CH[i]; if (!c) return;
+        var g = groups[gi]; if (!g) return;
+        var it = g.items[i]; if (!it) return;
+        var srcs = (it.s && it.s.length) ? it.s : (it.u ? [it.u] : []);
+        if (!srcs.length) return;
+        remember(it);
+        var key = keyOf(it, srcs);
         close();
-        try { Lampa.Player.play({ title: c.n, url: c.u }); return; } catch (e) { }
-        try { Lampa.Player.play({ url: c.u, title: c.n }); return; } catch (e2) { }
-        try { Lampa.Noty.show('تعذّر تشغيل القناة'); } catch (e3) { }
+        playSource(it, srcs, key, 0);
     }
-    function focusTo(i) {
-        var k;
-        if (!items.length) return;
-        if (i < 0) i = 0;
-        if (i > items.length - 1) i = items.length - 1;
-        idx = i;
-        for (k = 0; k < items.length; k++) items[k].className = (k === i) ? 'sc-item sc-sel' : 'sc-item';
-        try { items[i].scrollIntoView({ block: 'nearest' }); } catch (e) { }
+
+    function move(d) {
+        if (side === 'g') {
+            if (d === 'up' && gi > 0) gi--;
+            else if (d === 'down' && gi < groups.length - 1) gi++;
+            else if (d === 'in') { side = 'c'; ci = 0; }
+            draw(); return;
+        }
+        var n = (groups[gi] || { items: [] }).items.length;
+        if (d === 'up' && ci > 0) ci--;
+        else if (d === 'down' && ci < n - 1) ci++;
+        else if (d === 'out') side = 'g';
+        draw();
     }
+
     function close() {
         if (!box) return;
         try { box.parentNode.removeChild(box); } catch (e) { }
-        box = null; items = []; window.__SAIDTV_CH_OPEN = 0;
+        box = null; window.__SAIDTV_CH_OPEN = 0;
         try { Lampa.Controller.toggle('content'); } catch (e) { }
     }
+
     function open() {
         if (box) { close(); return; }
-        var d = document.createElement('div'), i, it, list;
+        build();
+        side = 'g'; ci = 0;
+        var d = document.createElement('div');
         d.id = 'saidtv-channels';
         d.setAttribute('dir', 'rtl');
         d.setAttribute('style', 'position:fixed;top:0;left:0;right:0;bottom:0;z-index:90000;background:#08090a;'
-            + 'font-family:Arial,Tahoma,sans-serif;color:#f2f2f2;display:flex;flex-direction:column;padding:38px 60px 100px;box-sizing:border-box');
-        d.innerHTML = '<div style="font-size:34px;font-weight:bold;color:#f0c45a;margin-bottom:6px">القنوات</div>'
-            + '<div style="font-size:18px;color:#bdbdbd;margin-bottom:22px">اختر قناة بالأسهم ثم اضغط OK</div>'
-            + '<div id="sc-list" style="flex:1;overflow:auto"></div>';
+            + 'font-family:Arial,Tahoma,sans-serif;color:#f2f2f2;display:flex;flex-direction:column;padding:26px 30px 96px;box-sizing:border-box');
+        d.innerHTML = '<div style="font-size:30px;font-weight:bold;color:#f0c45a;margin-bottom:4px">القنوات</div>'
+            + '<div style="font-size:15px;color:#9aa0aa;margin-bottom:16px">يمين و يسار بين المجموعات و القنوات · OK يشغل</div>'
+            + '<div style="flex:1;display:flex;gap:18px;overflow:hidden;direction:ltr">'
+            + '<div id="sc-groups" style="width:44%;overflow:auto;padding-left:6px;direction:rtl"></div>'
+            + '<div id="sc-chans" style="flex:1;overflow:auto;direction:rtl"></div>'
+            + '</div>';
         document.body.appendChild(d);
         box = d; window.__SAIDTV_CH_OPEN = 1;
-        list = d.querySelector('#sc-list');
-        /* his order, with a heading for each section: المغرب، beIN سبورت، فرنسا، ثم الباقي.
-           A heading is never focusable, so the remote only ever stops on a channel that plays. */
-        var lastGroup = '';
-        for (i = 0; i < CH.length; i++) {
-            if (CH[i].g && CH[i].g !== lastGroup) {
-                lastGroup = CH[i].g;
-                var hd = document.createElement('div');
-                hd.className = 'sc-head';
-                hd.textContent = lastGroup;
-                hd.setAttribute('style', 'font-size:21px;font-weight:bold;color:#f0c45a;margin:18px 0 8px;'
-                    + 'padding-bottom:6px;border-bottom:1px solid rgba(240,196,90,.25)');
-                list.appendChild(hd);
-            }
-            it = document.createElement('div');
-            it.className = 'sc-item';
-            it.textContent = CH[i].n;
-            it.setAttribute('style', 'font-size:24px;padding:12px 16px;border-radius:8px;margin-bottom:4px');
-            (function (n) { it.addEventListener('click', function (e) { e.preventDefault(); e.stopPropagation(); play(n); }, true); })(i);
-            list.appendChild(it);
-            items.push(it);
-        }
-        focusTo(0);
-        return true;
+        draw();
     }
+
+    window.__SAIDTV_OPEN_CHANNELS = open;
+
+    /* ---- his own lists: paste an m3u url, or pick a file; parsed here, kept on this device only ---- */
+    function parseM3U(text) {
+        var lines = String(text || '').split(/\r?\n/), out = [], byT = {}, order = [], cur = null, i, m, name, gt, url;
+        for (i = 0; i < lines.length; i++) {
+            var ln = lines[i].trim();
+            if (!ln) continue;
+            if (ln.indexOf('#EXTINF') === 0) {
+                m = /,(.*)$/.exec(ln); name = m ? m[1].trim() : '';
+                m = /group-title="([^"]*)"/i.exec(ln); gt = m ? m[1] : '';
+                cur = { n: name, g: gt };
+                continue;
+            }
+            if (ln.charAt(0) === '#') continue;
+            url = ln;
+            var it = { n: (cur && cur.n) || url.split('/').pop(), u: url, s: [url] };
+            var t = label(cur && cur.g);
+            if (!byT[t]) { byT[t] = { t: t, items: [] }; order.push(t); }
+            byT[t].items.push(it);
+            cur = null;
+        }
+        var res = [];
+        for (i = 0; i < order.length; i++) res.push(byT[order[i]]);
+        return res;
+    }
+
+    function addList(name, url, groupsParsed) {
+        var all = lists();
+        all.push({ id: 'l' + Date.now(), name: name, url: url || '', at: Date.now(), groups: groupsParsed });
+        lsSet(LS_LISTS, all);
+        build(); gi = 0; side = 'g'; draw();
+    }
+
+    function removeList(id) {
+        var all = lists().filter(function (x) { return x.id !== id; });
+        lsSet(LS_LISTS, all);
+        build(); draw();
+    }
+
+    function refreshList(id) {
+        var all = lists(), i;
+        for (i = 0; i < all.length; i++) {
+            if (all[i].id !== id || !all[i].url) continue;
+            (function (entry) {
+                var x = new XMLHttpRequest();
+                try { x.open('GET', entry.url, true); } catch (e) { return; }
+                try { x.timeout = 20000; } catch (e) { }
+                x.onload = function () {
+                    if (x.status >= 200 && x.status < 300 && x.responseText) {
+                        entry.groups = parseM3U(x.responseText);
+                        entry.at = Date.now();
+                        lsSet(LS_LISTS, all);
+                        build(); draw();
+                        try { Lampa.Noty.show('تحدثت القائمة'); } catch (e) { }
+                    } else { try { Lampa.Noty.show('ما قدرناش نقرا القائمة'); } catch (e) { } }
+                };
+                x.onerror = function () { try { Lampa.Noty.show('ما قدرناش نوصلو للرابط'); } catch (e) { } };
+                try { x.send(); } catch (e) { }
+            })(all[i]);
+        }
+    }
+
+    function addDialog() {
+        var d = document.createElement('div');
+        d.setAttribute('dir', 'rtl');
+        d.setAttribute('style', 'position:fixed;inset:0;z-index:91000;background:rgba(6,7,9,.94);display:flex;'
+            + 'flex-direction:column;align-items:center;justify-content:center;gap:14px;font-family:Arial,Tahoma,sans-serif;color:#f2f2f2');
+        d.innerHTML = '<div style="font-size:24px;font-weight:bold;color:#f0c45a">أضف قائمة</div>'
+            + '<div style="font-size:14px;color:#9aa0aa">حط رابط m3u ولا اختار ملف</div>'
+            + '<input id="sc-url" type="url" placeholder="https://..." style="width:76vw;max-width:640px;padding:12px;'
+            + 'border-radius:10px;border:1px solid #2a2f3a;background:#12151b;color:#fff;font-size:16px" />'
+            + '<div style="display:flex;gap:12px;align-items:center">'
+            + '<button id="sc-add" style="padding:10px 22px;border-radius:10px;border:0;background:#3b7cf6;color:#fff;font-size:16px">زيد</button>'
+            + '<input id="sc-file" type="file" accept=".m3u,.m3u8,text/plain" style="color:#c9cfda;font-size:13px" />'
+            + '<button id="sc-cancel" style="padding:10px 18px;border-radius:10px;border:1px solid #2a2f3a;background:transparent;color:#c9cfda;font-size:15px">حبس</button>'
+            + '</div>';
+        document.body.appendChild(d);
+        var urlEl = d.querySelector('#sc-url'), fileEl = d.querySelector('#sc-file');
+        function done(name, url, text) {
+            var gs = parseM3U(text);
+            if (!gs.length) { try { Lampa.Noty.show('القائمة خاوية'); } catch (e) { } return; }
+            addList(name || 'قائمتي', url, gs);
+            if (d.parentNode) d.parentNode.removeChild(d);
+            try { Lampa.Noty.show('تزادت القائمة'); } catch (e) { }
+        }
+        d.querySelector('#sc-add').addEventListener('click', function (e) {
+            e.preventDefault();
+            var u = (urlEl.value || '').trim();
+            if (!u) return;
+            var x = new XMLHttpRequest();
+            try { x.open('GET', u, true); } catch (e2) { return; }
+            try { x.timeout = 20000; } catch (e3) { }
+            x.onload = function () {
+                if (x.status >= 200 && x.status < 300) done(u.split('/').pop().replace(/\.m3u8?$/i, '') || 'قائمتي', u, x.responseText);
+                else { try { Lampa.Noty.show('ما قدرناش نقرا الرابط'); } catch (e4) { } }
+            };
+            x.onerror = function () { try { Lampa.Noty.show('ما قدرناش نوصلو للرابط'); } catch (e5) { } };
+            try { x.send(); } catch (e6) { }
+        }, true);
+        fileEl.addEventListener('change', function () {
+            var f = fileEl.files && fileEl.files[0];
+            if (!f) return;
+            var fr = new FileReader();
+            fr.onload = function () { done(f.name.replace(/\.m3u8?$/i, ''), '', String(fr.result || '')); };
+            fr.readAsText(f);
+        }, true);
+        d.querySelector('#sc-cancel').addEventListener('click', function (e) {
+            e.preventDefault();
+            if (d.parentNode) d.parentNode.removeChild(d);
+        }, true);
+        try { urlEl.focus(); } catch (e) { }
+    }
+
+    window.__SAIDTV_ADD_LIST = addList;
+    window.__SAIDTV_LISTS = lists;
+
     document.addEventListener('keydown', function (e) {
         if (!box) return;
         var k = e.keyCode;
-        if (k === 38) { focusTo(idx - 1); e.preventDefault(); e.stopPropagation(); }
-        else if (k === 40) { focusTo(idx + 1); e.preventDefault(); e.stopPropagation(); }
-        else if (k === 13) { e.preventDefault(); e.stopPropagation(); play(idx); }
-        else if (k === 27 || k === 8 || k === 37) { e.preventDefault(); e.stopPropagation(); close(); }
+        if (k === 38) { move('up'); e.preventDefault(); e.stopPropagation(); }
+        else if (k === 40) { move('down'); e.preventDefault(); e.stopPropagation(); }
+        else if (k === 39) { move(side === 'g' ? 'in' : 'out'); e.preventDefault(); e.stopPropagation(); }
+        else if (k === 37) { move(side === 'c' ? 'out' : 'in'); e.preventDefault(); e.stopPropagation(); }
+        else if (k === 13) { if (side === 'c') play(ci); else { side = 'c'; ci = 0; draw(); } e.preventDefault(); e.stopPropagation(); }
+        else if (k === 27 || k === 8) { e.preventDefault(); e.stopPropagation(); close(); }
+        else if (k === 82) { addDialog(); e.preventDefault(); e.stopPropagation(); }
     }, true);
-    window.__SAIDTV_OPEN_CHANNELS = open;
+
+    /* the «القنوات» entry in his menu, and the button Lampa adds for it */
     function bind() {
         try {
             var all = document.querySelectorAll('.menu__item'), i, el;
@@ -1474,16 +1726,23 @@
     }
 
     /* anything that can only play through YouTube: an id, a yt: url, a mayt record, a youtube source */
+    /* an 11-character YouTube video id: the catalogue carries one of these and nothing else */
+    function ytId(v) {
+        return typeof v === 'string' && /^[A-Za-z0-9_-]{11}$/.test(v);
+    }
     function isYtItem(x) {
         try {
             if (!x) return false;
-            var u = String(x.url || '');
+            if (typeof x === 'string') return /^yt:/.test(x);
+            var u = String(x.url || x.u || x.link || '');
             if (/^yt:/.test(u)) return true;
-            if (/youtube\.com|youtu\.be/.test(u)) return true;
+            if (/youtube\.com|youtu\.be|ytimg\.com/.test(u)) return true;
             if (x.mayt && x.mayt.id) return true;
-            if (x.yt && x.yt.id) return true;
+            if (x.yt && (x.yt.id || ytId(x.yt))) return true;
             if (x.youtube && (x.youtube.id || x.youtube.url)) return true;
             if (x.source && String(x.source).toLowerCase() === 'youtube') return true;
+            /* the catalogue shape: { id:'lG6ItVD6S5c', t, c, v, s, d, hd } — no url, no mayt, no source */
+            if (ytId(x.id) || ytId(x.v)) return true;
         } catch (e) { }
         return false;
     }
@@ -1500,8 +1759,63 @@
         return d;
     }
     window.__SAIDTV_STRIPYT = stripYt;
+    window.__SAIDTV_ISYT = isYtItem;
+
+    /* ma_yt's own catalogue, filtered at the source: whatever rows it registers see a catalogue with no YouTube
+       item in it while nothing has confirmed those items can play. */
+    (function () {
+        function wrapLines() {
+            try {
+                if (!window.__MAYT_LINES || window.__MAYT_LINES.__saidtvWrapped) return !!window.__MAYT_LINES;
+                var f0 = window.__MAYT_LINES;
+                var f = function () {
+                    var lines = f0.apply(this, arguments) || [], out = [], i, j, ln, res, keep;
+                    for (i = 0; i < lines.length; i++) {
+                        ln = lines[i]; if (!ln) continue;
+                        res = ln.results || [];
+                        keep = [];
+                        for (j = 0; j < res.length; j++) if (!isYtItem(res[j])) keep.push(res[j]);
+                        if (keep.length) { ln.results = keep; out.push(ln); }
+                    }
+                    return out;
+                };
+                f.__saidtvWrapped = 1;
+                window.__MAYT_LINES = f;
+                return true;
+            } catch (e) { return false; }
+        }
+        var n = 0, t = setInterval(function () { if (wrapLines() || ++n > 400) clearInterval(t); }, 300);
+        wrapLines();
+    })();
 
     window.__YTROWS_STATE = function () { return { queued: queued.length, unlocked: unlocked, installed: installed }; };
+
+    /* last resort in the DOM: a YouTube thumbnail means a YouTube card. It is removed, and a row left with nothing
+       is hidden. This catches any path that slipped past the data filter. */
+    (function () {
+        function sweep() {
+            try {
+                if (window.__saidtvYtUnlocked) return;
+                var imgs = document.querySelectorAll('.card img'), i, el, src, card, removed = 0;
+                for (i = 0; i < imgs.length; i++) {
+                    el = imgs[i];
+                    src = String(el.getAttribute('src') || el.getAttribute('data-src') || '');
+                    if (!/ytimg\.com|youtube\.com|youtu\.be/.test(src)) continue;
+                    card = el.closest ? el.closest('.card') : null;
+                    if (card && card.parentNode) { card.parentNode.removeChild(card); removed++; }
+                }
+                if (removed) {
+                    var lines = document.querySelectorAll('.items-line'), k, L;
+                    for (k = 0; k < lines.length; k++) {
+                        L = lines[k];
+                        if (!L.querySelector('.card')) L.style.display = 'none';
+                    }
+                }
+            } catch (e) { }
+        }
+        setInterval(sweep, 800);
+        sweep();
+    })();
 
 
     /* ma_yt only registers its rows when its own YouTube probe passes. Our endpoint is the single judge, so when it
