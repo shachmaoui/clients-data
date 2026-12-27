@@ -5,7 +5,7 @@ on:
       which:
         description: 'akamai datadome (space separated)'
         required: false
-        default: 'akamai datadome'
+        default: 'akamai'
 
 jobs:
   examples:
@@ -26,8 +26,8 @@ jobs:
           for ex in $WHICH; do
             echo "===== $ex ====="
             case "$ex" in
-              akamai) timeout 200 python -m ruyijs.examples akamai --direct --timeout 120 2>&1 | tail -45 || true ;;
-              datadome) timeout 200 python -m ruyijs.examples datadome --direct 2>&1 | tail -45 || true ;;
+              akamai) timeout 200 python -m ruyijs.examples akamai --direct --timeout 120 --output akamai_result.json > akamai.log 2>&1 || true; grep -E '^\s*"(passed|ok|status|stage|finalTitle|title|bytes|page|homepage|url|steps|totalMarks|marks|errors|error|answer|result|realPage|homeStatus|homeTitle|homeLength|htmlLength|challenge|bm_sc|time)"' akamai.log | head -30; echo ---; head -30 akamai.log | cut -c1-200 ;;
+              datadome) timeout 200 python -m ruyijs.examples datadome --direct 2>&1 | tail -12 || true ;;
               *) echo "skip $ex" ;;
             esac
             echo "===== end $ex ====="
