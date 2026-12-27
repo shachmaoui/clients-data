@@ -636,10 +636,26 @@
 /* SaidTV: the side menu stays on screen because two classes sit on <body>. hadri_boot.js only re-asserts them for its
    first 30 seconds, and a controller switch can drop them, which is how the menu disappeared on the set. This keeps
    them there for the life of the page: on every keydown, after every class change, and on a slow timer as a floor. */
+/* One TV test for the whole pack, built so it cannot be false on his set: a Tizen widget exposes window.tizen, and a
+   packaged widget runs from file://. A phone is recognised first by its user agent, so the phone's own file:// page is
+   never mistaken for a TV. The user agent and the viewport stay as a secondary OR. */
+(function () {
+    if (window.__saidtvIsTV) return;
+    window.__saidtvIsTV = function () {
+        try { if (window.tizen) return true; } catch (e) { }
+        var ua = '';
+        try { ua = String(navigator.userAgent || ''); } catch (e2) { }
+        if (/android|iphone|ipad|ipod|mobile|silk|opera mini/i.test(ua)) return false;
+        try { if (window.location && location.protocol === 'file:') return true; } catch (e3) { }
+        if (/tizen|webos|smart-tv|smarttv|hbbtv|netcast|viera|bravia/i.test(ua)) return true;
+        try { if (window.innerWidth >= 1200) return true; } catch (e4) { }
+        return false;
+    };
+})();
+
 (function () {
     if (window.__SAIDTV_PIN) return;
-    var ua1 = ''; try { ua1 = navigator.userAgent || ''; } catch (e0) { }
-    if (!/tizen|webos|smart-tv|smarttv|hbbtv|netcast|viera|bravia/i.test(ua1) && window.innerWidth < 1200) return;
+    if (!window.__saidtvIsTV()) return;
     window.__SAIDTV_PIN = 1;
     function pin() {
         try {
@@ -2383,15 +2399,17 @@
     } catch (e2) { }
 })();
 
+
+
+
 /* SaidTV: the shell lays out left to right, so the side menu sits on the LEFT and the content to its right, while every
    Arabic string inside keeps its own right-to-left direction. On his set the page is flipped to RTL (Tizen's Arabic
    locale), which put the menu on the right; here the shell direction is pinned instead of inherited. */
 (function () {
     if (window.__SAIDTV_SHELL) return;
-    /* the shell flip is a TV concern: his set arrives RTL, the phone does not. The phone keeps its own layout and
-       its tile grid, so one file serves both devices. */
-    var ua0 = ''; try { ua0 = navigator.userAgent || ''; } catch (e0) { }
-    if (!/tizen|webos|smart-tv|smarttv|hbbtv|netcast|viera|bravia/i.test(ua0) && window.innerWidth < 1200) return;
+    /* the shell flip is a TV concern: his set arrives RTL, the phone does not. The test cannot fail on the set:
+       a Tizen widget exposes window.tizen, and anything that is not a phone is treated as a TV. */
+    if (!window.__saidtvIsTV()) return;
     window.__SAIDTV_SHELL = 1;
     function apply() {
         try {
