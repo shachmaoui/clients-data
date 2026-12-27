@@ -632,3 +632,85 @@
  * the screen and removes it whenever it appears.
  */
 !function(){"use strict";var e="ar-fix-style";function t(){try{var e=document.getElementById("arabic-subs-diag");e&&e.parentNode&&e.parentNode.removeChild(e)}catch(e){}}function a(){try{if(document.getElementById(e))return;var t=document.createElement("style");t.id=e,t.type="text/css";t.appendChild(document.createTextNode('#arabic-subs-diag{display:none !important;visibility:hidden !important;}html,body,body *{font-family:"LampaArabicSubs","Segoe UI","SegoeUI",Roboto,Arial,sans-serif !important;}')),(document.head||document.getElementsByTagName("head")[0]).appendChild(t)}catch(e){}}if(a(),t(),setInterval(t,1500),window.Lampa&&Lampa.Listener&&Lampa.Listener.follow)try{Lampa.Listener.follow("app",function(e){e&&"ready"===e.type&&(a(),t())})}catch(e){}}();
+/* SaidTV: the remote, independent of Lampa's controller.
+   On his TV the controller sits in 'menu' (the menu is pinned), so a handler that only works in 'items_line' looks
+   dead. This one takes the arrows whatever the controller says: the first press moves into the rows, the next ones
+   walk the cards, and Enter fires the card's own hover:enter, which is what opens the film. Left at the edge of a row
+   is handed back to Lampa so the menu still works. */
+(function () {
+    if (window.__SAIDTV_REMOTE) return;
+    window.__SAIDTV_REMOTE = 1;
+
+    function ctrl() { try { return Lampa.Controller.enabled().name || ''; } catch (e) { return ''; } }
+
+    function cards() {
+        var out = [], all = document.querySelectorAll('.items-line .card'), i, r;
+        for (i = 0; i < all.length; i++) {
+            r = all[i].getBoundingClientRect();
+            if (r.width > 40 && r.height > 40) out.push(all[i]);
+        }
+        return out;
+    }
+
+    function focused() {
+        return document.querySelector('.items-line .card.selector') || null;
+    }
+
+    function setFocus(el) {
+        var i, old = document.querySelectorAll('.card.selector');
+        for (i = 0; i < old.length; i++) { old[i].classList.remove('selector'); old[i].classList.remove('selector--focus'); }
+        el.classList.add('selector');
+        el.classList.add('selector--focus');
+        try { el.scrollIntoView({ block: 'nearest', inline: 'nearest' }); } catch (e) { try { el.scrollIntoView(false); } catch (e2) { } }
+        return true;
+    }
+
+    function move(dir) {
+        var cur = focused(), list = cards(), best = null, bestScore = 1e9, i, e, r, q, dx, dy, ok, score;
+        if (!cur) return list.length ? setFocus(list[0]) : false;   /* first press lands in the rows */
+        r = cur.getBoundingClientRect();
+        for (i = 0; i < list.length; i++) {
+            e = list[i];
+            if (e === cur) continue;
+            q = e.getBoundingClientRect();
+            dx = q.left - r.left; dy = q.top - r.top;
+            ok = false; score = 0;
+            if (dir === 'right') { ok = Math.abs(dy) < 60 && dx > 60; score = dx + Math.abs(dy) * 3; }
+            if (dir === 'left') { ok = Math.abs(dy) < 60 && dx < -60; score = -dx + Math.abs(dy) * 3; }
+            if (dir === 'down') { ok = dy > 60 && Math.abs(dx) < 420; score = dy + Math.abs(dx); }
+            if (dir === 'up') { ok = dy < -60 && Math.abs(dx) < 420; score = -dy + Math.abs(dx); }
+            if (ok && score < bestScore) { bestScore = score; best = e; }
+        }
+        if (!best) return false;
+        return setFocus(best);
+    }
+
+    function openCard(c) {
+        var before = '';
+        try { before = Lampa.Activity.active().component; } catch (e) { }
+        try { c.dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true })); } catch (e2) { try { c.click(); } catch (e3) { } }
+        setTimeout(function () {
+            var now = '';
+            try { now = Lampa.Activity.active().component; } catch (e) { }
+            if (now && now !== before) return;
+            try { c.classList.add('selector'); Lampa.Controller.toggle('content'); Lampa.Controller.enter(); } catch (e) { }
+        }, 350);
+    }
+
+    document.addEventListener('keydown', function (e) {
+        var k = e.keyCode;
+        if (k !== 37 && k !== 38 && k !== 39 && k !== 40 && k !== 13) return;
+        if (window.__SAIDTV_CH_OPEN) return;                 /* the channel list owns the keys while it is open */
+        if (ctrl() === 'items_line') return;                 /* the package's own module already handles that state */
+        if (k === 13) {
+            var c = focused();
+            if (c) {
+                e.preventDefault(); e.stopPropagation();
+                openCard(c);
+            }
+            return;
+        }
+        var dir = k === 39 ? 'right' : k === 37 ? 'left' : k === 40 ? 'down' : 'up';
+        if (move(dir)) { e.preventDefault(); e.stopPropagation(); }
+    }, true);
+})();
