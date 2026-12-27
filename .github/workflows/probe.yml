@@ -3,9 +3,9 @@ on:
   workflow_dispatch:
     inputs:
       tests:
-        description: JSON tests
+        description: JSON tests (optional; else saidtv/probe-tests.json)
         required: false
-        default: '[]'
+        default: ''
 jobs:
   probe:
     runs-on: ubuntu-latest
@@ -17,7 +17,10 @@ jobs:
         run: |
           python3 - <<'PY'
           import os, json, urllib.request, urllib.error
-          tests = json.loads(os.environ.get('TESTS') or '[]')
+          raw = (os.environ.get('TESTS') or '').strip()
+          if not raw:
+              raw = open('saidtv/probe-tests.json', encoding='utf-8').read()
+          tests = json.loads(raw)
           UA = 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36'
           out = []
           for t in tests:
