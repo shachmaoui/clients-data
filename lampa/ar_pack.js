@@ -704,10 +704,15 @@
     }
 
     function setFocus(el) {
-        var i, old = document.querySelectorAll('.card.selector');
-        for (i = 0; i < old.length; i++) { old[i].classList.remove('selector'); old[i].classList.remove('selector--focus'); }
+        var i, old = document.querySelectorAll('.card.selector, .card.focus, .card.selector--focus');
+        for (i = 0; i < old.length; i++) {
+            old[i].classList.remove('selector');
+            old[i].classList.remove('selector--focus');
+            old[i].classList.remove('focus');
+        }
         el.classList.add('selector');
         el.classList.add('selector--focus');
+        el.classList.add('focus');
         try { el.scrollIntoView({ block: 'nearest', inline: 'nearest' }); } catch (e) { try { el.scrollIntoView(false); } catch (e2) { } }
         return true;
     }
@@ -781,13 +786,15 @@
         return true;
     }
 
+    window.__saidtvMove = function (dir) { return move(dir); };
+
     document.addEventListener('keydown', function (e) {
         var k = e.keyCode;
         if (k !== 37 && k !== 38 && k !== 39 && k !== 40 && k !== 13) return;
         if (window.__SAIDTV_CH_OPEN) return;                 /* the channel list owns the keys while it is open */
         /* right, while focus is still in the menu, must land on the first card of the current row. The package's own
            items_line controller does not make that jump on a TV, which left the remote stuck in the menu. */
-        if (k === 39 && ctrl() === 'menu') {
+        if (k === 39 && ctrl() === 'menu' && !focused()) {
             var first = cards();
             if (first.length) {
                 e.preventDefault(); e.stopPropagation();
@@ -2450,7 +2457,9 @@
         st.id = 'saidtv-shell-css';
         st.appendChild(document.createTextNode(
             'html,body{direction:ltr !important}'
-            + '.menu,.main,.activity,.items-line,.items-line__body{direction:ltr !important}'
+            /* the menu is not positioned absolutely: it is a flex child of .scroll__body, and in RTL the first child
+               lands on the right. The flex container is what has to run ltr, not just html and body. */
+            + '.menu,.main,.activity,.items-line,.items-line__body,.scroll__body,.scroll{direction:ltr !important}'
             /* text keeps its own right-to-left reading, but the item box is not flipped again: flipping it inside an
                ltr shell made the icon and the label collide */
             + '.menu__text,.card__title,.items-line__title,.items-line__head,.sc-c,.sc-g,'
@@ -2459,4 +2468,136 @@
         ));
         (document.head || document.documentElement).appendChild(st);
     } catch (e2) { }
+})();
+
+/* SaidTV card dressing, from the render he approved: label pill on the poster, count beside each section title, a ring
+   and a play button on the selected card, and a third row peeking. One accent variable, built into the sheet as text
+   because the TV engine has no CSS custom properties. The sheet is re-appended after every render because Lampa appends
+   its own as it goes. */
+(function () {
+    if (window.__SAIDTV_DRESS) return;
+    if (!window.__saidtvIsTV || !window.__saidtvIsTV()) return;
+    window.__SAIDTV_DRESS = 1;
+    var ACCENT = '#3b7cf6';          /* one line: yellow would be #f0c45a */
+    var st = null;
+    function css() {
+        return ''
+            + '.app .items-line .card{position:relative !important;border-radius:14px !important;overflow:hidden !important}'
+            + '.app .items-line .card > .card__title,.app .items-line .card > .card__subtitle{'
+            + '  position:absolute !important;left:8px !important;right:8px !important;bottom:8px !important;top:auto !important;'
+            + '  margin:0 !important;padding:5px 10px !important;border-radius:999px !important;'
+            + '  background:rgba(8,10,14,.72) !important;color:#eef2f8 !important;font-size:13px !important;'
+            + '  line-height:1.25 !important;white-space:nowrap !important;overflow:hidden !important;'
+            + '  text-overflow:ellipsis !important;text-align:center !important;direction:rtl !important;'
+            + '  transform:none !important;height:auto !important;z-index:5 !important}'
+            + '.app .items-line .card.focus{box-shadow:0 0 0 3px ' + ACCENT + ', 0 10px 28px rgba(0,0,0,.55) !important}'
+            + '.app .items-line .card.focus:after{content:"" !important;position:absolute !important;left:50% !important;'
+            + '  top:50% !important;width:54px !important;height:54px !important;margin:-27px 0 0 -27px !important;'
+            + '  border-radius:50% !important;background:' + ACCENT + ' !important;opacity:.92 !important;z-index:6 !important}'
+            + '.app .items-line .card.focus:before{content:"" !important;position:absolute !important;left:50% !important;'
+            + '  top:50% !important;width:0 !important;height:0 !important;margin:-11px 0 0 -6px !important;z-index:7 !important;'
+            + '  border-left:18px solid #fff !important;border-top:11px solid transparent !important;'
+            + '  border-bottom:11px solid transparent !important}'
+            + '.saidtv-count{display:inline-block;margin-left:10px;padding:2px 9px;border-radius:999px;'
+            + '  background:rgba(255,255,255,.10);color:#cfd8e6;font-size:13px;vertical-align:middle;direction:ltr}';
+    }
+    function ensure() {
+        try {
+            if (!st) { st = document.createElement('style'); st.id = 'saidtv-dress-css'; }
+            st.textContent = css();
+            var head = document.head || document.documentElement;
+            if (st.parentNode !== head || head.lastChild !== st) head.appendChild(st);
+        } catch (e) { }
+    }
+    ensure();
+    setInterval(ensure, 700);
+
+    function badge() {
+        try {
+            var lines = document.querySelectorAll('.items-line'), i;
+            for (i = 0; i < lines.length; i++) {
+                var ln = lines[i];
+                if (ln.__saidtvCount) continue;
+                var title = ln.querySelector('.items-line__title, .items-line__head');
+                var cards = ln.querySelectorAll('.card');
+                if (!title || !cards.length) continue;
+                var b = document.createElement('span');
+                b.className = 'saidtv-count';
+                b.textContent = String(cards.length);
+                title.appendChild(b);
+                ln.__saidtvCount = 1;
+            }
+        } catch (e) { }
+    }
+    badge();
+    setInterval(badge, 1000);
+
+    /* One pass, written onto the elements themselves so no later stylesheet can win: the pill pinned to the poster's
+       bottom edge, and the ring plus the play button on the focused card only. */
+    function dressPass() {
+        try {
+            var cards = document.querySelectorAll('.items-line .card'), i, card, view, t, cr, vr;
+            for (i = 0; i < cards.length; i++) {
+                card = cards[i];
+                card.style.setProperty('position', 'relative', 'important');
+                card.style.setProperty('overflow', 'hidden', 'important');
+                card.style.setProperty('border-radius', '14px', 'important');
+                view = card.querySelector('.card__view');
+                t = card.querySelector('.card__title');
+                if (!view || !t) continue;
+                cr = card.getBoundingClientRect(); vr = view.getBoundingClientRect();
+                if (!cr.height || !vr.height) continue;
+                t.style.setProperty('position', 'absolute', 'important');
+                t.style.setProperty('left', '8px', 'important');
+                t.style.setProperty('right', '8px', 'important');
+                t.style.setProperty('top', Math.round(vr.bottom - cr.top) + 'px', 'important');
+                t.style.setProperty('margin-top', '-34px', 'important');
+                t.style.setProperty('margin-bottom', '0', 'important');
+                t.style.setProperty('padding', '5px 10px', 'important');
+                t.style.setProperty('border-radius', '999px', 'important');
+                t.style.setProperty('background', 'rgba(8,10,14,.72)', 'important');
+                t.style.setProperty('color', '#eef2f8', 'important');
+                t.style.setProperty('font-size', '13px', 'important');
+                t.style.setProperty('line-height', '1.25', 'important');
+                t.style.setProperty('white-space', 'nowrap', 'important');
+                t.style.setProperty('overflow', 'hidden', 'important');
+                t.style.setProperty('text-overflow', 'ellipsis', 'important');
+                t.style.setProperty('text-align', 'center', 'important');
+                t.style.setProperty('direction', 'rtl', 'important');
+                t.style.setProperty('z-index', '5', 'important');
+                t.style.setProperty('height', 'auto', 'important');
+                /* Lampa hides the title once the poster has loaded; the pill needs it back */
+                t.style.setProperty('display', 'block', 'important');
+                t.style.setProperty('visibility', 'visible', 'important');
+                t.style.setProperty('opacity', '1', 'important');
+
+                /* the ring and the play button, on the focused card only */
+                var on = card.classList.contains('focus') || card.classList.contains('selector--focus');
+                if (on) {
+                    card.style.setProperty('box-shadow', '0 0 0 3px ' + ACCENT + ', 0 10px 28px rgba(0,0,0,.55)', 'important');
+                    if (!card.__saidtvPlay) {
+                        var b = document.createElement('div');
+                        b.className = 'saidtv-play';
+                        b.setAttribute('style', 'position:absolute;left:50%;top:50%;width:54px;height:54px;margin:-27px 0 0 -27px;'
+                            + 'border-radius:50%;background:' + ACCENT + ';opacity:.92;z-index:6;pointer-events:none');
+                        var tri = document.createElement('div');
+                        tri.setAttribute('style', 'position:absolute;left:50%;top:50%;width:0;height:0;margin:-11px 0 0 -6px;'
+                            + 'border-left:18px solid #fff;border-top:11px solid transparent;border-bottom:11px solid transparent');
+                        b.appendChild(tri);
+                        card.appendChild(b);
+                        card.__saidtvPlay = 1;
+                    }
+                } else {
+                    card.style.setProperty('box-shadow', 'none', 'important');
+                    if (card.__saidtvPlay) {
+                        var old = card.querySelector('.saidtv-play');
+                        if (old && old.parentNode) old.parentNode.removeChild(old);
+                        card.__saidtvPlay = 0;
+                    }
+                }
+            }
+        } catch (e) { }
+    }
+    dressPass();
+    setInterval(dressPass, 400);
 })();
