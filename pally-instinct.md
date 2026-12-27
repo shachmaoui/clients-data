@@ -432,3 +432,8 @@ https://raw.githubusercontent.com/shachmaoui/clients-data/main/lampa/saidtv.lamp
 
 - المفتاح خرج من الريبو: keystore.b64 تحيد، و تعوّض بـsecret سميتو KEYSTORE_B64. 8 ملفات ديال workflows و ci/scripts/lecture_103.sh ولات كتحل المفتاح من الـsecret فـ$RUNNER_TEMP و كتمسحو من بعد. ما كاين حتى توكن و لا باسورد فالريبو.
 - البناء التجريبي ما دارش: GitHub Actions واقف على الأداء (payments failed / spending limit). خاص سعيد يصلح Billing قبل أي بناء.
+
+## 2026-12-27 15:52 (instinct)
+
+- سكريبت البناء المحلي ci/build-and-sign.sh تقوّى: الكيستور كيتحل غير فمرحلة التوقيع و كيتمسح فكل خروج، الـzip كيتحقق بالـsha256 قبل البناء، و المفتاح ما كيدخلش لبيئة البناء. زيد الـworkflow ديال السيرفر الخاص كيتحقق من الشهادة حسب التطبيق.
+- تسجلات شهادات التوقيع ف ci/signing-certificates.md: SaidTV/HadriTV = 1805c1d6…830d8e (مقروءة من 4 APKs مشرين)، Lecture Nostra = 65ca948b…، و ClientsTV و Remote Control مازال ما تقراوش.
