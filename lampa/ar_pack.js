@@ -936,7 +936,7 @@
     if (window.__SAIDTV_MENU) return;
     window.__SAIDTV_MENU = 1;
     var ROWS = ['أفلام مغربية', 'مسرحيات مغربية', 'أفلام عربية', 'مسلسلات عربية', 'مسرحيات عربية', 'أفلام أجنبية مترجمة', 'وثائقيات'];
-    var ALLOWED = { 'الرئيسية': 1, 'القنوات': 1, 'الإعدادات': 1 };
+    var ALLOWED = { 'الرئيسية': 1, 'القنوات': 1, 'يوتيوب مغربي': 1, 'الإعدادات': 1 };
     var i;
     for (i = 0; i < ROWS.length; i++) ALLOWED[ROWS[i]] = 1;
     function icon() { return '<div class="menu__ico"><svg><use xlink:href="#sprite-folder"></use></svg></div>'; }
@@ -1025,24 +1025,293 @@
 })();
 
 
-/* SaidTV: one build, two layouts. Below 900px the menu shrinks, the cards go two per row with taller posters. */
+
+
+
+/* SaidTV v6: the phone design he approved, done in the pack so it arrives by in-app update.
+   Portrait: top bar, one hero card, rows of three posters with the title under the poster, and a bottom bar of five.
+   Landscape (phone only): his full menu with the blue pill on the open section, five posters across.
+   Every rule sits inside a max-width:1200px block, so a TV viewport never sees any of it. */
 (function () {
     if (window.__SAIDTV_LAYOUT) return;
     window.__SAIDTV_LAYOUT = 1;
-    var css = '@media (max-width: 900px){'
-        + '.menu{width:150px !important}'
-        + '.menu .menu__text{font-size:14px !important}'
-        + '.menu .menu__ico{width:26px !important}'
-        + '.menu .menu__item{min-height:44px !important}'
-        + '.head .head__title{font-size:15px !important}'
-        + '.items-line .card{width:calc((100vw - 150px)/2 - 46px) !important}'
-        + '.items-line .card__img{height:calc(((100vw - 150px)/2 - 46px) * 1.45) !important}'
-        + '.items-line__title{font-size:17px !important;margin:10px 0 6px !important}'
+    var BLUE = '#3b7cf6', BG = '#0a0b0d';
+
+    var css = ''
+        + '.saidtv-bar,.saidtv-hero{display:none !important}'
+        + '@media (max-width: 1200px){'
+        + 'body,html{background:' + BG + ' !important}'
+        + '.head__title,.head .head__title{color:' + BLUE + ' !important;font-weight:bold}'
+        + '.items-line__head{display:flex !important;justify-content:flex-end !important;align-items:center}'
+        + '.items-line__title{color:#fff !important;font-weight:bold !important;text-align:right !important;'
+        + 'direction:rtl !important;margin-right:0 !important}'
+        + '.card{background:transparent !important;border-radius:0 !important;overflow:visible !important}'
+        + '.card__img{border-radius:14px !important;overflow:hidden !important;background:#12141a !important}'
+        + '.card__title{background:transparent !important;color:#fff !important;font-weight:normal !important;'
+        + 'text-align:center !important;padding:9px 2px 0 !important;font-size:13px !important;line-height:1.3}'
+        + '.card.focus .card__img{outline:2px solid ' + BLUE + ' !important;outline-offset:0 !important}'
+        + '.ard-band{display:none !important}'
+        + '.card[data-ard-band] .card__title,.card .card__title{display:block !important;visibility:visible !important;'
+        + 'opacity:1 !important;position:static !important;height:auto !important}'
+        + '.card__view::after{display:none !important}'
+        + '.items-line__more{display:none !important}'
+        + '.items-line{height:auto !important;margin-bottom:10px !important}'
+        + '.items-line .scroll,.items-line__body{height:auto !important;min-height:0 !important}'
+        + '.saidtv-bar{direction:rtl}'
+        + '.menu__item:hover .menu__text,.menu__item.focus .menu__text,.menu__item.saidtv-cur .menu__text{color:#fff !important}'
+        + '.menu__item:hover .menu__ico svg,.menu__item.focus .menu__ico svg,.menu__item.saidtv-cur .menu__ico svg{'
+        + 'color:' + BLUE + ' !important;fill:' + BLUE + ' !important}'
+        /* the hero card */
+        + '.saidtv-hero{display:none;margin:6px 14px 22px;border-radius:22px;position:relative;overflow:hidden;'
+        + 'background:radial-gradient(120% 90% at 88% 0%,rgba(59,124,246,.30),rgba(59,124,246,0) 60%),#0e1015;'
+        + 'border:1px solid rgba(255,255,255,.06);padding:16px}'
+        + '.saidtv-hero__in{display:flex;align-items:center;gap:14px;min-height:150px}'
+        + '.saidtv-hero__poster{width:96px;min-width:96px;height:134px;border-radius:12px;overflow:hidden;background:#12141a}'
+        + '.saidtv-hero__poster img{width:100%;height:100%;object-fit:cover;display:block}'
+        + '.saidtv-hero__right{flex:1;display:flex;flex-direction:column;align-items:flex-end;gap:12px;direction:rtl}'
+        + '.saidtv-hero__row{display:flex;align-items:center;gap:14px;direction:rtl}'
+        + '.saidtv-hero__title{color:#fff;font-size:21px;font-weight:bold;line-height:1.3;text-align:right}'
+        + '.saidtv-hero__play{width:38px;height:38px;border-radius:50%;background:' + BLUE + ';display:flex;'
+        + 'align-items:center;justify-content:center;box-shadow:0 0 0 8px rgba(59,124,246,.12)}'
+        + '.saidtv-hero__play svg{width:16px;height:16px;fill:#fff;margin-left:2px}'
+        + '.saidtv-hero__badge{border:1px solid rgba(59,124,246,.75);color:#dbe6ff;border-radius:12px;'
+        + 'padding:5px 12px;font-size:12px;background:rgba(59,124,246,.10)}'
+        /* the bottom bar */
+        + '.saidtv-bar{display:none;position:fixed;left:0;right:0;bottom:0;height:74px;z-index:120;'
+        + 'background:#0c0e12;border-top:1px solid rgba(255,255,255,.07);align-items:center;justify-content:space-around}'
+        + '.saidtv-bar__it{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;'
+        + 'color:#9aa0aa;font-size:11px;line-height:1;flex:1;height:100%}'
+        + '.saidtv-bar__it svg{width:23px;height:23px;stroke:currentColor;fill:none;stroke-width:1.7;'
+        + 'stroke-linecap:round;stroke-linejoin:round}'
+        + '.saidtv-bar__it.on{color:' + BLUE + '}'
+        + '}'
+        /* phone, portrait: no rail, the bottom bar does the navigating */
+        + '@media (max-width: 900px) and (orientation: portrait){'
+        + '.wrap__left{display:none !important}'
+        + '.wrap__content{transform:none !important;width:100vw !important;left:0 !important;margin-left:0 !important}'
+        + '.saidtv-hero{display:block !important}'
+        + '.saidtv-bar{display:flex !important}'
+        + '.items-line:last-of-type{margin-bottom:96px !important}'
+        + '.items-line{padding:0 14px !important}'
+        + '.items-line .card{width:calc((100vw - 28px - 28px)/3) !important}'
+        + '.items-line .card__img{height:calc(((100vw - 28px - 28px)/3) * 1.38) !important}'
+        + '.items-line__title{font-size:19px !important;margin:16px 0 10px !important}'
+        + '}'
+        /* phone, landscape: his full menu, five across */
+        + '@media (min-width: 700px) and (max-width: 1200px) and (orientation: landscape){'
+        + '.wrap__left{width:255px !important;min-width:255px !important}'
+        + '.wrap__content{transform:none !important;width:calc(100vw - 255px) !important;left:0 !important;margin-left:0 !important}'
+        + '.menu{width:100% !important;background:#0a0b0d !important;padding-top:6px}'
+        + '.menu .menu__item{position:relative;border-radius:14px;margin:1px 10px;padding:7px 12px !important;min-height:0 !important;'
+        + 'height:auto !important}'
+        + '.menu .menu__text{white-space:nowrap !important}'
+        + '.menu .menu__item.saidtv-cur{background:' + BLUE + ' !important}'
+        + '.menu .menu__item.saidtv-cur .menu__text,.menu .menu__item.saidtv-cur .menu__ico svg{color:#fff !important;fill:#fff !important}'
+        + '.menu .menu__text{font-size:13px !important}'
+        + '.items-line{padding:0 16px !important}'
+        + '.items-line .card{width:calc((100vw - 255px - 32px - 56px)/5) !important}'
+        + '.items-line .card__img{height:calc(((100vw - 255px - 32px - 56px)/5) * 1.38) !important}'
+        + '.items-line__title{font-size:18px !important}'
+        + '.saidtv-bar{display:none}'
+        + '}'
+        /* the menu opened from «المزيد» on a phone in portrait */
+        + '@media (max-width: 900px) and (orientation: portrait){'
+        + 'body.saidtv-veil .wrap__content{visibility:hidden !important}'
+        + 'body.saidtv-more .wrap__left{display:block !important;position:fixed;top:0;left:0;right:0;bottom:74px;'
+        + 'width:100vw !important;min-width:0 !important;z-index:110;background:#0a0b0d !important;overflow-y:auto}'
+        + 'body.saidtv-more .menu{display:block !important;width:100% !important;padding:10px 0}'
+        + 'body.saidtv-more .menu .menu__item{padding:14px 20px !important;font-size:16px !important}'
         + '}';
     var st = document.createElement('style');
     st.id = 'saidtv-layout';
     st.appendChild(document.createTextNode(css));
     (document.head || document.documentElement).appendChild(st);
+
+    var ICO = {
+        home: '<path d="M3 11.2 12 4l9 7.2"/><path d="M5.5 10v9h13v-9"/>',
+        tv: '<rect x="3" y="5" width="18" height="12" rx="2"/><path d="M9 20h6"/>',
+        film: '<rect x="3" y="5" width="18" height="14" rx="2"/><path d="M8 5v14M16 5v14M3 10h5M16 10h5M3 14h5M16 14h5"/>',
+        series: '<rect x="3" y="5" width="18" height="14" rx="2"/><path d="M10 9.5l5 2.5-5 2.5z"/>',
+        more: '<rect x="4" y="4" width="6.5" height="6.5" rx="1.5"/><rect x="13.5" y="4" width="6.5" height="6.5" rx="1.5"/><rect x="4" y="13.5" width="6.5" height="6.5" rx="1.5"/><rect x="13.5" y="13.5" width="6.5" height="6.5" rx="1.5"/>'
+    };
+    var BAR = [
+        { k: 'home', t: 'الرئيسية', i: 'home' },
+        { k: 'channels', t: 'القنوات', i: 'tv' },
+        { k: 'row:أفلام مغربية', t: 'أفلام', i: 'film' },
+        { k: 'row:مسلسلات عربية', t: 'مسلسلات', i: 'series' },
+        { k: 'more', t: 'المزيد', i: 'more' }
+    ];
+
+    function menuItem(match) {
+        var items = document.querySelectorAll('.menu .menu__item'), i, txt;
+        for (i = 0; i < items.length; i++) {
+            txt = (items[i].textContent || '').trim();
+            if (txt.indexOf(match) !== -1) return items[i];
+        }
+        return null;
+    }
+
+    function scrollToRow(title) {
+        try {
+            var titles = document.querySelectorAll('.items-line__title'), i, t;
+            for (i = 0; i < titles.length; i++) {
+                t = (titles[i].textContent || '').replace(/[0-9]+\s*$/, '').trim();
+                if (t === title) {
+                    titles[i].scrollIntoView({ block: 'start' });
+                    try { Lampa.Controller.toggle('content'); } catch (e) { }
+                    return true;
+                }
+            }
+        } catch (e) { }
+        return false;
+    }
+
+    function barClick(k, el) {
+        try {
+            var all = document.querySelectorAll('.saidtv-bar__it'), i;
+            for (i = 0; i < all.length; i++) all[i].classList.remove('on');
+            if (el) el.classList.add('on');
+            if (k === 'more') {
+                document.body.classList.toggle('saidtv-more');
+                return;
+            }
+            document.body.classList.remove('saidtv-more');
+            if (k === 'home') {
+                var sc = document.querySelector('.scroll');
+                if (sc) sc.scrollTop = 0;
+                try { Lampa.Controller.toggle('content'); } catch (e) { }
+                return;
+            }
+            if (k === 'channels') {
+                if (typeof window.__SAIDTV_OPEN_CHANNELS === 'function') window.__SAIDTV_OPEN_CHANNELS();
+                return;
+            }
+            if (k.indexOf('row:') === 0) scrollToRow(k.slice(4));
+        } catch (e) { }
+    }
+
+    /* one listener on the document: Lampa stops mouse events on the way down, so a per-element handler
+       never sees the tap. Capture on the document always does. */
+    function wire() {
+        if (window.__saidtvWire) return;
+        window.__saidtvWire = 1;
+        document.addEventListener('click', function (e) {
+            var t = e.target, it = t && t.closest ? t.closest('.saidtv-bar__it') : null;
+            if (it) { e.preventDefault(); barClick(it.getAttribute('data-k'), it); return; }
+            var h = t && t.closest ? t.closest('.saidtv-hero') : null;
+            if (h && h.__saidtvCard) {
+                e.preventDefault();
+                try { h.__saidtvCard.dispatchEvent(new MouseEvent('click', { bubbles: true })); } catch (err) { }
+            }
+        }, true);
+    }
+
+    function buildBar() {
+        if (document.querySelector('.saidtv-bar')) return;
+        var bar = document.createElement('div');
+        bar.className = 'saidtv-bar';
+        BAR.forEach(function (b, i) {
+            var d = document.createElement('div');
+            d.className = 'saidtv-bar__it' + (i === 0 ? ' on' : '');
+            d.innerHTML = '<svg viewBox="0 0 24 24">' + ICO[b.i] + '</svg><span>' + b.t + '</span>';
+            d.setAttribute('data-k', b.k);
+            bar.appendChild(d);
+        });
+        (document.body || document.documentElement).appendChild(bar);
+    }
+
+    function buildHero() {
+        if (document.querySelector('.saidtv-hero')) return;
+        var line = document.querySelector('.items-line'), card, img, title, host;
+        if (!line) return;
+        card = line.querySelector('.card');
+        if (!card) return;
+        host = line.parentElement;
+        if (!host) return;
+        img = card.querySelector('img.card__img') || card.querySelector('.card__img img');
+        title = (card.querySelector('.card__title') || {}).textContent || '';
+        var hero = document.createElement('div');
+        hero.className = 'saidtv-hero';
+        hero.innerHTML = '<div class="saidtv-hero__in">'
+            + '<div class="saidtv-hero__poster">' + (img ? '<img src="' + img.getAttribute('src') + '">' : '') + '</div>'
+            + '<div class="saidtv-hero__right">'
+            + '<div class="saidtv-hero__row"><div class="saidtv-hero__title"></div>'
+            + '<div class="saidtv-hero__play"><svg viewBox="0 0 24 24"><path d="M7 4l13 8-13 8z"/></svg></div></div>'
+            + '<div class="saidtv-hero__badge"></div>'
+            + '</div></div>';
+        hero.querySelector('.saidtv-hero__title').textContent = title.trim();
+        var badge = line.querySelector('.items-line__title');
+        hero.querySelector('.saidtv-hero__badge').textContent = badge
+            ? badge.textContent.replace(/[0-9]+$/, '').trim() : '';
+        hero.__saidtvCard = card;
+        host.insertBefore(hero, line);
+    }
+
+    function mark(li) {
+        try {
+            var all = document.querySelectorAll('.menu .menu__item'), i;
+            for (i = 0; i < all.length; i++) all[i].classList.remove('saidtv-cur');
+            if (li) li.classList.add('saidtv-cur');
+        } catch (e) { }
+    }
+
+    function tidy() {
+        try {
+            if (window.innerWidth > 1200) return;
+            /* the channels panel is translucent: hide the home behind it so it reads as one screen */
+            var head = document.querySelector('.head__title');
+            if (head && (head.textContent || '').trim() !== 'SaidTV') head.textContent = 'SaidTV';
+            var veil = (document.body.textContent || '').indexOf('اختر قناة بالأسهم') !== -1;
+            if (veil !== document.body.classList.contains('saidtv-veil'))
+                document.body.classList.toggle('saidtv-veil', veil);
+            var col = document.querySelector('.wrap__left'), i, els;
+            if (!col) return;
+            els = col.querySelectorAll('*');
+            for (i = 0; i < els.length; i++) {
+                if ((els[i].textContent || '').indexOf('SaidTV') !== -1 && !els[i].closest('.menu__item')
+                    && !els[i].querySelector('.menu__item') && els[i].children.length <= 2)
+                    els[i].style.display = 'none';
+            }
+        } catch (e) { }
+    }
+
+    function tick() {
+        try {
+            if (window.innerWidth > 1200) return;
+            tidy();
+            var items = document.querySelectorAll('.menu .menu__item'), i, t, L, n, b, cur = null;
+            for (i = 0; i < items.length; i++) {
+                if (items[i].classList.contains('saidtv-cur')) cur = items[i];
+                if (items[i].__saidtvBound) continue;
+                items[i].__saidtvBound = 1;
+                items[i].addEventListener('click', function () {
+                    mark(this);
+                    document.body.classList.remove('saidtv-more');
+                }, true);
+            }
+            if (!cur && items.length) mark(items[0]);
+            var lines = document.querySelectorAll('.items-line');
+            for (i = 0; i < lines.length; i++) {
+                L = lines[i];
+                t = L.querySelector('.items-line__title');
+                if (!t || t.querySelector('.saidtv-count')) continue;
+                n = L.querySelectorAll('.card').length;
+                if (!n) continue;
+                b = document.createElement('span');
+                b.className = 'saidtv-count';
+                b.textContent = String(n);
+                b.setAttribute('style', 'display:inline-block;margin:0 9px 0 0;min-width:24px;padding:2px 7px;'
+                    + 'border-radius:12px;background:#3b7cf6;color:#fff;font-size:12px;font-weight:normal;'
+                    + 'text-align:center;vertical-align:middle');
+                t.appendChild(b);
+            }
+            buildBar();
+            buildHero();
+            wire();
+        } catch (e) { }
+    }
+    setInterval(tick, 1000);
+    setTimeout(tick, 500);
 })();
 
 /* SaidTV: the keys on every screen, not only the home rows. The film page's buttons, the player's play/pause and
@@ -1109,4 +1378,283 @@
             }
         }
     }, true);
+})();
+
+/* SaidTV: a YouTube row only appears when the resolver answers for it. No dead cards, no bot-check message.
+   The absence is never cached for long: the probe runs again every ten minutes, so a resolver that is down for a
+   day costs the rows for that day and nothing more. */
+(function () {
+    if (window.__SAIDTV_YTROWS) return;
+    window.__SAIDTV_YTROWS = 1;
+
+    var EP = 'https://script.google.com/macros/s/AKfycbwrcCdyOJennjN_qbVio3P95Z1FlFvLaP29vpWQFpj5i8K_NRuYamxaX-ZYgF40qy9H/exec';
+    var queued = [], unlocked = false, probing = false, installed = false;
+
+    function install() {
+        if (installed) return true;
+        try {
+            if (!window.Lampa || !Lampa.ContentRows || typeof Lampa.ContentRows.add !== 'function') return false;
+            var orig = Lampa.ContentRows.add;
+            Lampa.ContentRows.add = function (row) {
+                try {
+                    if (!unlocked && row && typeof row.name === 'string' && row.name.indexOf('mayt_') === 0) {
+                        queued.push({ row: row, orig: orig, self: this });
+                        return;
+                    }
+                } catch (e) { }
+                return orig.apply(this, arguments);
+            };
+            installed = true;
+            return true;
+        } catch (e) { return false; }
+    }
+
+    function flush() {
+        var i, q;
+        for (i = 0; i < queued.length; i++) {
+            q = queued[i];
+            try { q.orig.call(q.self, q.row); } catch (e) { }
+        }
+        queued = [];
+        try { if (window.Lampa && Lampa.Activity && Lampa.Activity.active() && Lampa.Activity.active().component === 'main') Lampa.Activity.refresh(); } catch (e) { }
+    }
+
+    function probe(then) {
+        if (probing) return;
+        probing = true;
+        var x = null, done = false;
+        function fin(ok) { if (done) return; done = true; probing = false; then(ok); }
+        try { x = new XMLHttpRequest(); } catch (e) { return fin(false); }
+        try { x.open('GET', EP + '?action=resolve&id=WZfTUIJzEZg', true); } catch (e2) { return fin(false); }
+        try { x.timeout = 9000; } catch (e3) { }
+        x.onload = function () {
+            var ok = false;
+            try { var d = JSON.parse(x.responseText); ok = !!(d && d.ok && d.hls); } catch (e4) { }
+            fin(ok);
+        };
+        x.onerror = function () { fin(false); };
+        x.ontimeout = function () { fin(false); };
+        try { x.send(); } catch (e5) { fin(false); }
+    }
+
+    window.__YTROWS_STATE = function () { return { queued: queued.length, unlocked: unlocked, installed: installed }; };
+
+
+    /* ma_yt only registers its rows when its own YouTube probe passes. Our endpoint is the single judge, so when it
+       answers we register those rows ourselves, from the same catalogue ma_yt already loaded. */
+    function addOurRows() {
+        try {
+            if (!window.__MAYT_LINES || !window.Lampa || !Lampa.ContentRows || typeof Lampa.ContentRows.add !== 'function') return 0;
+            var lines = window.__MAYT_LINES() || [], i, n = 0;
+            for (i = 0; i < lines.length; i++) {
+                (function (ln, idx) {
+                    if (!ln || !ln.results || !ln.results.length) return;
+                    try {
+                        Lampa.ContentRows.add({
+                            name: 'saidtv_yt_' + idx,
+                            title: ln.title,
+                            index: 0.55 + idx * 0.01,
+                            screen: ['main'],
+                            call: function () { return ln; }
+                        });
+                        n++;
+                    } catch (e) { }
+                })(lines[i], i);
+            }
+            try { if (Lampa.Activity.active() && Lampa.Activity.active().component === 'main') Lampa.Activity.refresh(); } catch (e2) { }
+            return n;
+        } catch (e) { return 0; }
+    }
+
+    window.__SAIDTV_ADDROWS = function () { return addOurRows(); };
+
+    /* after the one repaint, the rows must be registered before the home paints: poll for ma_yt's catalogue and add
+       them as soon as it exists. */
+    try {
+        if (window.sessionStorage && sessionStorage.getItem('saidtv_yt_rows')) {
+            var early = 0;
+            var et = setInterval(function () {
+                early++;
+                var n = addOurRows();
+                if (n > 0 || early > 20) clearInterval(et);
+            }, 300);
+        }
+    } catch (e) { }
+
+
+    function cycle() {
+        install();
+        probe(function (ok) {
+            if (ok) {
+                if (!unlocked) { unlocked = true; flush(); }
+                var nAdd = addOurRows();
+                /* rows registered after the home was painted need one repaint: reload once per session */
+                try {
+                    if (nAdd > 0 && !sessionStorage.getItem('saidtv_yt_rows')) {
+                        sessionStorage.setItem('saidtv_yt_rows', '1');
+                        location.reload();
+                        return;
+                    }
+                } catch (e) { }
+            } else {
+                unlocked = false;   /* a resolver that comes back re-opens the rows by itself */
+            }
+            setTimeout(cycle, 10 * 60 * 1000);
+        });
+    }
+
+    var tries = 0;
+    var t = setInterval(function () {
+        if (install() || ++tries > 200) { clearInterval(t); cycle(); }
+    }, 150);
+})();
+
+/* SaidTV: the YouTube catalogue, only when the resolver answers. It is a menu entry with its own list — the same
+   pattern as «القنوات» — so nothing on the home ever promises a film that cannot play. A card that the resolver
+   refuses says so once, in Arabic. */
+(function () {
+    if (window.__SAIDTV_YTROWS2) return;
+    window.__SAIDTV_YTROWS2 = 1;
+
+    var EP = 'https://script.google.com/macros/s/AKfycbwrcCdyOJennjN_qbVio3P95Z1FlFvLaP29vpWQFpj5i8K_NRuYamxaX-ZYgF40qy9H/exec';
+    var box = null, items = [], idx = 0, entries = [];
+
+    function ctrl() { try { return Lampa.Controller.enabled().name || ''; } catch (e) { return ''; } }
+    function catalogue() {
+        try { return (window.__MAYT_LINES && window.__MAYT_LINES()) || []; } catch (e) { return []; }
+    }
+    function playUrl(url, title) {
+        try { Lampa.Player.play({ title: title || 'فيديو', url: url }); return true; } catch (e) { }
+        try { Lampa.Player.play({ url: url, title: title || 'فيديو' }); return true; } catch (e2) { }
+        return false;
+    }
+    function resolve(id, cb) {
+        var x = null, done = false;
+        function fin(u) { if (done) return; done = true; cb(u || ''); }
+        try { x = new XMLHttpRequest(); } catch (e) { return fin(''); }
+        try { x.open('GET', EP + '?action=resolve&id=' + encodeURIComponent(id), true); } catch (e2) { return fin(''); }
+        try { x.timeout = 9000; } catch (e3) { }
+        x.onload = function () { try { var d = JSON.parse(x.responseText); if (d && d.ok && d.hls) return fin(d.hls); } catch (e4) { } fin(''); };
+        x.onerror = function () { fin(''); };
+        x.ontimeout = function () { fin(''); };
+        try { x.send(); } catch (e5) { fin(''); }
+    }
+    function openItem(it) {
+        if (!it || !it.id) return;
+        resolve(it.id, function (url) {
+            if (url) { close(); playUrl(url, it.title); return; }
+            try { Lampa.Noty.show('هذا الفيلم ما كيتشغلش من هنا'); } catch (e) { }
+        });
+    }
+    function mark(i) {
+        var k;
+        if (!items.length) return;
+        if (i < 0) i = 0;
+        if (i > items.length - 1) i = items.length - 1;
+        idx = i;
+        for (k = 0; k < items.length; k++) items[k].className = (k === i) ? 'sc-item sc-sel' : 'sc-item';
+        try { items[i].scrollIntoView({ block: 'nearest' }); } catch (e) { }
+    }
+    function close() {
+        if (!box) return;
+        try { box.parentNode.removeChild(box); } catch (e) { }
+        box = null; items = []; window.__SAIDTV_CH_OPEN = 0;
+        try { Lampa.Controller.toggle('content'); } catch (e) { }
+    }
+    function open() {
+        if (box) { close(); return; }
+        var lines = catalogue(), flat = [], i, j, d, list, it;
+        for (i = 0; i < lines.length; i++) {
+            var res = (lines[i] && lines[i].results) || [];
+            for (j = 0; j < res.length; j++) {
+                var c = res[j];
+                flat.push({ id: (c.mayt && c.mayt.id) || String(c.id || '').replace(/^yt:/, ''), title: c.title, group: lines[i].title });
+            }
+        }
+        entries = flat;
+        if (!flat.length) { try { Lampa.Noty.show('ما كاين حتى فيديو'); } catch (e) { } return; }
+        d = document.createElement('div');
+        d.id = 'saidtv-yt';
+        d.setAttribute('dir', 'rtl');
+        d.setAttribute('style', 'position:fixed;top:0;left:0;right:0;bottom:0;z-index:90000;background:rgba(8,9,10,.97);'
+            + 'font-family:Arial,Tahoma,sans-serif;color:#f2f2f2;display:flex;flex-direction:column;padding:38px 60px;box-sizing:border-box');
+        d.innerHTML = '<div style="font-size:34px;font-weight:bold;color:#f0c45a;margin-bottom:6px">يوتيوب مغربي</div>'
+            + '<div style="font-size:18px;color:#bdbdbd;margin-bottom:22px">اختر بالأسهم ثم اضغط OK</div>'
+            + '<div id="yt-list" style="flex:1;overflow:auto"></div>';
+        document.body.appendChild(d);
+        box = d; window.__SAIDTV_CH_OPEN = 1;
+        list = d.querySelector('#yt-list');
+        for (i = 0; i < flat.length; i++) {
+            it = document.createElement('div');
+            it.className = 'sc-item';
+            it.textContent = flat[i].title;
+            it.setAttribute('style', 'font-size:22px;padding:10px 14px;border-radius:8px;margin-bottom:4px');
+            (function (n) { it.addEventListener('click', function (e) { e.preventDefault(); e.stopPropagation(); openItem(entries[n]); }, true); })(i);
+            list.appendChild(it);
+            items.push(it);
+        }
+        mark(0);
+    }
+    window.__SAIDTV_OPEN_YT = open;
+
+    document.addEventListener('keydown', function (e) {
+        if (!box) return;
+        var k = e.keyCode;
+        if (k === 38) { mark(idx - 1); e.preventDefault(); e.stopPropagation(); }
+        else if (k === 40) { mark(idx + 1); e.preventDefault(); e.stopPropagation(); }
+        else if (k === 13) { e.preventDefault(); e.stopPropagation(); openItem(entries[idx]); }
+        else if (k === 27 || k === 8 || k === 37) { e.preventDefault(); e.stopPropagation(); close(); }
+    }, true);
+
+    function gate() {
+        var x = null, done = false;
+        function fin(ok) {
+            if (done) return; done = true;
+            if (ok) {
+                /* the menu may not exist yet: keep trying until the entry is in */
+                var n = 0;
+                var t2 = setInterval(function () { addButton(); if (window.__SAIDTV_YT_MENU || ++n > 30) clearInterval(t2); }, 1000);
+            } else dropButton();
+            setTimeout(gate, 10 * 60 * 1000);
+        }
+        try { x = new XMLHttpRequest(); } catch (e) { return fin(false); }
+        try { x.open('GET', EP + '?action=resolve&id=WZfTUIJzEZg', true); } catch (e2) { return fin(false); }
+        try { x.timeout = 9000; } catch (e3) { }
+        x.onload = function () { var ok = false; try { var d = JSON.parse(x.responseText); ok = !!(d && d.ok && d.hls); } catch (e4) { } fin(ok); };
+        x.onerror = function () { fin(false); };
+        x.ontimeout = function () { fin(false); };
+        try { x.send(); } catch (e5) { fin(false); }
+    }
+    function addButton() {
+        try {
+            if (window.__SAIDTV_YT_MENU) return;
+            if (!window.Lampa || !Lampa.Menu || typeof Lampa.Menu.addButton !== 'function') return;
+            Lampa.Menu.addButton('يوتيوب مغربي', '<svg viewBox="0 0 24 24" width="26" height="26" fill="currentColor"><path d="M8 5v14l11-7z"/></svg>', open);
+            window.__SAIDTV_YT_MENU = 1;
+            setTimeout(function () {
+                var all = document.querySelectorAll('.menu__item'), i, el;
+                for (i = 0; i < all.length; i++) {
+                    el = all[i];
+                    if ((el.textContent || '').indexOf('يوتيوب مغربي') >= 0 && !el.__saidtvYt) {
+                        el.__saidtvYt = 1;
+                        el.addEventListener('click', function (e) { e.preventDefault(); e.stopPropagation(); open(); }, true);
+                    }
+                }
+            }, 600);
+        } catch (e) { }
+    }
+    function dropButton() {
+        try {
+            var all = document.querySelectorAll('.menu__item'), i, el;
+            for (i = 0; i < all.length; i++) {
+                el = all[i];
+                if ((el.textContent || '').indexOf('يوتيوب مغربي') >= 0) el.style.display = 'none';
+            }
+        } catch (e) { }
+    }
+    var tries = 0;
+    var t = setInterval(function () {
+        if (window.Lampa && Lampa.Menu) { clearInterval(t); gate(); }
+        else if (++tries > 200) clearInterval(t);
+    }, 150);
 })();
