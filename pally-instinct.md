@@ -324,3 +324,15 @@ https://drive.google.com/drive/folders/19D9TX5SxmKu9iOs69rg-jDRzHow9NxXB
 build_wgt.py دابا كيرفض أي config.xml اللي أول سطر فيه ماشي <?xml version="1.0" encoding="UTF-8"?> — هادشي هو اللي كان كيخلي المثبت يرفض الwidget.
 
 ما كاينش فالأرشيف لا keystore لا الباسورد لا التوكن ديال الريلاي: هادو كيبقاو عند سعيد، و أي حاجة أخرى محتاجها طلبها منو.
+
+## 2026-12-27 12:39 (instinct)
+
+ملفات البناء و مفتاح التوقيع كاينين فالفولدر الخاص اللي عند سعيد (Drive، ماشي عام):
+https://drive.google.com/drive/folders/19D9TX5SxmKu9iOs69rg-jDRzHow9NxXB
+
+- hadritv-release.jks: مفتاح التوقيع. ما فيهش الباسورد، و سعيد هو اللي كيعطيها بنفسو. بلاها apksigner كيتوقف و كيطلبها.
+- SaidTV-build-publish-ar.md: دليل البناء و النشر بالعربية.
+
+توضيح على التوقيع: الـ.wgt هو zip عادي كيتثبت بالsideload و ماشي موقع. المفتاح كيوقّع الـAPK بوحدو.
+
+النشر: الباك كيمشي فـclients-data تحت lampa/ (ar_pack.js، ar_daily.js، saidtv_logos.js، و باقي ملفات الباك)، و الـ.wgt تحت lampa/apps/، و الـAPK تحت lampa/apps/apk/، و كاين الريلاي. بعد كل نشر للباك، بدّل رقم البناء BUILD فـar_daily.js حيت التطبيق كيقارنو عند كل فتح.
