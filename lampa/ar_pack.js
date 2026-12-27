@@ -1,4 +1,4 @@
-/* build 20261299b — marker bump for the one-open device test on 1.6.1 */
+/* build 20261299c — TV remote fix (right from menu) + marker for the one-open test */
 /*! Lampa ar_pack (rows) - F1 arabic search */
 /*=p:core=*//*!
  * Lampa: أفلام و مسلسلات عربية يومية — public Arabic catalog addon (ES5)
@@ -702,7 +702,18 @@
         var k = e.keyCode;
         if (k !== 37 && k !== 38 && k !== 39 && k !== 40 && k !== 13) return;
         if (window.__SAIDTV_CH_OPEN) return;                 /* the channel list owns the keys while it is open */
-        if (ctrl() === 'items_line') return;                 /* the package's own module already handles that state */
+        /* right, while focus is still in the menu, must land on the first card of the current row. The package's own
+           items_line controller does not make that jump on a TV, which left the remote stuck in the menu. */
+        if (k === 39 && ctrl() === 'menu') {
+            var first = cards();
+            if (first.length) {
+                e.preventDefault(); e.stopPropagation();
+                setFocus(first[0]);
+                try { Lampa.Controller.toggle('content'); } catch (e1) { }
+                return;
+            }
+        }
+        if (ctrl() === 'items_line' && focused()) return;    /* a card already has focus: the package handles the move */
         if (k === 13) {
             var c = focused();
             if (c) {
