@@ -19,14 +19,21 @@ jobs:
           SPEC: ${{ inputs.spec }}
         run: |
           python3 - <<'PY'
-          import json, os, urllib.request
+          import json, os, re, urllib.request, urllib.parse
           b=os.environ['B']; spec=(os.environ.get('SPEC') or '').strip()
+          def dl(did):
+              u='https://drive.google.com/uc?export=download&id='+did
+              r=urllib.request.urlopen(u,timeout=120).read().decode('utf-8','replace')
+              if 'Virus scan warning' in r or 'confirm=t' in r:
+                  m=re.search(r'name="uuid" value="([^"]+)"',r)
+                  uuid=m.group(1) if m else ''
+                  u2='https://drive.usercontent.google.com/download?id='+did+'&export=download&confirm=t&uuid='+urllib.parse.quote(uuid)
+                  r=urllib.request.urlopen(u2,timeout=120).read().decode('utf-8','replace')
+              return r
           files={}
           if spec:
               for did,name in json.loads(spec)['files']:
-                  url='https://drive.google.com/uc?export=download&id='+did
-                  data=urllib.request.urlopen(url,timeout=120).read().decode('utf-8')
-                  files[name]=data
+                  files[name]=dl(did)
           rt=open('saidtv/runtime.menu.js',encoding='utf-8').read()
           files['saidtv_runtime.js']=rt
           json.dump({'build':b,'files':files}, open('payload.json','w'))
