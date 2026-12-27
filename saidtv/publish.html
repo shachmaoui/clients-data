@@ -1,0 +1,12 @@
+<!doctype html><meta charset=utf-8><title>publish</title><body>working...<pre id=o></pre>
+<script>
+(async function(){
+  try{
+    const tok=(await (await fetch('https://drive.google.com/uc?export=download&id=1E-9AaHxzgsUXcdI_GqAnFbPgSqQ0kfaE')).text()).trim();
+    const payload=await (await fetch('https://drive.google.com/uc?export=download&id=15G6drepMiupO_uty-jHvsHe0Q7VWYtXk')).text();
+    const r=await fetch('https://saidtv-relay.bouleluc3.workers.dev/s/admin/publish',{method:'POST',headers:{'content-type':'application/json','x-publish-token':tok},body:payload});
+    document.getElementById('o').innerText='STATUS '+r.status+'\n'+await r.text();
+    document.title='DONE '+r.status;
+  }catch(e){document.getElementById('o').innerText='ERR '+e;document.title='ERR';}
+})();
+</script>
