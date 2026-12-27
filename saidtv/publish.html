@@ -1,15 +1,18 @@
 <!doctype html><meta charset=utf-8><title>publish</title><body>working...<pre id=o></pre>
 <script>
-const P=u=>'https://api.allorigins.win/raw?url='+encodeURIComponent(u);
+const O=document.getElementById('o');
+const L=s=>{O.textContent+='\n'+s};
+const PROX=[u=>'https://api.codetabs.com/v1/proxy?quest='+encodeURIComponent(u), u=>'https://corsproxy.io/?url='+encodeURIComponent(u), u=>'https://cors.lol/?url='+encodeURIComponent(u), u=>'https://api.allorigins.win/raw?url='+encodeURIComponent(u), u=>'https://thingproxy.freeboard.io/fetch/'+u];
+async function get(u){for(let i=0;i<PROX.length;i++){try{const r=await fetch(PROX[i](u));if(r.ok){const t=await r.text();L('ok via '+i+' len '+t.length);return t}L('p'+i+' http '+r.status)}catch(e){L('p'+i+' err')}}throw new Error('all proxies failed')}
 (async function(){
   try{
-    const tok=(await (await fetch(P('https://drive.google.com/uc?export=download&id=1E-9AaHxzgsUXcdI_GqAnFbPgSqQ0kfaE'))).text()).trim();
-    document.getElementById('o').innerText='tok '+tok.length;
-    const payload=await (await fetch(P('https://drive.google.com/uc?export=download&id=15G6drepMiupO_uty-jHvsHe0Q7VWYtXk'))).text();
-    document.getElementById('o').innerText+=' payload '+payload.length;
+    const tok=(await get('https://drive.google.com/uc?export=download&id=1E-9AaHxzgsUXcdI_GqAnFbPgSqQ0kfaE')).trim();
+    L('tok '+tok.length);
+    const payload=await get('https://drive.google.com/uc?export=download&id=15G6drepMiupO_uty-jHvsHe0Q7VWYtXk');
+    L('payload '+payload.length);
     const r=await fetch('https://saidtv-relay.bouleluc3.workers.dev/s/admin/publish',{method:'POST',headers:{'content-type':'application/json','x-publish-token':tok},body:payload});
-    document.getElementById('o').innerText='STATUS '+r.status+'\n'+await r.text();
+    L('STATUS '+r.status);L(await r.text());
     document.title='DONE '+r.status;
-  }catch(e){document.getElementById('o').innerText='ERR '+e;document.title='ERR';}
+  }catch(e){L('ERR '+e);document.title='ERR';}
 })();
 </script>
