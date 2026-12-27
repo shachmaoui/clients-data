@@ -632,6 +632,37 @@
  * the screen and removes it whenever it appears.
  */
 !function(){"use strict";var e="ar-fix-style";function t(){try{var e=document.getElementById("arabic-subs-diag");e&&e.parentNode&&e.parentNode.removeChild(e)}catch(e){}}function a(){try{if(document.getElementById(e))return;var t=document.createElement("style");t.id=e,t.type="text/css";t.appendChild(document.createTextNode('#arabic-subs-diag{display:none !important;visibility:hidden !important;}html,body,body *{font-family:"LampaArabicSubs","Segoe UI","SegoeUI",Roboto,Arial,sans-serif !important;}')),(document.head||document.getElementsByTagName("head")[0]).appendChild(t)}catch(e){}}if(a(),t(),setInterval(t,1500),window.Lampa&&Lampa.Listener&&Lampa.Listener.follow)try{Lampa.Listener.follow("app",function(e){e&&"ready"===e.type&&(a(),t())})}catch(e){}}();
+
+/* SaidTV: the side menu stays on screen because two classes sit on <body>. hadri_boot.js only re-asserts them for its
+   first 30 seconds, and a controller switch can drop them, which is how the menu disappeared on the set. This keeps
+   them there for the life of the page: on every keydown, after every class change, and on a slow timer as a floor. */
+(function () {
+    if (window.__SAIDTV_PIN) return;
+    var ua1 = ''; try { ua1 = navigator.userAgent || ''; } catch (e0) { }
+    if (!/tizen|webos|smart-tv|smarttv|hbbtv|netcast|viera|bravia/i.test(ua1) && window.innerWidth < 1200) return;
+    window.__SAIDTV_PIN = 1;
+    function pin() {
+        try {
+            var b = document.body;
+            if (!b) return;
+            if (b.className.indexOf('menu--always') < 0) b.classList.add('menu--always');
+            if (b.className.indexOf('menu--open') < 0) b.classList.add('menu--open');
+        } catch (e) { }
+    }
+    window.__saidtvPinMenu = pin;
+    pin();
+    document.addEventListener('keydown', function () { pin(); }, true);
+    document.addEventListener('keyup', function () { pin(); }, true);
+    try {
+        var mo = new MutationObserver(function () { pin(); });
+        var start = function () {
+            try { if (document.body) mo.observe(document.body, { attributes: true, attributeFilter: ['class'] }); } catch (e) { }
+        };
+        if (document.body) start(); else document.addEventListener('DOMContentLoaded', start, true);
+    } catch (e2) { }
+    setInterval(pin, 1000);
+})();
+
 /* SaidTV: the remote, independent of Lampa's controller.
    On his TV the controller sits in 'menu' (the menu is pinned), so a handler that only works in 'items_line' looks
    dead. This one takes the arrows whatever the controller says: the first press moves into the rows, the next ones
@@ -697,6 +728,43 @@
         }, 350);
     }
 
+
+    var lastCard = null;
+
+    /* focus back to the side menu. The controller is switched, but the menu is kept up by the pin, not by the
+       controller: if the engine drops the classes as it activates the menu, they go straight back on. */
+    function toMenu() {
+        var cur = focused(), title = '', items, i, el, pick = null, old, j;
+        try {
+            var host = cur && cur.closest ? cur.closest('.items-line') : null;
+            host = host && host.parentNode;
+            while (host && !title) {
+                var h = host.querySelector ? host.querySelector('.items-line__title, .items-line__head') : null;
+                if (h) title = (h.textContent || '').replace(/\s+/g, ' ').trim();
+                host = host.parentNode;
+            }
+        } catch (e) { }
+        items = document.querySelectorAll('.menu__item');
+        for (i = 0; i < items.length; i++) {
+            el = items[i];
+            if (el.style.display === 'none') continue;
+            var row = el.getAttribute('data-saidtv-row') || '';
+            if (title && row && (title.indexOf(row) >= 0 || row.indexOf(title) >= 0)) { pick = el; break; }
+        }
+        if (!pick) pick = document.querySelector('.menu__item.selector');
+        if (!pick) for (i = 0; i < items.length; i++) { if (items[i].style.display !== 'none') { pick = items[i]; break; } }
+        if (!pick) return false;
+        old = document.querySelectorAll('.menu__item.selector');
+        for (j = 0; j < old.length; j++) old[j].classList.remove('selector');
+        old = document.querySelectorAll('.card.selector, .card.selector--focus');
+        for (j = 0; j < old.length; j++) { old[j].classList.remove('selector'); old[j].classList.remove('selector--focus'); }
+        pick.classList.add('selector');
+        lastCard = cur || lastCard;
+        try { Lampa.Controller.toggle('menu'); } catch (e2) { }
+        try { if (window.__saidtvPinMenu) window.__saidtvPinMenu(); } catch (e3) { }
+        return true;
+    }
+
     document.addEventListener('keydown', function (e) {
         var k = e.keyCode;
         if (k !== 37 && k !== 38 && k !== 39 && k !== 40 && k !== 13) return;
@@ -707,12 +775,26 @@
             var first = cards();
             if (first.length) {
                 e.preventDefault(); e.stopPropagation();
-                setFocus(first[0]);
+                var back = null, i2;
+                if (lastCard && lastCard.parentNode) {
+                    for (i2 = 0; i2 < first.length; i2++) if (first[i2] === lastCard) { back = lastCard; break; }
+                }
+                setFocus(back || first[0]);
                 try { Lampa.Controller.toggle('content'); } catch (e1) { }
+                try { if (window.__saidtvPinMenu) window.__saidtvPinMenu(); } catch (e4) { }
                 return;
             }
         }
-        if (ctrl() === 'items_line' && focused()) return;    /* a card already has focus: the package handles the move */
+        /* A card already has focus: the package handles right, down and Enter. Left and up at the edge of the rows are
+           ours, because on his TV the package never leaves the row and the menu becomes unreachable. */
+        if (ctrl() === 'items_line' && focused()) {
+            if (k === 39 || k === 40 || k === 13) return;
+            if (k === 37 || k === 38) {
+                if (move(k === 37 ? 'left' : 'up')) { e.preventDefault(); e.stopPropagation(); return; }
+                if (toMenu()) { e.preventDefault(); e.stopPropagation(); }
+                return;
+            }
+        }
         if (k === 13) {
             var c = focused();
             if (c) {
@@ -904,35 +986,58 @@
 
     function style(el, css) { el.setAttribute('style', css); return el; }
 
+    /* The list is built once per group and then only its two highlight rows change. Rebuilding the whole panel on
+       every D-pad press was the cost on his set: 133 nodes added and 122 removed per key. */
+    var listSig = '', gBase = [], cBase = [];
+
     function drawList() {
         if (!box) return;
         var gcol = box.querySelector('#sc-groups'), ccol = box.querySelector('#sc-chans');
-        gcol.innerHTML = ''; ccol.innerHTML = '';
-        gEls = []; cEls = [];
-        for (var i = 0; i < groups.length; i++) {
-            (function (n) {
-                var r = document.createElement('div');
-                r.className = 'sc-g' + (n === gi ? ' sc-on' : '');
-                style(r, 'display:flex;align-items:center;justify-content:space-between;gap:10px;padding:9px 12px;'
-                    + 'border-radius:8px;margin-bottom:3px;font-size:17px;' + (n === gi ? 'background:#1b2b4d;color:#fff;' : 'color:#c9cfda;'));
-                r.innerHTML = '<span style="opacity:.75;font-size:14px">' + groups[n].items.length + '</span>'
-                    + '<span style="flex:1;text-align:right">' + groups[n].t + '</span>';
-                r.addEventListener('click', function (e) { e.preventDefault(); e.stopPropagation(); gi = n; ci = 0; side = 'c'; draw(); }, true);
-                gcol.appendChild(r); gEls.push(r);
-            })(i);
-        }
+        if (!gcol || !ccol) return;
         var g = groups[gi] || { items: [] };
-        for (var k = 0; k < g.items.length; k++) {
-            (function (n) {
-                var r = document.createElement('div');
-                r.className = 'sc-c' + (side === 'c' && n === ci ? ' sc-on' : '');
-                style(r, 'display:flex;align-items:center;gap:12px;padding:9px 12px;border-radius:8px;margin-bottom:3px;'
-                    + 'font-size:17px;' + (side === 'c' && n === ci ? 'background:#1b2b4d;color:#fff;' : 'color:#c9cfda;'));
-                r.innerHTML = '<span style="opacity:.7;font-size:14px;min-width:44px">' + (n + 1) + '</span>'
-                    + '<span style="flex:1;text-align:right">' + g.items[n].n + '</span>';
-                r.addEventListener('click', function (e) { e.preventDefault(); e.stopPropagation(); play(n); }, true);
-                ccol.appendChild(r); cEls.push(r);
-            })(k);
+        var sig = groups.length + '|' + gi + '|' + g.items.length + '|' + (g.items[0] ? g.items[0].n : '');
+        if (sig !== listSig) {
+            listSig = sig;
+            gcol.innerHTML = ''; ccol.innerHTML = '';
+            gEls = []; cEls = []; gBase = []; cBase = [];
+            var i;
+            for (i = 0; i < groups.length; i++) {
+                (function (n) {
+                    var r = document.createElement('div');
+                    r.className = 'sc-g';
+                    gBase[n] = 'display:flex;align-items:center;justify-content:space-between;gap:10px;padding:9px 12px;'
+                        + 'border-radius:8px;margin-bottom:3px;font-size:17px;';
+                    style(r, gBase[n]);
+                    r.innerHTML = '<span style="opacity:.75;font-size:14px">' + groups[n].items.length + '</span>'
+                        + '<span style="flex:1;text-align:right">' + groups[n].t + '</span>';
+                    r.addEventListener('click', function (e) { e.preventDefault(); e.stopPropagation(); gi = n; ci = 0; side = 'c'; draw(); }, true);
+                    gcol.appendChild(r); gEls.push(r);
+                })(i);
+            }
+            for (i = 0; i < g.items.length; i++) {
+                (function (n) {
+                    var r = document.createElement('div');
+                    r.className = 'sc-c';
+                    cBase[n] = 'display:flex;align-items:center;gap:12px;padding:9px 12px;border-radius:8px;margin-bottom:3px;'
+                        + 'font-size:17px;';
+                    style(r, cBase[n]);
+                    r.innerHTML = '<span style="opacity:.7;font-size:14px;min-width:44px">' + (n + 1) + '</span>'
+                        + '<span style="flex:1;text-align:right">' + g.items[n].n + '</span>';
+                    r.addEventListener('click', function (e) { e.preventDefault(); e.stopPropagation(); play(n); }, true);
+                    ccol.appendChild(r); cEls.push(r);
+                })(i);
+            }
+        }
+        var j;
+        for (j = 0; j < gEls.length; j++) {
+            var onG = (j === gi);
+            style(gEls[j], gBase[j] + (onG ? 'background:#1b2b4d;color:#fff;' : 'color:#c9cfda;'));
+            gEls[j].className = 'sc-g' + (onG ? ' sc-on' : '');
+        }
+        for (j = 0; j < cEls.length; j++) {
+            var onC = (side === 'c' && j === ci);
+            style(cEls[j], cBase[j] + (onC ? 'background:#1b2b4d;color:#fff;' : 'color:#cfcfcf;'));
+            cEls[j].className = 'sc-c' + (onC ? ' sc-on' : '');
         }
         var on = (side === 'g' ? gEls[gi] : cEls[ci]);
         if (on && on.scrollIntoView) { try { on.scrollIntoView({ block: 'nearest' }); } catch (e) { } }
@@ -1098,7 +1203,22 @@
         if (!box) return;
         try { box.parentNode.removeChild(box); } catch (e) { }
         box = null; window.__SAIDTV_CH_OPEN = 0;
-        try { Lampa.Controller.toggle('content'); } catch (e) { }
+        /* back returns to the menu he came from, with «القنوات» lit, and the menu pin re-asserted */
+        try {
+            var items = document.querySelectorAll('.menu__item'), i, el, hit = null;
+            for (i = 0; i < items.length; i++) {
+                el = items[i];
+                if (el.style.display === 'none') continue;
+                if ((el.textContent || '').indexOf('القنوات') >= 0) { hit = el; break; }
+            }
+            if (hit) {
+                var old = document.querySelectorAll('.menu__item.selector'), j;
+                for (j = 0; j < old.length; j++) old[j].classList.remove('selector');
+                hit.classList.add('selector');
+            }
+            Lampa.Controller.toggle('menu');
+        } catch (e2) { }
+        try { if (window.__saidtvPinMenu) window.__saidtvPinMenu(); } catch (e3) { }
     }
 
     function openList() {
@@ -2240,4 +2360,85 @@
         if (window.Lampa && Lampa.Menu) { clearInterval(t); gate(); }
         else if (++tries > 200) clearInterval(t);
     }, 150);
+})();
+
+/* SaidTV on a TV: the home photo is painted with background-attachment:fixed, which makes the set repaint the whole
+   screen on every scroll of the rows. On the TV only, the photo scrolls with the document instead. No colour, size or
+   position changes; card transitions are switched off because they cost frames on the same engine. */
+(function () {
+    if (window.__SAIDTV_TVCSS) return;
+    var ua = '';
+    try { ua = navigator.userAgent || ''; } catch (e) { }
+    if (!/tizen|webos|smart-tv|smarttv|hbbtv|netcast|viera|bravia/i.test(ua) && window.innerWidth < 1200) return;
+    window.__SAIDTV_TVCSS = 1;
+    try {
+        var st = document.createElement('style');
+        st.id = 'saidtv-tv-css';
+        st.appendChild(document.createTextNode(
+            'html,body{background-attachment:scroll !important}'
+            + '.card{transition:none !important}'
+            + '.card__img,.card__image{transition:none !important}'
+        ));
+        (document.head || document.documentElement).appendChild(st);
+    } catch (e2) { }
+})();
+
+/* SaidTV: the shell lays out left to right, so the side menu sits on the LEFT and the content to its right, while every
+   Arabic string inside keeps its own right-to-left direction. On his set the page is flipped to RTL (Tizen's Arabic
+   locale), which put the menu on the right; here the shell direction is pinned instead of inherited. */
+(function () {
+    if (window.__SAIDTV_SHELL) return;
+    /* the shell flip is a TV concern: his set arrives RTL, the phone does not. The phone keeps its own layout and
+       its tile grid, so one file serves both devices. */
+    var ua0 = ''; try { ua0 = navigator.userAgent || ''; } catch (e0) { }
+    if (!/tizen|webos|smart-tv|smarttv|hbbtv|netcast|viera|bravia/i.test(ua0) && window.innerWidth < 1200) return;
+    window.__SAIDTV_SHELL = 1;
+    function apply() {
+        try {
+            var h = document.documentElement, b = document.body;
+            if (h && h.getAttribute('dir') !== 'ltr') h.setAttribute('dir', 'ltr');
+            if (b && b.getAttribute('dir') !== 'ltr') b.setAttribute('dir', 'ltr');
+        } catch (e) { }
+    }
+    apply();
+    document.addEventListener('DOMContentLoaded', apply, true);
+    setInterval(apply, 1000);
+    /* The app name is attached by hadri_brand.js to whatever element holds the page title, and on the home screen that
+       element is the first menu item, so «SaidTV» ended up inside «الرئيسية». Here it gets its own line above the list. */
+    function fixBrand() {
+        try {
+            var b = document.getElementById('hadri-brand');
+            if (!b || b.__saidtvMoved) return;
+            var menu = b.closest ? b.closest('.menu') : null;
+            if (!menu) return;
+            var list = menu.querySelector('.menu__list');
+            var host = list && list.parentNode ? list.parentNode : menu;
+            var line = document.createElement('div');
+            line.id = 'saidtv-brand-line';
+            line.setAttribute('style', 'display:block;width:100%;text-align:right;padding:2px 16px 14px;'
+                + 'font-size:22px;font-weight:bold;color:#f0c45a;direction:ltr;unicode-bidi:isolate');
+            b.setAttribute('style', (b.getAttribute('style') || '') + ';margin:0;font-size:22px');
+            line.appendChild(b);
+            host.insertBefore(line, host.firstChild);
+            b.__saidtvMoved = 1;
+        } catch (e) { }
+    }
+    window.__saidtvFixBrand = fixBrand;
+    fixBrand();
+    setInterval(fixBrand, 700);
+
+    try {
+        var st = document.createElement('style');
+        st.id = 'saidtv-shell-css';
+        st.appendChild(document.createTextNode(
+            'html,body{direction:ltr !important}'
+            + '.menu,.main,.activity,.items-line,.items-line__body{direction:ltr !important}'
+            /* text keeps its own right-to-left reading, but the item box is not flipped again: flipping it inside an
+               ltr shell made the icon and the label collide */
+            + '.menu__text,.card__title,.items-line__title,.items-line__head,.sc-c,.sc-g,'
+            + '.settings__content,.selectbox__content{direction:rtl !important;text-align:right}'
+            + '.menu__item{text-align:right}'
+        ));
+        (document.head || document.documentElement).appendChild(st);
+    } catch (e2) { }
 })();
