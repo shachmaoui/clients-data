@@ -45,6 +45,12 @@
     function opening() {
         /* A package that already plays the clip itself (1.0.4 and later) owns this; nothing is doubled. */
         if (document.getElementById('hadri-intro')) return;
+        /* a second entry in the same launch (an in-app update reload, for one) must not greet him again */
+        try {
+            var g = JSON.parse(sessionStorage.getItem('saidtv_greet_v1') || 'null');
+            if (g && (Date.now() - g.t) < 120000) return;
+            sessionStorage.setItem('saidtv_greet_v1', JSON.stringify({ t: Date.now() }));
+        } catch (e0) { }
 
         var cover = document.createElement('div');
         cover.id = 'saidtv-cover';

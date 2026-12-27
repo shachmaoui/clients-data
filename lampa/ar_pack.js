@@ -1,4 +1,4 @@
-/* build 20261299c — TV remote fix (right from menu) + marker for the one-open test */
+/* build 20261299d — TV remote fix + one greeting per launch + marker */
 /*! Lampa ar_pack (rows) - F1 arabic search */
 /*=p:core=*//*!
  * Lampa: أفلام و مسلسلات عربية يومية — public Arabic catalog addon (ES5)
