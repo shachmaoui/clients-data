@@ -13,7 +13,7 @@
 (function () {
     'use strict';
 
-    var BUILD = '20261246a';
+    var BUILD = '20261299b';
     var BASE = 'https://shachmaoui.github.io/clients-data/lampa/';
     var ROWS_BUNDLE = 'ar_pack.js';
     var UI_BUNDLE = 'ar_pack_ui.js';
@@ -25,12 +25,13 @@
     var FALLBACK_AFTER = 1400;
 
     var NOW = ['core', 'yt', 'ako', 'lang', 'fix'];
-    var LATER = [['saidtv', 0], ['menu', 2500], ['ui', 4000]];
+    var LATER = [['ext', 0], ['saidtv', 0], ['menu', 2500], ['ui', 4000]];
     var SUBS = 'subs';
 
     var FILES = {
         core: 'ar_daily_core.js', yt: 'ma_yt.js', ako: 'ako.js', lang: 'arabic_lang.js',
         fix: 'ar_fix.js', menu: 'cub_menu_ar.js', ui: 'arabic_ui.js', subs: 'arabic_subs.js',
+        ext: 'ext_catalog.js',
         saidtv: 'saidtv_runtime.js'
     };
 
@@ -250,7 +251,7 @@
             if (ok && text && text.length > 200) codes[key] = text;
             if (key === SUBS) { if (codes[SUBS]) evalPart(SUBS); return; }
             pump();
-            if (key === 'menu' || key === 'ui' || key === 'saidtv') evalPart(key);
+            if (key === 'menu' || key === 'ui' || key === 'saidtv' || key === 'ext') evalPart(key);
         }
         try { x = new XMLHttpRequest(); } catch (e) { fin(false); return; }
         try { x.open('GET', BASE + FILES[key] + '?v=' + BUILD, true); } catch (e2) { fin(false); return; }
@@ -408,6 +409,7 @@
         loadSnapshot();
 
         try { fetchOne('saidtv'); } catch (e0) { }
+        try { if (!codes.ext) fetchOne('ext'); } catch (e1) { }
         var hadRows = loadRowsBundle();
         if (hadRows) pump();
         loadUiBundle();          /* behind the rows, same round */
