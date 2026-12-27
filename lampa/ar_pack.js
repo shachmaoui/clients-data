@@ -714,3 +714,399 @@
         if (move(dir)) { e.preventDefault(); e.stopPropagation(); }
     }, true);
 })();
+
+/* SaidTV: how a film plays. Chain, measured: our resolver endpoint first (it can send the user agent a browser
+   cannot), then YouTube's embed player, then one honest Arabic sentence. A resolved url is kept on the device for
+   four hours so a second open does not ask again. */
+(function () {
+    if (window.__SAIDTV_YTSRC) return;
+    window.__SAIDTV_YTSRC = 1;
+
+    var EP = 'https://script.google.com/macros/s/AKfycbwrcCdyOJennjN_qbVio3P95Z1FlFvLaP29vpWQFpj5i8K_NRuYamxaX-ZYgF40qy9H/exec';
+    var K = 'saidtv_yt_';
+    var TTL = 4 * 3600 * 1000;
+
+    function cached(id) {
+        try {
+            var v = JSON.parse(Lampa.Storage.get(K + id, '') || 'null');
+            if (v && v.u && (Date.now() - v.t) < TTL) return v.u;
+        } catch (e) { }
+        return '';
+    }
+    function store(id, url) {
+        try { Lampa.Storage.set(K + id, JSON.stringify({ u: url, t: Date.now() })); } catch (e) { }
+    }
+    function playUrl(url, title) {
+        try { Lampa.Player.play({ title: title || 'فيديو', url: url }); return true; } catch (e) { }
+        try { Lampa.Player.play({ url: url, title: title || 'فيديو' }); return true; } catch (e2) { }
+        return false;
+    }
+    function honest() {
+        try { Lampa.Noty.show('هذا الفيلم ما كيتشغلش من هنا'); } catch (e) { }
+    }
+    function viaEmbed(id, title) {
+        try { Lampa.Player.play({ title: title || 'فيديو', url: 'https://www.youtube.com/watch?v=' + id }); } catch (e) { }
+        /* if the embed produced nothing in six seconds, say it in Arabic rather than leave a dead screen */
+        setTimeout(function () {
+            var v = document.querySelector('video');
+            if (!v || !v.currentTime) honest();
+        }, 6000);
+    }
+    function run(id, title) {
+        if (!id) return honest();
+        var c = cached(id);
+        if (c && playUrl(c, title)) return;
+        var x = new XMLHttpRequest(), done = false;
+        function fin(url) {
+            if (done) return;
+            done = true;
+            if (url) { store(id, url); if (playUrl(url, title)) return; }
+            viaEmbed(id, title);
+        }
+        try { x.open('GET', EP + '?action=resolve&id=' + encodeURIComponent(id), true); } catch (e) { return viaEmbed(id, title); }
+        try { x.timeout = 9000; } catch (e) { }
+        x.onload = function () {
+            try { var d = JSON.parse(x.responseText); if (d && d.ok && d.hls) return fin(d.hls); } catch (e) { }
+            fin('');
+        };
+        x.onerror = function () { fin(''); };
+        x.ontimeout = function () { fin(''); };
+        try { x.send(); } catch (e) { fin(''); }
+    }
+
+    window.__SAIDTV_PLAY = run;
+
+    /* the pack's own «شغّل» button, taken over in the capture phase */
+    document.addEventListener('click', function (e) {
+        var el = e.target && e.target.closest ? e.target.closest('.view--mayt') : null;
+        if (!el) return;
+        var card = null;
+        try { card = Lampa.Activity.active().card; } catch (err) { }
+        var id = card && card.mayt ? card.mayt.id : '';
+        if (!id) return;
+        e.preventDefault(); e.stopPropagation();
+        run(id, card.title);
+    }, true);
+})();
+
+
+/* SaidTV «القنوات»: live TV from a baked list, its own list on screen so the remote drives it, a pick goes to Lampa's player. */
+(function () {
+    if (window.__SAIDTV_CHANNELS) return;
+    window.__SAIDTV_CHANNELS = 1;
+    var CH = [{"n": "2M", "u": "https://d2qh3gh0k5vp3v.cloudfront.net/v1/master/3722c60a815c199d9c0ef36c5b73da68a62b09d1/cc-n6pess5lwbghr/2M_ES.m3u8", "g": "المغرب", "src": "2M Monde +1 (1080p)"}, {"n": "ميدي 1 تي في", "u": "https://cdn.live.easybroadcast.io/abr_corp/83_medi1tv-arabic_g90v4ec/playlist.m3u8", "g": "المغرب", "src": "Medi1TV Arabic (1080p)"}, {"n": "ميدي 1 المغرب", "u": "https://cdn.live.easybroadcast.io/abr_corp/83_medi1tv-maghreb_jnbspmg/playlist.m3u8", "g": "المغرب", "src": "Medi1TV Maghreb (1080p)"}, {"n": "M6", "u": "http://edge02.cdn.omxx.net/live/fr/fr/unit/m6_international/index.m3u8", "g": "فرنسا", "src": "M6 SD (1080p)"}, {"n": "M6 ميوزيك", "u": "http://edge02.cdn.omxx.net/live/fr/fr/unit/m6/index.m3u8", "g": "فرنسا", "src": "M6 Music (1080p)"}, {"n": "BFM2", "u": "https://d1ib1gsg71oarf.cloudfront.net/v1/master/3722c60a815c199d9c0ef36c5b73da68a62b09d1/cc-scp7wda722jph/BFM2_FR.m3u8", "g": "فرنسا", "src": "BFM2 (1080p)"}, {"n": "TV5 موند", "u": "http://edge02.cdn.omxx.net/live/fr/fr/unit/tv5_monde/index.m3u8", "g": "فرنسا", "src": "TV5 Monde (1080p)"}, {"n": "TV5 فرنسا", "u": "https://n-5-2.eu.cdn-redge.media/livehls/oeu/mt/live/tv5_monde_fbs/live.livx/playlist.m3u8", "g": "فرنسا", "src": "TV5Monde France Belgium Switzerland Monaco (720p)"}, {"n": "فرانس 24", "u": "https://live.france24.com/hls/live/2037222-b/F24_AR_HI_HLS/master_5000.m3u8", "g": "أخبار", "src": "France 24 Arabic (1080p)"}, {"n": "الجزيرة", "u": "https://live-hls-apps-aja-fa.getaj.net/AJA/01.m3u8", "g": "أخبار", "src": "Al Jazeera (1080p)"}, {"n": "الجزيرة مباشر", "u": "https://live-hls-apps-ajm-fa.getaj.net/AJM/index.m3u8", "g": "أخبار", "src": "Al Jazeera Mubasher (1080p)"}, {"n": "الجزيرة 2", "u": "https://live-hls-web-aja2-gcp.thehlive.com/AJA2/index.m3u8", "g": "أخبار", "src": "Al Jazeera 2 (1080p)"}, {"n": "الاقتصادية", "u": "https://live.alarabiya.net/alarabiapublish/aswaaq.smil/playlist.m3u8", "g": "أخبار", "src": "Al Arabiya Business (1080p)"}, {"n": "الشروق", "u": "http://edge02.cdn.omxx.net/live/ar/dz/xx/echoruk/index.m3u8", "g": "عربية", "src": "Echorouk TV (1080p)"}, {"n": "الشروق نيوز", "u": "http://edge02.cdn.omxx.net/live/ar/dz/xx/echoruk_news/index.m3u8", "g": "عربية", "src": "Echorouk News (1080p)"}, {"n": "MBC مصر", "u": "https://shd-gcp-live.edgenextcdn.net/live/bitmovin-mbc-1-na/eec141533c90dd34722c503a296dd0d8/index.m3u8", "g": "عربية", "src": "MBC 1 Egypt (1080p)"}];
+    var box = null, items = [], idx = 0;
+    function play(i) {
+        var c = CH[i]; if (!c) return;
+        close();
+        try { Lampa.Player.play({ title: c.n, url: c.u }); return; } catch (e) { }
+        try { Lampa.Player.play({ url: c.u, title: c.n }); return; } catch (e2) { }
+        try { Lampa.Noty.show('تعذّر تشغيل القناة'); } catch (e3) { }
+    }
+    function focusTo(i) {
+        var k;
+        if (!items.length) return;
+        if (i < 0) i = 0;
+        if (i > items.length - 1) i = items.length - 1;
+        idx = i;
+        for (k = 0; k < items.length; k++) items[k].className = (k === i) ? 'sc-item sc-sel' : 'sc-item';
+        try { items[i].scrollIntoView({ block: 'nearest' }); } catch (e) { }
+    }
+    function close() {
+        if (!box) return;
+        try { box.parentNode.removeChild(box); } catch (e) { }
+        box = null; items = []; window.__SAIDTV_CH_OPEN = 0;
+        try { Lampa.Controller.toggle('content'); } catch (e) { }
+    }
+    function open() {
+        if (box) { close(); return; }
+        var d = document.createElement('div'), i, it, list;
+        d.id = 'saidtv-channels';
+        d.setAttribute('dir', 'rtl');
+        d.setAttribute('style', 'position:fixed;top:0;left:0;right:0;bottom:0;z-index:90000;background:rgba(8,9,10,.97);'
+            + 'font-family:Arial,Tahoma,sans-serif;color:#f2f2f2;display:flex;flex-direction:column;padding:38px 60px;box-sizing:border-box');
+        d.innerHTML = '<div style="font-size:34px;font-weight:bold;color:#f0c45a;margin-bottom:6px">القنوات</div>'
+            + '<div style="font-size:18px;color:#bdbdbd;margin-bottom:22px">اختر قناة بالأسهم ثم اضغط OK</div>'
+            + '<div id="sc-list" style="flex:1;overflow:auto"></div>';
+        document.body.appendChild(d);
+        box = d; window.__SAIDTV_CH_OPEN = 1;
+        list = d.querySelector('#sc-list');
+        for (i = 0; i < CH.length; i++) {
+            it = document.createElement('div');
+            it.className = 'sc-item';
+            it.textContent = CH[i].n;
+            it.setAttribute('style', 'font-size:24px;padding:12px 16px;border-radius:8px;margin-bottom:4px');
+            (function (n) { it.addEventListener('click', function (e) { e.preventDefault(); e.stopPropagation(); play(n); }, true); })(i);
+            list.appendChild(it);
+            items.push(it);
+        }
+        focusTo(0);
+        return true;
+    }
+    document.addEventListener('keydown', function (e) {
+        if (!box) return;
+        var k = e.keyCode;
+        if (k === 38) { focusTo(idx - 1); e.preventDefault(); e.stopPropagation(); }
+        else if (k === 40) { focusTo(idx + 1); e.preventDefault(); e.stopPropagation(); }
+        else if (k === 13) { e.preventDefault(); e.stopPropagation(); play(idx); }
+        else if (k === 27 || k === 8 || k === 37) { e.preventDefault(); e.stopPropagation(); close(); }
+    }, true);
+    window.__SAIDTV_OPEN_CHANNELS = open;
+    function bind() {
+        try {
+            var all = document.querySelectorAll('.menu__item'), i, el;
+            for (i = 0; i < all.length; i++) {
+                el = all[i];
+                if ((el.textContent || '').indexOf('القنوات') >= 0 && !el.__saidtvCh) {
+                    el.__saidtvCh = 1;
+                    el.addEventListener('click', function (e) { e.preventDefault(); e.stopPropagation(); open(); }, true);
+                }
+            }
+        } catch (e) { }
+    }
+    setInterval(bind, 1500);
+    var tries = 0;
+    function add() {
+        try {
+            if (!window.__SAIDTV_CH_MENU && window.Lampa && Lampa.Menu && typeof Lampa.Menu.addButton === 'function') {
+                Lampa.Menu.addButton('القنوات', '<svg viewBox="0 0 24 24" width="26" height="26" fill="currentColor"><path d="M21 6H3a1 1 0 00-1 1v10a1 1 0 001 1h18a1 1 0 001-1V7a1 1 0 00-1-1zm-1 10H4V8h16v8zM7 19h10v1H7z"/></svg>', open);
+                window.__SAIDTV_CH_MENU = 1;
+                setTimeout(bind, 400);
+                return;
+            }
+        } catch (e) { }
+        if (!window.__SAIDTV_CH_MENU && ++tries < 25) setTimeout(add, 700);
+    }
+    add();
+})();
+
+
+/* SaidTV guard: a leftover plugin entry can no longer paint «Unexpected token» over the screen. */
+(function () {
+    if (window.__SAIDTV_GUARD) return;
+    window.__SAIDTV_GUARD = 1;
+    try {
+        var kill = ['plugins', 'plugins_use', 'plugins_store', 'plugins_blacklist'], i;
+        for (i = 0; i < kill.length; i++) {
+            try { if (window.Lampa && Lampa.Storage) Lampa.Storage.set(kill[i], ''); } catch (e) { }
+            try { window.localStorage.removeItem(kill[i]); } catch (e2) { }
+        }
+    } catch (e) { }
+    function isPlugin(u) { u = String(u || ''); return u.indexOf('/plugins/') !== -1 && /\.js(\?|$)/.test(u); }
+    try {
+        var xo = XMLHttpRequest.prototype.open;
+        XMLHttpRequest.prototype.open = function (m, u) {
+            if (isPlugin(u)) u = 'data:application/javascript,';
+            return xo.apply(this, [m, u].concat([].slice.call(arguments, 2)));
+        };
+    } catch (e) { }
+    try {
+        if (window.fetch) {
+            var f0 = window.fetch;
+            window.fetch = function (u) {
+                if (isPlugin(u && u.url ? u.url : u)) return Promise.resolve(new Response('', { status: 200, headers: { 'Content-Type': 'application/javascript' } }));
+                return f0.apply(this, arguments);
+            };
+        }
+    } catch (e) { }
+    window.addEventListener('error', function (ev) {
+        try {
+            var msg = (ev && ev.message) || '';
+            if (/Unexpected token|SyntaxError/.test(msg)) { ev.preventDefault(); ev.stopPropagation(); return false; }
+        } catch (e) { }
+    }, true);
+    function sweep() {
+        try {
+            var els = document.querySelectorAll('div,section'), i, el, t;
+            for (i = 0; i < els.length; i++) {
+                el = els[i]; t = el.textContent || '';
+                if (t.length > 40 && t.length < 900 && /Unexpected token|SyntaxError/.test(t) && el.children.length < 8) {
+                    if (el.parentNode) el.parentNode.removeChild(el);
+                }
+            }
+        } catch (e) { }
+    }
+    var n = 0, t = setInterval(function () { sweep(); if (++n > 400) clearInterval(t); }, 400);
+    sweep();
+})();
+
+
+/* SaidTV: his own side menu — الرئيسية، القنوات، the seven sections، الإعدادات. Enforced for as long as the app runs. */
+(function () {
+    if (window.__SAIDTV_MENU) return;
+    window.__SAIDTV_MENU = 1;
+    var ROWS = ['أفلام مغربية', 'مسرحيات مغربية', 'أفلام عربية', 'مسلسلات عربية', 'مسرحيات عربية', 'أفلام أجنبية مترجمة', 'وثائقيات'];
+    var ALLOWED = { 'الرئيسية': 1, 'القنوات': 1, 'الإعدادات': 1 };
+    var i;
+    for (i = 0; i < ROWS.length; i++) ALLOWED[ROWS[i]] = 1;
+    function icon() { return '<div class="menu__ico"><svg><use xlink:href="#sprite-folder"></use></svg></div>'; }
+    function buildOne(list) {
+        if (!list) return false;
+        var items = Array.prototype.slice.call(list.querySelectorAll('.menu__item')), i, el, t, act;
+        var mainEl = null, setEl = null, chEl = null;
+        for (i = 0; i < items.length; i++) {
+            el = items[i];
+            t = (el.textContent || '').replace(/SaidTV/g, '').replace(/\s+/g, ' ').trim();
+            act = el.getAttribute('data-action') || '';
+            if (!ALLOWED[t] || (act && act !== 'main' && act !== 'settings')) { el.style.display = 'none'; continue; }
+            if (act === 'main') mainEl = el;
+            else if (act === 'settings') setEl = el;
+            else if (t === 'القنوات') chEl = el;
+        }
+        var first = list.firstChild;
+        var okOrder = first && (first.textContent || '').indexOf('الرئيسية') >= 0;
+        if (list.getAttribute('data-saidtv') && okOrder) return true;
+        list.setAttribute('data-saidtv', '1');
+        while (list.firstChild) list.removeChild(list.firstChild);
+        if (mainEl) list.appendChild(mainEl);
+        if (chEl) list.appendChild(chEl);
+        for (i = 0; i < ROWS.length; i++) {
+            var li = document.createElement('li');
+            li.className = 'menu__item';
+            li.setAttribute('data-saidtv-row', ROWS[i]);
+            li.innerHTML = icon() + '<div class="menu__text">' + ROWS[i] + '</div>';
+            list.appendChild(li);
+        }
+        if (setEl) list.appendChild(setEl);
+        return true;
+    }
+    function build() {
+        var lists = document.querySelectorAll('.menu__list'), i, L, best = null, bestArea = 0, r;
+        /* Lampa keeps several menu lists in the page. Only one is the real menu: the biggest one on screen. */
+        for (i = 0; i < lists.length; i++) {
+            r = lists[i].getBoundingClientRect();
+            if (r.width * r.height > bestArea) { bestArea = r.width * r.height; best = lists[i]; }
+        }
+        for (i = 0; i < lists.length; i++) {
+            L = lists[i];
+            if (L === best) continue;
+            var mine = L.querySelectorAll('[data-saidtv-row]'), k;
+            for (k = 0; k < mine.length; k++) if (mine[k].parentNode) mine[k].parentNode.removeChild(mine[k]);
+            L.removeAttribute('data-saidtv');
+            var li2 = L.querySelectorAll('.menu__item'), k2, tt2;
+            for (k2 = 0; k2 < li2.length; k2++) {
+                tt2 = (li2[k2].textContent || '').replace(/SaidTV/g, '').replace(/\s+/g, ' ').trim();
+                if (!ALLOWED[tt2]) li2[k2].style.display = 'none';
+            }
+        }
+        if (best) { try { buildOne(best); } catch (e) { } }
+        return !!best;
+    }
+    setInterval(function () { try { build(); } catch (e) { } }, 900);
+    try {
+        var pend = 0;
+        new MutationObserver(function () {
+            if (pend) return;
+            pend = setTimeout(function () { pend = 0; try { build(); } catch (e) { } }, 300);
+        }).observe(document.body, { childList: true, subtree: true });
+    } catch (e) { }
+    build();
+    function scrollToRow(title) {
+        var titles = document.querySelectorAll('.items-line__title'), i, el;
+        for (i = 0; i < titles.length; i++) {
+            el = titles[i];
+            if ((el.textContent || '').trim() === title) {
+                try { el.scrollIntoView({ block: 'start' }); } catch (e) { }
+                return true;
+            }
+        }
+        return false;
+    }
+    document.addEventListener('keydown', function (e) {
+        if (e.keyCode !== 13) return;
+        var mi = document.querySelector('.menu__item.selector');
+        if (!mi) return;
+        var row = mi.getAttribute('data-saidtv-row');
+        if (!row) return;
+        e.preventDefault(); e.stopPropagation();
+        scrollToRow(row);
+        try { Lampa.Controller.toggle('content'); } catch (err) { }
+    }, true);
+})();
+
+
+/* SaidTV: one build, two layouts. Below 900px the menu shrinks, the cards go two per row with taller posters. */
+(function () {
+    if (window.__SAIDTV_LAYOUT) return;
+    window.__SAIDTV_LAYOUT = 1;
+    var css = '@media (max-width: 900px){'
+        + '.menu{width:150px !important}'
+        + '.menu .menu__text{font-size:14px !important}'
+        + '.menu .menu__ico{width:26px !important}'
+        + '.menu .menu__item{min-height:44px !important}'
+        + '.head .head__title{font-size:15px !important}'
+        + '.items-line .card{width:calc((100vw - 150px)/2 - 46px) !important}'
+        + '.items-line .card__img{height:calc(((100vw - 150px)/2 - 46px) * 1.45) !important}'
+        + '.items-line__title{font-size:17px !important;margin:10px 0 6px !important}'
+        + '}';
+    var st = document.createElement('style');
+    st.id = 'saidtv-layout';
+    st.appendChild(document.createTextNode(css));
+    (document.head || document.documentElement).appendChild(st);
+})();
+
+/* SaidTV: the keys on every screen, not only the home rows. The film page's buttons, the player's play/pause and
+   the way back out of each screen. Nothing here may trap the controller: if a screen is not ours, the key is left
+   to Lampa untouched. */
+(function () {
+    if (window.__SAIDTV_KEYS2) return;
+    window.__SAIDTV_KEYS2 = 1;
+
+    function ctrl() { try { return Lampa.Controller.enabled().name || ''; } catch (e) { return ''; } }
+    function shown(el) { var r = el.getBoundingClientRect(); return r.width > 8 && r.height > 8; }
+    function buttons() {
+        return Array.prototype.filter.call(document.querySelectorAll('.full-start__button, .full__buttons .button'), shown);
+    }
+    function mark(list, i) {
+        var k;
+        for (k = 0; k < list.length; k++) {
+            if (k === i) { list[k].classList.add('selector'); list[k].classList.add('selector--focus'); }
+            else { list[k].classList.remove('selector'); list[k].classList.remove('selector--focus'); }
+        }
+        try { list[i].scrollIntoView({ block: 'nearest', inline: 'nearest' }); } catch (e) { }
+    }
+    function current(list) {
+        var i;
+        for (i = 0; i < list.length; i++) if (list[i].classList.contains('selector')) return i;
+        return -1;
+    }
+    function fire(el) {
+        try { if (window.jQuery) jQuery(el).trigger('hover:enter'); } catch (e) { }
+        setTimeout(function () {
+            try { el.dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true })); } catch (e) { }
+        }, 60);
+    }
+
+    document.addEventListener('keydown', function (e) {
+        var k = e.keyCode, name = ctrl();
+
+        /* the player: play/pause and back */
+        if (name === 'player') {
+            var v = document.querySelector('video');
+            if (k === 13 || k === 10252) {
+                if (v) { e.preventDefault(); e.stopPropagation(); if (v.paused) { try { v.play(); } catch (err) { } } else { try { v.pause(); } catch (err) { } } }
+                return;
+            }
+            if (k === 10009 || k === 461 || k === 27 || k === 8) {
+                e.preventDefault(); e.stopPropagation();
+                try { Lampa.Player.stop(); } catch (err) { }
+                return;
+            }
+        }
+
+        /* a film page: move between its buttons and press one */
+        if (name === 'full_start' || name === 'full') {
+            var list = buttons();
+            if (!list.length) return;
+            var i = current(list);
+            if (k === 39 || k === 40) { e.preventDefault(); e.stopPropagation(); mark(list, i < 0 ? 0 : Math.min(list.length - 1, i + 1)); return; }
+            if (k === 37 || k === 38) { e.preventDefault(); e.stopPropagation(); mark(list, i < 0 ? 0 : Math.max(0, i - 1)); return; }
+            if (k === 13) { if (i >= 0) { e.preventDefault(); e.stopPropagation(); fire(list[i]); } return; }
+            if (k === 10009 || k === 461 || k === 27 || k === 8) {
+                e.preventDefault(); e.stopPropagation();
+                try { Lampa.Activity.back(); } catch (err) { try { history.back(); } catch (e2) { } }
+                return;
+            }
+        }
+    }, true);
+})();
