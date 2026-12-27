@@ -1421,6 +1421,10 @@
 
     function probe(then) {
         if (probing) return;
+        /* this row gate is dormant: the menu gate below is the single judge, so only one probe leaves the device
+           per launch. The chain stays here, armed by this flag, for the day the rows come back. */
+        if (!window.__saidtvYtRowProbe) return;
+        if (window.__saidtvYtLocked || window.__saidtvYtProbed) return;
         probing = true;
         var x = null, done = false;
         function fin(ok) { if (done) return; done = true; probing = false; then(ok); }
@@ -1429,7 +1433,12 @@
         try { x.timeout = 9000; } catch (e3) { }
         x.onload = function () {
             var ok = false;
-            try { var d = JSON.parse(x.responseText); ok = !!(d && d.ok && d.hls); } catch (e4) { }
+            try {
+                var d = JSON.parse(x.responseText);
+                ok = !!(d && d.ok && d.hls);
+                if (d && d.status === 'LOGIN_REQUIRED') { try { window.__saidtvYtLocked = 1; sessionStorage.setItem('saidtv_yt_locked', '1'); } catch (e5) { } }
+            } catch (e4) { }
+            try { window.__saidtvYtProbed = 1; } catch (e6) { }
             fin(ok);
         };
         x.onerror = function () { fin(false); };
@@ -1499,7 +1508,7 @@
             } else {
                 unlocked = false;   /* a resolver that comes back re-opens the rows by itself */
             }
-            setTimeout(cycle, 10 * 60 * 1000);
+            /* no timer: one probe a launch is enough, and a refusal is final for the session */
         });
     }
 
@@ -1516,6 +1525,21 @@
     if (window.__SAIDTV_YTROWS2) return;
     window.__SAIDTV_YTROWS2 = 1;
 
+    /* One probe a launch, and a refusal is final for the session. The resolver answers LOGIN_REQUIRED for every id
+       from Google's datacenters, so a timer that keeps asking buys nothing and costs him a request every ten
+       minutes. The chain stays exactly as it is: an endpoint that starts answering is picked up on the next launch. */
+    function ytLocked() {
+        try { if (window.__saidtvYtLocked) return true; } catch (e) { }
+        try { return sessionStorage.getItem('saidtv_yt_locked') === '1'; } catch (e2) { return false; }
+    }
+    function ytLock() {
+        try { window.__saidtvYtLocked = 1; } catch (e) { }
+        try { sessionStorage.setItem('saidtv_yt_locked', '1'); } catch (e2) { }
+    }
+    function ytProbeTaken() {
+        try { if (window.__saidtvYtProbed) return true; window.__saidtvYtProbed = 1; return false; } catch (e) { return false; }
+    }
+
     var EP = 'https://script.google.com/macros/s/AKfycbwrcCdyOJennjN_qbVio3P95Z1FlFvLaP29vpWQFpj5i8K_NRuYamxaX-ZYgF40qy9H/exec';
     var box = null, items = [], idx = 0, entries = [];
 
@@ -1530,11 +1554,19 @@
     }
     function resolve(id, cb) {
         var x = null, done = false;
+        if (ytLocked()) return cb('');
         function fin(u) { if (done) return; done = true; cb(u || ''); }
         try { x = new XMLHttpRequest(); } catch (e) { return fin(''); }
         try { x.open('GET', EP + '?action=resolve&id=' + encodeURIComponent(id), true); } catch (e2) { return fin(''); }
         try { x.timeout = 9000; } catch (e3) { }
-        x.onload = function () { try { var d = JSON.parse(x.responseText); if (d && d.ok && d.hls) return fin(d.hls); } catch (e4) { } fin(''); };
+        x.onload = function () {
+            try {
+                var d = JSON.parse(x.responseText);
+                if (d && d.ok && d.hls) return fin(d.hls);
+                if (d && d.status === 'LOGIN_REQUIRED') ytLock();
+            } catch (e4) { }
+            fin('');
+        };
         x.onerror = function () { fin(''); };
         x.ontimeout = function () { fin(''); };
         try { x.send(); } catch (e5) { fin(''); }
@@ -1608,6 +1640,7 @@
 
     function gate() {
         var x = null, done = false;
+        if (ytLocked() || ytProbeTaken()) { dropButton(); return; }
         function fin(ok) {
             if (done) return; done = true;
             if (ok) {
@@ -1615,12 +1648,19 @@
                 var n = 0;
                 var t2 = setInterval(function () { addButton(); if (window.__SAIDTV_YT_MENU || ++n > 30) clearInterval(t2); }, 1000);
             } else dropButton();
-            setTimeout(gate, 10 * 60 * 1000);
         }
         try { x = new XMLHttpRequest(); } catch (e) { return fin(false); }
         try { x.open('GET', EP + '?action=resolve&id=WZfTUIJzEZg', true); } catch (e2) { return fin(false); }
         try { x.timeout = 9000; } catch (e3) { }
-        x.onload = function () { var ok = false; try { var d = JSON.parse(x.responseText); ok = !!(d && d.ok && d.hls); } catch (e4) { } fin(ok); };
+        x.onload = function () {
+            var ok = false;
+            try {
+                var d = JSON.parse(x.responseText);
+                ok = !!(d && d.ok && d.hls);
+                if (d && d.status === 'LOGIN_REQUIRED') ytLock();
+            } catch (e4) { }
+            fin(ok);
+        };
         x.onerror = function () { fin(false); };
         x.ontimeout = function () { fin(false); };
         try { x.send(); } catch (e5) { fin(false); }
