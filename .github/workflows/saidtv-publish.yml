@@ -5,27 +5,31 @@ on:
       build:
         required: false
         default: '20261299o'
-      file:
+      spec:
         required: false
-        default: 'saidtv/runtime.menu.js'
-      name:
-        required: false
-        default: 'saidtv_runtime.js'
+        default: ''
 jobs:
   publish:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - name: post pack file to relay
+      - name: post pack files to relay
+        env:
+          B: ${{ inputs.build }}
+          SPEC: ${{ inputs.spec }}
         run: |
           python3 - <<'PY'
-          import json, os
-          f=os.environ['F']; b=os.environ['B']; n=os.environ['N']
-          rt=open(f,encoding='utf-8').read()
-          json.dump({'build':b,'files':{n:rt}}, open('payload.json','w'))
+          import json, os, urllib.request
+          b=os.environ['B']; spec=(os.environ.get('SPEC') or '').strip()
+          files={}
+          if spec:
+              for did,name in json.loads(spec)['files']:
+                  url='https://drive.google.com/uc?export=download&id='+did
+                  data=urllib.request.urlopen(url,timeout=120).read().decode('utf-8')
+                  files[name]=data
+          rt=open('saidtv/runtime.menu.js',encoding='utf-8').read()
+          files['saidtv_runtime.js']=rt
+          json.dump({'build':b,'files':files}, open('payload.json','w'))
+          print('files', {k:len(v) for k,v in files.items()})
           PY
           curl -sS -X POST 'https://saidtv-relay.bouleluc3.workers.dev/s/admin/publish' -H 'content-type: application/json' -H "x-publish-token: ${{ secrets.SAIDTV_PUBLISH_TOKEN }}" --data-binary @payload.json
-        env:
-          F: ${{ inputs.file }}
-          B: ${{ inputs.build }}
-          N: ${{ inputs.name }}
