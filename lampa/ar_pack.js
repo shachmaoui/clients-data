@@ -754,6 +754,8 @@
     }
     function run(id, title) {
         if (!id) return honest();
+        /* the resolver refused for this session, so this cannot play: say so now, in Arabic, with no spinner */
+        if (window.__saidtvYtLocked) return honest();
         var c = cached(id);
         if (c && playUrl(c, title)) return;
         var x = new XMLHttpRequest(), done = false;
@@ -1397,9 +1399,21 @@
             var orig = Lampa.ContentRows.add;
             Lampa.ContentRows.add = function (row) {
                 try {
-                    if (!unlocked && row && typeof row.name === 'string' && row.name.indexOf('mayt_') === 0) {
-                        queued.push({ row: row, orig: orig, self: this });
-                        return;
+                    if (!unlocked && row) {
+                        /* a row of ma_yt's own is not registered at all */
+                        if (typeof row.name === 'string' && row.name.indexOf('mayt_') === 0) {
+                            queued.push({ row: row, orig: orig, self: this });
+                            return;
+                        }
+                        /* every other row is filtered where its data is produced: a YouTube item is taken out of
+                           the results, so the card is never created and there is nothing to press. This is the cut
+                           that holds even for a row registered before this hook was installed. */
+                        if (typeof row.call === 'function') {
+                            var call0 = row.call;
+                            row.call = function () {
+                                return stripYt(call0.apply(this, arguments));
+                            };
+                        }
                     }
                 } catch (e) { }
                 return orig.apply(this, arguments);
@@ -1445,6 +1459,34 @@
         x.ontimeout = function () { fin(false); };
         try { x.send(); } catch (e5) { fin(false); }
     }
+
+    /* anything that can only play through YouTube: an id, a yt: url, a mayt record, a youtube source */
+    function isYtItem(x) {
+        try {
+            if (!x) return false;
+            var u = String(x.url || '');
+            if (/^yt:/.test(u)) return true;
+            if (/youtube\.com|youtu\.be/.test(u)) return true;
+            if (x.mayt && x.mayt.id) return true;
+            if (x.yt && x.yt.id) return true;
+            if (x.youtube && (x.youtube.id || x.youtube.url)) return true;
+            if (x.source && String(x.source).toLowerCase() === 'youtube') return true;
+        } catch (e) { }
+        return false;
+    }
+    function stripYt(d) {
+        try {
+            if (!d) return d;
+            if (Object.prototype.toString.call(d) === '[object Array]') {
+                return d.filter(function (x) { return !isYtItem(x); });
+            }
+            if (d.results && Object.prototype.toString.call(d.results) === '[object Array]') {
+                d.results = d.results.filter(function (x) { return !isYtItem(x); });
+            }
+        } catch (e) { }
+        return d;
+    }
+    window.__SAIDTV_STRIPYT = stripYt;
 
     window.__YTROWS_STATE = function () { return { queued: queued.length, unlocked: unlocked, installed: installed }; };
 
