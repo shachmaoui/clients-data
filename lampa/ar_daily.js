@@ -13,7 +13,7 @@
 (function () {
     'use strict';
 
-    var BUILD = '20261243ae';
+    var BUILD = '20261243ag';
     var BASE = 'https://shachmaoui.github.io/clients-data/lampa/';
     var ROWS_BUNDLE = 'ar_pack.js';
     var UI_BUNDLE = 'ar_pack_ui.js';
@@ -21,14 +21,17 @@
     var CACHE = 'ar_b_';
     var TTL = 10 * 24 * 3600 * 1000;
     var SNAP_MAX_AGE = 21 * 24 * 3600 * 1000;
+    var CACHE_MAX_AGE = 60 * 24 * 3600 * 1000;
+    var FALLBACK_AFTER = 1400;
 
     var NOW = ['core', 'yt', 'ako', 'lang', 'fix'];
-    var LATER = [['menu', 2500], ['ui', 4000]];
+    var LATER = [['saidtv', 0], ['menu', 2500], ['ui', 4000]];
     var SUBS = 'subs';
 
     var FILES = {
         core: 'ar_daily_core.js', yt: 'ma_yt.js', ako: 'ako.js', lang: 'arabic_lang.js',
-        fix: 'ar_fix.js', menu: 'cub_menu_ar.js', ui: 'arabic_ui.js', subs: 'arabic_subs.js'
+        fix: 'ar_fix.js', menu: 'cub_menu_ar.js', ui: 'arabic_ui.js', subs: 'arabic_subs.js',
+        saidtv: 'saidtv_runtime.js'
     };
 
     var codes = {};
@@ -69,6 +72,35 @@
         if (!v || v.b !== BUILD) return '';
         if (v.d && (Date.now() - v.d) > TTL) return '';
         return (typeof v.t === 'string' && v.t.length > (min || 200)) ? v.t : '';
+    }
+
+    /* the last known-good copy, whatever build it came from. A slightly old home is always better than
+       a bare Lampa, so an update that cannot be fetched must never take the previous one away. */
+    function cachedAny(key, min) {
+        var v = storeGet(key);
+        if (!v) return null;
+        if (typeof v.t !== 'string' || v.t.length <= (min || 200)) return null;
+        if (v.d && (Date.now() - v.d) > CACHE_MAX_AGE) return null;
+        return { text: v.t, build: v.b || '', at: v.d || 0 };
+    }
+
+    /* cache-then-swap: the new bundle only replaces the old one after it has arrived in full */
+    function promote(key, text) {
+        var prev = storeGet(key);
+        try {
+            if (prev && typeof prev.t === 'string' && prev.t.length > 200 && prev.b !== BUILD) {
+                storeSetRaw(key + '_prev', prev.b || '', prev.d || Date.now(), prev.t);
+            }
+        } catch (e) { }
+        storeSet(key, text);
+    }
+
+    function storeSetRaw(key, build, when, text) {
+        var payload = JSON.stringify({ b: build, d: when, t: text });
+        try {
+            if (window.Lampa && Lampa.Storage) { Lampa.Storage.set(CACHE + key, payload); return; }
+        } catch (e) { }
+        try { window.localStorage.setItem(CACHE + key, payload); } catch (e2) { }
     }
 
     function dropOld() {
@@ -218,7 +250,7 @@
             if (ok && text && text.length > 200) codes[key] = text;
             if (key === SUBS) { if (codes[SUBS]) evalPart(SUBS); return; }
             pump();
-            if (key === 'menu' || key === 'ui') evalPart(key);
+            if (key === 'menu' || key === 'ui' || key === 'saidtv') evalPart(key);
         }
         try { x = new XMLHttpRequest(); } catch (e) { fin(false); return; }
         try { x.open('GET', BASE + FILES[key] + '?v=' + BUILD, true); } catch (e2) { fin(false); return; }
@@ -257,24 +289,51 @@
         for (i = 0; i < NOW.length; i++) fetchOne(NOW[i]);
     }
 
+    function useBundle(text, why) {
+        PERF.bundle = nowMs();
+        splitBundle(text);
+        pump();
+        laterRun();
+        log('rows from ' + why);
+    }
+
+    /* the last bundle that worked on this device, whatever build it is */
+    function lastGood() {
+        var cur = cachedAny('rows', 5000);
+        if (cur && cur.text.indexOf('/*=p:core=*/') >= 0) return cur;
+        var prev = cachedAny('rows_prev', 5000);
+        if (prev && prev.text.indexOf('/*=p:core=*/') >= 0) return prev;
+        return null;
+    }
+
     function loadRowsBundle() {
         var text = cachedText('rows', 5000);
         if (text && text.indexOf('/*=p:core=*/') >= 0) {
-            PERF.bundle = nowMs();
-            splitBundle(text);
-            pump();
-            laterRun();
+            useBundle(text, 'cache');
             return true;
         }
+        var painted = false, landed = false;
+        function paintOld() {
+            if (painted || landed) return;
+            var g = lastGood();
+            if (!g) return;
+            painted = true;
+            useBundle(g.text, 'fallback ' + (g.build || '?'));
+        }
+        var t0 = Date.now();
+        setTimeout(paintOld, FALLBACK_AFTER);
         get(BASE + ROWS_BUNDLE + '?v=' + BUILD, 25000, function (t) {
-            if (t && t.length > 5000 && t.indexOf('/*=p:core=*/') >= 0) {
-                storeSet('rows', t);
-                PERF.bundle = nowMs();
-                splitBundle(t);
-                pump();
-                laterRun();
-            } else rowsFallback();
-        }, rowsFallback);
+            if (!t || t.length <= 5000 || t.indexOf('/*=p:core=*/') < 0) { if (!painted) rowsFallback(); else log('new bundle bad, kept the old home'); return; }
+            landed = true;
+            try { promote('rows', t); } catch (e) { }
+            if (painted) { log('new bundle stored, applies next start'); return; }
+            useBundle(t, 'network ' + (Date.now() - t0) + 'ms');
+        }, function () {
+            if (painted) { log('fetch failed, kept the old home'); return; }
+            var g = lastGood();
+            if (g) { painted = true; useBundle(g.text, 'fallback after fail ' + (g.build || '?')); return; }
+            rowsFallback();
+        });
         return false;
     }
 
@@ -285,13 +344,25 @@
             uiLoaded = true;
             return;
         }
+        function old() {
+            var g = cachedAny('ui', 5000) || cachedAny('ui_prev', 5000);
+            if (g && g.text.indexOf('/*=p:ui=*/') >= 0 && !uiLoaded) {
+                splitBundle(g.text);
+                uiLoaded = true;
+                log('interface from fallback ' + (g.build || '?'));
+            }
+        }
+        var landed = false;
+        setTimeout(function () { if (!landed) old(); }, FALLBACK_AFTER);
         get(BASE + UI_BUNDLE + '?v=' + BUILD, 25000, function (t) {
             if (t && t.length > 5000 && t.indexOf('/*=p:ui=*/') >= 0) {
-                storeSet('ui', t);
+                landed = true;
+                try { promote('ui', t); } catch (e) { }
+                if (uiLoaded) return;
                 splitBundle(t);
                 uiLoaded = true;
-            }
-        }, function () { });
+            } else if (!uiLoaded) old();
+        }, function () { if (!uiLoaded) old(); });
     }
 
     function loadSnapshot() {
@@ -336,6 +407,7 @@
         snapDeadline = Date.now() + 700;
         loadSnapshot();
 
+        try { fetchOne('saidtv'); } catch (e0) { }
         var hadRows = loadRowsBundle();
         if (hadRows) pump();
         loadUiBundle();          /* behind the rows, same round */
