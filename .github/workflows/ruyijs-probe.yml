@@ -1,0 +1,157 @@
+name: ruyijs-probe
+on:
+  workflow_dispatch:
+    inputs:
+      targets:
+        description: 'JSON list of targets (optional)'
+        required: false
+        default: ''
+
+jobs:
+  probe:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - name: runner info
+        run: |
+          set -x
+          uname -a
+          cat /etc/os-release | head -4
+          ldd --version | head -1
+          python3 --version
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: install ruyijs
+        run: |
+          python -m pip install --upgrade pip
+          python -m pip install ruyijs
+          python -m pip show ruyijs | head -8
+          python -c "import ruyijs; print('RUYIJS_VERSION', ruyijs.__version__)"
+      - name: list built-in examples
+        run: |
+          python -m ruyijs.examples 2>&1 | head -60 || true
+      - name: smoke + probes
+        env:
+          TARGETS: ${{ inputs.targets }}
+        run: |
+          cat > probe.py <<'PY'
+          import json, os, time
+          from urllib.parse import urlsplit
+
+          import ruyijs
+          from ruyijs import Context, JSError
+
+          print('RUYIJS_VERSION', getattr(ruyijs, '__version__', '?'))
+
+          with Context(timeout=30) as c:
+              c.eval('let x = 40')
+              print('SMOKE', c.eval('x + 2'), c.eval('navigator.userAgent'))
+
+          DEFAULT_TARGETS = [
+              {'name': 'baseline-example', 'url': 'https://example.com/', 'budget': 25},
+              {'name': 'cloudflare-nowsecure', 'url': 'https://nowsecure.nl/', 'budget': 90},
+              {'name': 'cloudflare-truepeoplesearch', 'url': 'https://www.truepeoplesearch.com/', 'budget': 120},
+              {'name': 'datadome-mouser', 'url': 'https://www.mouser.com/', 'budget': 90},
+              {'name': 'akamai-radisson', 'url': 'https://www.radissonhotels.com/en-us/', 'budget': 90},
+          ]
+
+          CHALLENGE_MARKERS = [
+              'just a moment', 'attention required', 'checking your browser',
+              'verifying you are human', 'ddos protection', 'access denied',
+              'are you a robot', 'please enable cookies', 'enable javascript and cookies',
+              'error code: 10', 'bot detection', 'captcha',
+          ]
+          HARD_BLOCK = ['attention required', 'access denied', 'error code: 10', 'you have been blocked']
+
+          STATE_JS = '''(() => {
+            let text = '';
+            try { text = (document.body && typeof document.body.innerText === 'string') ? document.body.innerText : ''; } catch (e) {}
+            if (!text) { try { text = (document.documentElement && document.documentElement.innerHTML) ? document.documentElement.innerHTML : ''; } catch (e) {} }
+            return {ready: document.readyState,
+                    title: String(document.title || ''),
+                    url: String(location.href || ''),
+                    textLen: text.length,
+                    textHead: text.slice(0, 300).replace(/\\s+/g, ' '),
+                    htmlLen: document.documentElement ? document.documentElement.outerHTML.length : 0,
+                    cfCookie: String(document.cookie || '').indexOf('cf_clearance') >= 0};
+          })()'''
+
+          def probe(t):
+              out = {'name': t['name'], 'url': t['url'], 'budget': t['budget']}
+              try:
+                  with Context(timeout=90, http_timeout=60, http_read_timeout=30) as ctx:
+                      ctx.configure_clock('system')
+                      t0 = time.time()
+                      try:
+                          ctx.navigate(t['url'])
+                      except Exception as e:
+                          out['navigateError'] = (type(e).__name__ + ': ' + str(e))[:300]
+                      out['navigateSec'] = round(time.time() - t0, 2)
+                      deadline = time.time() + t['budget']
+                      state = None
+                      stable_since = None
+                      last_sig = None
+                      errors = []
+                      while time.time() < deadline:
+                          try:
+                              ctx.advance(250, max_tasks=500)
+                          except JSError as e:
+                              msg = (str(e.name) + ': ' + str(e.message))[:200]
+                              if msg not in errors and len(errors) < 8:
+                                  errors.append(msg)
+                          except Exception as e:
+                              errors.append((type(e).__name__ + ': ' + str(e))[:200])
+                              break
+                          try:
+                              state = ctx.eval(STATE_JS)
+                          except Exception as e:
+                              out.setdefault('evalErrors', [])
+                              msg = (type(e).__name__ + ': ' + str(e))[:200]
+                              if msg not in out['evalErrors'] and len(out['evalErrors']) < 5:
+                                  out['evalErrors'].append(msg)
+                              continue
+                          low = (str(state.get('title', '')) + ' ' + str(state.get('textHead', ''))).lower()
+                          in_challenge = any(m in low for m in CHALLENGE_MARKERS)
+                          sig = (state.get('title'), state.get('url'), state.get('ready'), state.get('textLen'))
+                          if sig != last_sig:
+                              last_sig = sig
+                              stable_since = time.time()
+                          elif state.get('ready') == 'complete' and not in_challenge and time.time() - stable_since >= 1.5:
+                              break
+                      out['final'] = state
+                      out['jsErrors'] = errors
+                      log = ctx.net_log()
+                      host = urlsplit(t['url']).hostname or ''
+                      docs = [r for r in log if urlsplit(r.get('url', '')).hostname == host]
+                      out['netTotal'] = len(log)
+                      out['docRecords'] = [{'url': r.get('url'), 'status': r.get('status'), 'method': r.get('method')} for r in docs][:12]
+                      out['challengePosts'] = [{'status': r.get('status'), 'url': r.get('url')} for r in log if 'challenge-platform' in (r.get('url') or '') and r.get('method') == 'POST'][:5]
+                      out['cfChallengeSeen'] = any(('challenge-platform' in (r.get('url') or '')) or ('challenges.cloudflare.com' in (r.get('url') or '')) for r in log)
+              except Exception as e:
+                  out['error'] = (type(e).__name__ + ': ' + str(e))[:500]
+              st = out.get('final')
+              if st:
+                  low = (str(st.get('title', '')) + ' ' + str(st.get('textHead', ''))).lower()
+                  if any(m in low for m in HARD_BLOCK):
+                      out['verdict'] = 'blocked'
+                  elif any(m in low for m in CHALLENGE_MARKERS):
+                      out['verdict'] = 'stuck_on_challenge'
+                  elif st.get('ready') == 'complete' and st.get('textLen', 0) > 200:
+                      out['verdict'] = 'content_read'
+                  else:
+                      out['verdict'] = 'unclear'
+              else:
+                  out.setdefault('verdict', 'no_final_state')
+              return out
+
+          raw = (os.environ.get('TARGETS') or '').strip()
+          targets = json.loads(raw) if raw else DEFAULT_TARGETS
+          for t in targets:
+              try:
+                  r = probe(t)
+              except Exception as e:
+                  r = {'name': t.get('name'), 'url': t.get('url'), 'verdict': 'probe_crashed', 'error': (type(e).__name__ + ': ' + str(e))[:500]}
+              print('PROBE_RESULT ' + json.dumps(r, ensure_ascii=False), flush=True)
+          PY
+          python probe.py
