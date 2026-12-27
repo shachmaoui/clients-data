@@ -18,14 +18,18 @@ jobs:
           python3 - <<'PY'
           import os, json, urllib.request, urllib.error
           tests = json.loads(os.environ.get('TESTS') or '[]')
+          UA = 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36'
           out = []
           for t in tests:
-              req = urllib.request.Request(t['url'], headers=t.get('headers') or {})
+              h = dict(t.get('headers') or {})
+              if not any(k.lower() == 'user-agent' for k in h):
+                  h['User-Agent'] = UA
+              req = urllib.request.Request(t['url'], headers=h)
               try:
                   r = urllib.request.urlopen(req, timeout=30)
-                  st = r.status; hs = dict(r.headers); body = r.read(800).decode('utf-8','replace')
+                  st = r.status; hs = dict(r.headers); body = r.read(1200).decode('utf-8','replace')
               except urllib.error.HTTPError as e:
-                  st = e.code; hs = dict(e.headers); body = e.read(800).decode('utf-8','replace')
+                  st = e.code; hs = dict(e.headers); body = e.read(1200).decode('utf-8','replace')
               except Exception as e:
                   st = 'ERR'; hs = {}; body = str(e)
               out.append({'name': t.get('name'), 'status': st, 'ct': hs.get('Content-Type') or hs.get('content-type'), 'acao': hs.get('Access-Control-Allow-Origin'), 'body': body[:300]})
