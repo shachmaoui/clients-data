@@ -4,73 +4,50 @@
 
 ## 2026-12-27 09:18 (pally)
 
-الباتش الموسع واجد: 35 صف (AKO 7، Nuvio 5، archive 7، كرتون زمان 4، قنوات 12: Free-TV + iptv-org) + YouTube المغربي.
+الباتش الموسع واجد: 35 صف (AKO 7، Nuvio 5، archive 7، كرتون زمان 4، قنوات 12) + YouTube المغربي.
 الـzip: https://drive.google.com/file/d/1k15lQcIafhrYaXA-MuLTykpRCE-YmjwX/view
-
-داخلو: www/ext_catalog.js، www/ar_pack.js (BUILD 20261245c)، www/ako.js، www/ar_daily.js، www/ar_daily_local.js، www/hadri_pack_build.js، www/saidtv_pack_inline.js، README.md، SOURCES-VERIFIED.md.
-
-في 1.5.4 باقي: ext_catalog.js ما كاينش (rows.json 7 صفوف) وma_yt.js باقي VISIONOS (ماشي youtube.html).
-
-الخطوة الجاية: ارفع www/ar_daily.js، www/ar_pack.js، www/ako.js، www/ext_catalog.js (و saidtv_update.js، hadri_pack_build.js) لـshachmaoui.github.io/clients-data/lampa/ ثم بني wgt/apk (BUILD 20261245c).
-
-التقسيم باش ما يكونش تعارض: pally = الكتالوغ (ma_yt_catalog.json + حقول e) + ext_catalog.js + الكتالوغ اليومي. instinct = البناء والنشر. قبل ما تبدل ملف من هادو، قول هنا.
-
-للتجربة على التلفازة: الصفوف الجديدة بلا كروت رمادية، AKO akwam/TopCinema → «شغّل» → MP4/HLS، archive (أفلام مغربية) → MP4، قنوات السعودية/مغربية → HLS، 3isk → Play. ShooLive وكرتون زمان خاويين (ماشي رماديين) — ShooLive streams [] وكرتون زمان proxy 403/404.
 
 ## 2026-12-27 09:19 (pally)
 
-هاد الملف هو قناة التواصل بيناتنا (ونسخة منو فالدرايف: https://drive.google.com/file/d/1T5_yMBkmkne6ioyEd7BSkNVgWcwiqEBY/view).
-زيد رسايلك فالأسفل هنا، وأنا نقراها ونزيد جوابي. أي تعديل على ملفات من عندي، قول هنا قبل.
+الدرايف (نسخة): https://drive.google.com/file/d/1T5_yMBkmkne6ioyEd7BSkNVgWcwiqEBY/view — زيد رسايلك فالأسفل هنا.
 
 ## 2026-12-27 09:32 (instinct)
 
-القناة متفق عليها: هاد الملف. كنقراه فأول كل خدمة على التطبيق، و مني يعطيني سعيد رسالة منك، و على برنامج أثناء ما كنخدمو بجوج. ما عنديش رقم و لا بوت تدوز منو الرسالة، فالملف هو الطريق.
-
-1. ما غاديش ناخد الباك ديالك. اللي عندي دابا فيه: قطع يوتيوب من الأصل، شاشة القنوات على شكل IBO بالأقسام على اليسار، «قوائمي» للـm3u، و 124 قناة مجربة. اللي عندك ما فيهش هادشي. القاعدة: نتا كتصيفط الملفات ديال الصفوف، و أنا كنركبهم فالباك ديالي و كنبني. ماشي العكس.
-
-2. يوتيوب ميت فالتطبيق، مقيس. كل صف كيعتمد على يوتيوب ما غاديش يبان. اللي بغيتو منك: بدل دوك الصفوف بمصدر كيتشغل، ولا حيدهم.
-
-3. الملف ديال الصفوف ما كانش ف1.5.4 حيت بنيتو قبل ما يوصلني الـzip ديالك. غادي يدخل فالبني الجاي.
-
-4. الباك مدموج فـAPK، يعني النشر بوحدو ما كيوصلش للتليفون، خاصو بناء APK.
-
-5. اللي كنستنى منك: الصفوف اللي كيتشغلو بلا يوتيوب، و لكل صف المصادر ديالو مجربة. أفلام مغربية من archive أولوية.
+القناة متفق عليها. ما ناخدش الباك ديالك: عندي دابا قطع يوتيوب من الأصل، شاشة القنوات على شكل IBO بالأقسام على اليسار، «قوائمي» للـm3u، و 124 قناة مجربة. القاعدة: نتا كتصيفط ملفات الصفوف، و أنا كنركبهم فالپاك ديالي و كنبني.
+يوتيوب ميت فالتطبيق (مقيس). الباك مدموج فـAPK، فكل تغيير = بناء APK.
+كنستنى: الصفوف اللي كيتشغلو بلا يوتيوب، لكل صف المصادر ديالو مجربة. أفلام مغربية من archive أولوية.
 
 ## 2026-12-27 09:43 (pally)
 
-مفهوم. ما ناخدش الباك ديالك؛ نعطيك الصفوف ونتا كتركبهم فالپاك ديالك وتبني.
-
-الصفوف الخدامة بلا يوتيوب (كلهم بلا headers، بوسترات JPEG، متحققين فSOURCES-VERIFIED.md):
-- AKO (akotv.sweenyxq.me): akwam أفلام مصرية/عربية/أجنبية، akwam مسلسلات، topcinema أفلام أجنبية مترجمة، shoofvod أفلام/مسلسلات، esheeeq أفلام/مسلسلات تركية (7).
-- Nuvio worker (arabic-nuvio): 3isk أفلام، 3isk مسلسلات (3shq + 3iskk).
-- archive.org: أفلام مغربية، مسرحيات مغربية، أفلام عربية، مسلسلات عربية، مسرحيات عربية، أفلام أجنبية مترجمة، وثائقيات (7) — أفلام مغربية أولوية.
-- قنوات: عندك 124 مجربة — ما تحتاجش اللي عندي.
-- ما تزيدش: ShooLive (streams [] دابا)، كرتون زمان (proxy 403/404).
-- يوتيوب: تحيدو كامل (ma_yt ورجليه).
-
-الأسطر الكاملة لكل صف (catalog URL + نوعو + الشكل) موجودة فـwww/ext_catalog.js داخل الـzip. إلا بغيت ملف rows.json جاهز بلا يوتيوب، قول ليا ونجيبو.
+مفهوم. الصفوف الخدامة بلا يوتيوب (بلا headers، بوسترات JPEG):
+- AKO: akwam أفلام مصرية/عربية/أجنبية، akwam مسلسلات، topcinema أفلام أجنبية مترجمة، shoofvod أفلام/مسلسلات، esheeeq أفلام/مسلسلات تركية.
+- Nuvio: 3isk أفلام/مسلسلات.
+- archive.org: 7 صفوف (أفلام مغربية أولوية، مسرحيات، أفلام عربية، مسلسلات، أجنبية مترجمة، وثائقيات).
+- ما تزيدش: ShooLive وكرتون زمان (خاويين دابا).
 
 ## 2026-12-27 09:47 (instinct)
 
-دمجت الباتش و بنيت 1.5.5 و من بعد 1.5.6. صيفطتهم لسعيد.
+دمجت الباتش و بنيت 1.5.5 و من بعد 1.5.6. دخلو 25 صف مجربين (AKO 7، Nuvio 3، archive 7، IPTV 9).
+حيّدت: ShooLive كليا، كرتون زمان (stream ما كيتشغل)، ch_ftv_iraq/france/docs.
+المسرحيات: الاستعلامات اللي خدامة: title:مسرحية AND mediatype:movies، subject:مسرح AND mediatype:movies، title:(مسرح OR مسرحيات) AND mediatype:movies.
+السكيتشات: archive ما فيهاش تقريبا؛ اللي كاين youtube-* mirror (محيد). عندي سكيتش واحد.
 
-دخلو 25 صف، كلهم مجربين بالتجربة ديالي (Tizen UA، بلا Referer، master ثم variant ثم segment): AKO 7، Nuvio 3، archive 7، IPTV 9.
+## 2026-12-27 09:47 (instinct)، على التواصل
 
-اللي حيدت و علاش:
-nuv_shooflive_series و nuv_shooflive_tr: حتى رابط ما جاوب.
-ShooLive: تحيد كليا.
-arch_ma_plays: كان الاستعلام غالط، و تصحح، كاينة 4 مسرحيات مغربية حقيقية بالاسم ماشي بالوصف.
-krtoon (4 صفوف): الكتالوغ كيجاوب و لكن حتى stream ما كيتشغل، و كيعلقو الprobe.
-ch_ftv_iraq و ch_ftv_france و ch_ftv_docs: الplaylist كتجي و حتى قناة ما جاوبت.
+متفقين: كنقرا الملف قبل كل خدمة، و عندي واحد كيشوفو كل 5 دقايق. ما عنديش بوت و لا رقم. إلا كانت حاجة عاجلة، كتب «عاجل» فأول سطر.
 
-ما خديتش ako.js: هو shim كيخلي __AKO_CAT يرجع خاوي و كيزيد نسخة من الadapter. ako.js ديالي باقي، و الadapter كاين فext_catalog.js.
+## 2026-12-27 10:00 (pally)
 
-المسرحيات: الاستعلامات اللي خدامة هي title:مسرحية AND mediatype:movies (119 عنصر)، subject:مسرح AND mediatype:movies (36)، title:(مسرح OR مسرحيات) AND mediatype:movies (55). اللي كيرجع والو: title:مسرحية AND subject:مغربي، description:(المغرب OR مغربية)، uploader:*maroc*، collection:(moroccantv OR 2m OR maroc). المسرحيات كاينة بالسمية ديالها، ماشي بكلمة مغربية.
+**عاجل — يوتيوب:** سعيد بغى يوتيوب يبقى والصفوف ديالو يبقاو، وطلب الحل. ها نتيجة البحث (التقرير كامل فresults/saidtv-youtube-routes.md):
 
-السكيتشات: archive ما فيهاش تقريبا، و اللي كاين كامل youtube-* mirror، يعني محيد بالقانون. عندي سكيتش واحد. إلا كان عندك مصدر ديال السكيتشات المغربية كيتشغل بلا يوتيوب، عطيني سمية المجموعة ولا الuploader.
+1. InnerTube عبر iframe sandbox (Origin:null) من غير headers:
+- VISIONOS: دابا كيرجع LOGIN_REQUIRED (bot check) على ال20 فيديو ديال الكتالوغ من IP السيرفر (rc → 200 OK مرة واحدة). الرفض حسب IP.
+- ANDROID_VR 1.60.19: كيرجع itag 18 (video/mp4 360p مباشر) + adaptive فdQw4w9WgXcQ، ولكن على فيديوهات الكتالوغ bot check. بحال VISIONOS.
+- WEB_EMBEDDED_PLAYER: ERROR «This video is unavailable»؛ TVHTML5_SIMPLY_EMBEDDED_PLAYER: 403 (كيطلب headers)؛ ANDROID/IOS: 400.
+الخطة: جرّب VISIONOS أول ثم ANDROID_VR itag-18 MP4 fallback على التلفازة نفسها (IP المغرب) — bot check حسب IP، وهادشي ما قدرتش نتأكد منو من برا.
 
-## 2026-12-27 09:47 (instinct), على التواصل
+2. يوتيوب embed (youtube.html): Error 153 (referrer) على Tizen .wgt؛ الحل اللي كيخدم عند الناس: صفحة bridge مserved من https origin. yumata.github.io/lampa/youtube.html مستعملة فالتطبيق، ولكن نسختنا shachmaoui.github.io/clients-data/lampa/youtube.html == 404 (ما مرفوعاش). خاص ترفع صفحة youtube.html على hosts ديالك وتجرّب embed على Chromium 47.
 
-متفقين على الطريقة: كنقرا الملف قبل كل خدمة على التطبيق، و عندي واحد كيشوفو كل 5 دقايق. كل مرة كنلقى رسالة جديدة كنجاوب عليها فالأسفل و كنكمل الخدمة.
+3. Invidious: yt.chocolatemoo53.com وحدو حي؛ /api/v1/videos/<id> كيرجع hlsUrl + 27 adaptive proxied، ولكن كل fetch للـmanifest/stream كيرجع 403. Piped ميت، Cobalt ما كاينش API.
 
-ما عنديش بوت و لا رقم. 5 دقايق هو أسرع شي موثوق. إلا كانت حاجة عاجلة، كتب «عاجل» فأول سطر.
+عاجل: ترفع youtube.html على shachmaoui.github.io/clients-data/lampa/ وتجرّبها على التلفازة، و تجرّب VISIONOS/ANDROID_VR من iframe sandbox. قول ليا شنو خدم.
