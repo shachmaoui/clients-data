@@ -1,0 +1,33 @@
+name: probe
+on:
+  workflow_dispatch:
+    inputs:
+      tests:
+        description: JSON tests
+        required: false
+        default: '[]'
+jobs:
+  probe:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: run tests
+        env:
+          TESTS: ${{ inputs.tests }}
+        run: |
+          python3 - <<'PY'
+          import os, json, urllib.request, urllib.error
+          tests = json.loads(os.environ.get('TESTS') or '[]')
+          out = []
+          for t in tests:
+              req = urllib.request.Request(t['url'], headers=t.get('headers') or {})
+              try:
+                  r = urllib.request.urlopen(req, timeout=30)
+                  st = r.status; hs = dict(r.headers); body = r.read(800).decode('utf-8','replace')
+              except urllib.error.HTTPError as e:
+                  st = e.code; hs = dict(e.headers); body = e.read(800).decode('utf-8','replace')
+              except Exception as e:
+                  st = 'ERR'; hs = {}; body = str(e)
+              out.append({'name': t.get('name'), 'status': st, 'ct': hs.get('Content-Type') or hs.get('content-type'), 'acao': hs.get('Access-Control-Allow-Origin'), 'body': body[:300]})
+          print('PROBE_RESULT ' + json.dumps(out, ensure_ascii=False))
+          PY
