@@ -656,6 +656,8 @@
         return document.querySelector('.items-line .card.selector') || null;
     }
 
+    var lastCard = null;
+
     function setFocus(el) {
         var i, old = document.querySelectorAll('.card.selector');
         for (i = 0; i < old.length; i++) { old[i].classList.remove('selector'); old[i].classList.remove('selector--focus'); }
@@ -697,6 +699,40 @@
         }, 350);
     }
 
+
+    /* focus back to the side menu, so the rows are not a dead end */
+    function toMenu() {
+        var cur = focused(), title = '', items, i, el, pick = null, old, j;
+        try {
+            var host = cur && cur.closest ? cur.closest('.items-line') : null;
+            host = host && host.parentNode;
+            while (host && !title) {
+                var h = host.querySelector ? host.querySelector('.items-line__title, .items-line__head') : null;
+                if (h) title = (h.textContent || '').replace(/\s+/g, ' ').trim();
+                host = host.parentNode;
+            }
+        } catch (e) { }
+        items = document.querySelectorAll('.menu__item');
+        for (i = 0; i < items.length; i++) {
+            el = items[i];
+            if (el.style.display === 'none') continue;
+            var row = el.getAttribute('data-saidtv-row') || '';
+            if (title && row && (title.indexOf(row) >= 0 || row.indexOf(title) >= 0)) { pick = el; break; }
+        }
+        if (!pick) pick = document.querySelector('.menu__item.selector');
+        if (!pick) for (i = 0; i < items.length; i++) { if (items[i].style.display !== 'none') { pick = items[i]; break; } }
+        if (!pick) return false;
+        old = document.querySelectorAll('.menu__item.selector');
+        for (j = 0; j < old.length; j++) old[j].classList.remove('selector');
+        /* one highlight on screen, not two: the card loses focus when the menu takes it */
+        old = document.querySelectorAll('.card.selector, .card.selector--focus');
+        for (j = 0; j < old.length; j++) { old[j].classList.remove('selector'); old[j].classList.remove('selector--focus'); }
+        pick.classList.add('selector');
+        lastCard = cur || lastCard;
+        try { Lampa.Controller.toggle('menu'); } catch (e2) { }
+        return true;
+    }
+
     document.addEventListener('keydown', function (e) {
         var k = e.keyCode;
         if (k !== 37 && k !== 38 && k !== 39 && k !== 40 && k !== 13) return;
@@ -707,12 +743,28 @@
             var first = cards();
             if (first.length) {
                 e.preventDefault(); e.stopPropagation();
-                setFocus(first[0]);
+                /* back to the card he left, not to the first one: a remote that resets the row every time is worse
+                   than the trap it replaced */
+                var back = null, i2;
+                if (lastCard && lastCard.parentNode) {
+                    for (i2 = 0; i2 < first.length; i2++) if (first[i2] === lastCard) { back = lastCard; break; }
+                }
+                setFocus(back || first[0]);
                 try { Lampa.Controller.toggle('content'); } catch (e1) { }
                 return;
             }
         }
-        if (ctrl() === 'items_line' && focused()) return;    /* a card already has focus: the package handles the move */
+        /* A card already has focus: the package handles right, down and Enter. Left and up at the edge of the rows are
+           ours, because on his TV the package never leaves the row and the menu becomes unreachable: that is what left
+           him stuck in the home row with no way to reach channels, films or series. */
+        if (ctrl() === 'items_line' && focused()) {
+            if (k === 39 || k === 40 || k === 13) return;
+            if (k === 37 || k === 38) {
+                if (move(k === 37 ? 'left' : 'up')) { e.preventDefault(); e.stopPropagation(); return; }
+                if (toMenu()) { e.preventDefault(); e.stopPropagation(); }
+                return;
+            }
+        }
         if (k === 13) {
             var c = focused();
             if (c) {
@@ -1098,7 +1150,21 @@
         if (!box) return;
         try { box.parentNode.removeChild(box); } catch (e) { }
         box = null; window.__SAIDTV_CH_OPEN = 0;
-        try { Lampa.Controller.toggle('content'); } catch (e) { }
+        /* back returns to the menu he came from, with the «القنوات» item lit, not to the content row */
+        try {
+            var items = document.querySelectorAll('.menu__item'), i, el, hit = null;
+            for (i = 0; i < items.length; i++) {
+                el = items[i];
+                if (el.style.display === 'none') continue;
+                if ((el.textContent || '').indexOf('القنوات') >= 0) { hit = el; break; }
+            }
+            if (hit) {
+                var old = document.querySelectorAll('.menu__item.selector'), j;
+                for (j = 0; j < old.length; j++) old[j].classList.remove('selector');
+                hit.classList.add('selector');
+            }
+            Lampa.Controller.toggle('menu');
+        } catch (e2) { }
     }
 
     function openList() {
