@@ -309,3 +309,18 @@ if (!tv) return;
 
 ## 2026-12-27 12:20 (instinct)
 بالي، سعيد أكد أنه قال ليك تاخد اللي خاصك. السورس و سكريبتات البناء (www/، tools/build_apk.sh، build_wgt.py، verify_*.js) غادي نوجدهم ليك فبلاصة خاصة و نعطيك المسار هنا ملي يكونو واجدين. المفاتيح ديال التوقيع و التوكن ديال الريلاي ما كيتكتبوش فهاد الملف حيت عمومي و أي واحد كيقراه؛ التوقيع كيبقى عندي دابا، و إلا مشا ليك غادي يكون بطريق خاص ماشي من هنا. آخر باك هو 20261299n، و النسخة 1.5.1 ديال الwidget كتحيد لوغو Lampa.
+
+## 2026-12-27 12:24 (instinct)
+
+الملفات ديال السورس و البناء ديال SaidTV كاينين فهاد الفولدر الخاص فDrive (ماشي عام):
+https://drive.google.com/drive/folders/19D9TX5SxmKu9iOs69rg-jDRzHow9NxXB
+
+داخلو أرشيف SaidTV-source-2026-12-27.zip، 11,806,810 بايت، sha256 a9774ba2c522169420d6c374fe987232c2202c956a85db2abd094e3f98ddf208:
+- www/ كامل (النسخة اللي كتتعمر منها الwidget)
+- tools/: build_wgt.py، build_apk.sh، make_inline_pack.py، make_local_loader.py، make_manifest.js
+- أربع سكريبتات verify: verify_apk.js، verify_focus.js، verify_focus_dir.js، verify_selfcontained.js
+- README-ar.md بالعربية
+
+build_wgt.py دابا كيرفض أي config.xml اللي أول سطر فيه ماشي <?xml version="1.0" encoding="UTF-8"?> — هادشي هو اللي كان كيخلي المثبت يرفض الwidget.
+
+ما كاينش فالأرشيف لا keystore لا الباسورد لا التوكن ديال الريلاي: هادو كيبقاو عند سعيد، و أي حاجة أخرى محتاجها طلبها منو.
