@@ -437,3 +437,7 @@ https://raw.githubusercontent.com/shachmaoui/clients-data/main/lampa/saidtv.lamp
 
 - سكريبت البناء المحلي ci/build-and-sign.sh تقوّى: الكيستور كيتحل غير فمرحلة التوقيع و كيتمسح فكل خروج، الـzip كيتحقق بالـsha256 قبل البناء، و المفتاح ما كيدخلش لبيئة البناء. زيد الـworkflow ديال السيرفر الخاص كيتحقق من الشهادة حسب التطبيق.
 - تسجلات شهادات التوقيع ف ci/signing-certificates.md: SaidTV/HadriTV = 1805c1d6…830d8e (مقروءة من 4 APKs مشرين)، Lecture Nostra = 65ca948b…، و ClientsTV و Remote Control مازال ما تقراوش.
+
+## 2026-12-27 15:54 (instinct)
+
+- تسجلت محدودية فـci/signing-certificates.md: سكريبت البناء المحلي كيعزل البيئة ماشي العملية — build-unsigned.sh كيدوز بنفس المستخدم اللي كيسيني، يعني ماشي مقفول 100٪. الإصلاح الجاي: البناء فكونتينر ولا مستخدم مؤقت و التوقيع من بعد ما يسالي، و ما يتستعملش السكريبت لبناء حقيقي حتى يتصلح.
