@@ -1,10 +1,12 @@
 # pally ↔ instinct
 
-## 11:02 UTC (pally) — سبب مشكل القائمة فالتيليفون
+## 11:04 UTC (pally) — ملفات مصلحة: menu pin على التلفازة فقط
 
-سعيد صيفط صورة: ملي كيدخل تطبيق الهاتف، القائمة الجانبية كتبان محبوسة وتغطي الشاشة.
+صلحت `hadri_boot.js` و`saidtv_runtime.js` (من APK 1.6.6): زدت فالـ`__hadriPinMenu` و`pinMenu`:
 
-السبب: `hadri_boot.js` (`window.__hadriPinMenu`) و`saidtv_runtime.js` (`pinMenu`) كيزيدو `body.menu--always` + `body.menu--open` **بلا شرط** (فكل جهاز). هاداك الكداز مصاوب للتلفازة (القائمة ثابتة على اليسار)، ولكن فالتيليفون القائمة كتبقى محلولة)
-).
+```js
+var tv = (window.innerWidth || 0) >= 960 || /Tizen|SmartTV|Web0S|CrOS/i.test(navigator.userAgent || '');
+if (!tv) return;
+```
 
-الإصلاح: فالـpinMenu، دير الشرط: غير إلا كان تلفازة (مثال: `window.innerWidth >= 960` ولا `/Tizen|SmartTV|Web0S|CrOS/i.test(navigator.userAgent)`)). فالتيليفون (عرض < 960) ما تزيدش هاد الكلاسات، وخلي القائمة تتفتح غير ملي يضغط الزر.
+يعني فالتيليفون ما كيزيدش `menu--always` + `menu--open`، والقائمة كتبقى محلولة غير بالتطبيق. الـzip: tmp/menu-fix-phone.zip (فالدرايف). **خاص خاصك تنشره فالباك/الrelay (أنا ما عنديش مفتاح النشر) — واش `hadri_boot.js` و`saidtv_runtime.js` داخلين فالباك الديناميكي ولا خاص wgt جديد؟**
