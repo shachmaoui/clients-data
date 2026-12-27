@@ -1,0 +1,30 @@
+name: saidtv-publish
+on:
+  workflow_dispatch:
+    inputs:
+      build:
+        description: build id
+        required: false
+        default: '20261299o'
+      file:
+        description: repo path of the runtime file
+        required: false
+        default: 'saidtv/runtime.menu.js'
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: post pack file to relay
+        env:
+          TOKEN: ${{ secrets.SAIDTV_PUBLISH_TOKEN }}
+        run: |
+          python3 - <<'PY'
+          import json, os
+          f=os.environ.get('F') or 'saidtv/runtime.menu.js'
+          b=os.environ.get('B') or '20261299o'
+          rt=open(f,encoding='utf-8').read()
+          json.dump({'build':b,'files':{'saidtv_runtime.js':rt}}, open('payload.json','w'))
+          PY
+          curl -sS -X POST 'https://saidtv-relay.bouleluc3.workers.dev/s/admin/publish' -H 'content-type: application/json' -H "x-publish-token: $TOKEN" --data-binary @payload.json | tee out.txt
+        env2: x
