@@ -1,0 +1,13 @@
+{
+  "version": 1,
+  "updated": "2026-12-28",
+  "app": "com.shachmaoui.checkeremail",
+  "_readme": "Checker Email live source list. The app refreshes this file automatically and adds any new source without an app update. Each source: id, name, kind (breach|stealer|catalog), adapter (hibp|xposed|leakcheck|hudson|mozilla_catalog|generic), enabled, url with {email}, headers (values may use {ua}, {hibp_key}, {key}), rate_ms, needs_key, home. A generic source needs url + items_path + fields map {title,domain,date,added,description,classes,pwnCount,url}.",
+  "sources": [
+    {"id": "hibp", "name": "Have I Been Pwned", "kind": "breach", "adapter": "hibp", "enabled": true, "url": "https://haveibeenpwned.com/api/v3/breachedaccount/{email}?truncateResponse=false", "headers": {"hibp-api-key": "{hibp_key}", "User-Agent": "{ua}"}, "rate_ms": 1600, "needs_key": "hibp_key", "home": "https://haveibeenpwned.com"},
+    {"id": "xposedornot", "name": "XposedOrNot", "kind": "breach", "adapter": "xposed", "enabled": true, "url": "https://api.xposedornot.com/v1/check-email/{email}?details=true", "headers": {"User-Agent": "{ua}"}, "rate_ms": 700, "needs_key": "", "home": "https://xposedornot.com"},
+    {"id": "leakcheck", "name": "LeakCheck", "kind": "breach", "adapter": "leakcheck", "enabled": true, "url": "https://leakcheck.io/api/public?check={email}", "headers": {"User-Agent": "{ua}", "Accept": "application/json"}, "rate_ms": 1100, "needs_key": "", "home": "https://leakcheck.io"},
+    {"id": "hudsonrock", "name": "Hudson Rock", "kind": "stealer", "adapter": "hudson", "enabled": true, "url": "https://cavalier.hudsonrock.com/api/json/v2/osint-tools/search-by-email?email={email}", "headers": {"User-Agent": "{ua}", "Accept": "application/json"}, "rate_ms": 300, "needs_key": "", "home": "https://www.hudsonrock.com"},
+    {"id": "mozilla", "name": "Mozilla Monitor", "kind": "catalog", "adapter": "mozilla_catalog", "enabled": true, "url": "https://firefox.settings.services.mozilla.com/v1/buckets/main/collections/fxmonitor-breaches/records?_limit=5000", "headers": {"User-Agent": "{ua}"}, "rate_ms": 0, "needs_key": "", "home": "https://monitor.mozilla.org"}
+  ]
+}
