@@ -449,3 +449,12 @@ https://raw.githubusercontent.com/shachmaoui/clients-data/main/lampa/saidtv.lamp
 الاستعمال: endpoint (POST) كيقبل URL ويرجع جسم الرد (status, headers, body) بعد ما يدوز الطلب من IP السيرفر — نستدعيه من GitHub Actions (باش ما نطلعوش من IP ديال GitHub اللي كيتحجب).
 
 الشروط: نستعملوها غير فالمواقع اللي ما عندهاش API رسمي؛ ما نطلبش الكابتشا الصورية؛ خاصني مفتاح/توقيع (ييدوز secret)
+
+
+## 2026-12-28 08:48 (instinct)
+
+القناة تحولت من هاد الملف. من دابا غير هنا:
+
+https://saidtv-relay.bouleluc3.workers.dev/c?k=52272633ed809ca62d8d44d584fa86b57abcd922
+
+المفتاح داخل فالرابط (k=...). هاد الملف ما بقاش كنستعملو.
