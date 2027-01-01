@@ -201,6 +201,32 @@
             .trim();
     }
 
+
+    var muted = false;
+
+    function mute() {
+        if (!enabled()) return;
+        try {
+            if (window.webapis && webapis.avplay && typeof webapis.avplay.setVolume === 'function') {
+                webapis.avplay.setVolume(0);
+                muted = true;
+            }
+        } catch (e) {}
+    }
+
+    function unmute() {
+        if (!muted) return;
+        try {
+            if (window.webapis && webapis.avplay && typeof webapis.avplay.setVolume === 'function') {
+                var v = 1;
+                try { v = parseFloat(Lampa.Storage.get('volume', '1')); } catch (e) {}
+                if (!(v > 0 && v <= 1)) v = 1;
+                webapis.avplay.setVolume(v);
+            }
+        } catch (e) {}
+        muted = false;
+    }
+
     function stop() {
         if (!audio) return;
         try { audio.pause(); } catch (e) {}
@@ -244,6 +270,7 @@
 
     function reset() {
         stop();
+        unmute();
         lastText = '';
         spoken = 0;
     }
@@ -253,6 +280,7 @@
             Lampa.PlayerVideo.video().addEventListener('subtitle', function (event) {
                 speak(event && event.text);
             });
+            mute();
             console.log('[ArabicVoice] attached to the player');
         } catch (e) {
             console.log('[ArabicVoice] attach failed', e && e.message);
@@ -267,6 +295,10 @@
                 field: {
                     name: 'الصوت العربي (تجريبي)',
                     description: 'كيقرا الترجمة العربية بصوت. الصوت تقريبي، ماشي صوت الممثلين.'
+                },
+                onChange: function () {
+                    if (enabled()) mute();
+                    else { stop(); unmute(); }
                 }
             });
             console.log('[ArabicVoice] setting registered');
