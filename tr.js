@@ -1178,6 +1178,29 @@
 
     /* Was the SubDL proxy: now a free title lookup on The Subtitle DB, no key and no
      * account. Covers the case where the card carries no IMDb id at all. */
+    function normalizeTitle(text) {
+        return String(text || '').toLowerCase().replace(/[^a-z0-9\u0600-\u06FF ]+/g, ' ').replace(/\s+/g, ' ').trim();
+    }
+
+    /* The search endpoint's own order is unreliable: take the name that matches. */
+    function pickBestTitle(results, query) {
+        var q = normalizeTitle(query);
+        var exact = null, partial = null, first = null;
+
+        for (var i = 0; i < results.length; i++) {
+            var r = results[i];
+            if (!r || !r.imdb) continue;
+            if (!first) first = r;
+
+            var name = normalizeTitle(r.name || r.original_title);
+            if (!name) continue;
+            if (!exact && name === q) exact = r;
+            else if (!partial && (name.indexOf(q) === 0 || q.indexOf(name) === 0)) partial = r;
+        }
+
+        return exact || partial || first;
+    }
+
     function fetchFromSubdl(card, request, done) {
         var titleSearch = manualOverride && manualOverride.type === 'titleSearch';
         var cardTitle = (card && (card.name || card.original_name || card.title || card.original_title)) || '';
@@ -1206,43 +1229,46 @@
         net.timeout(12000);
         net.silent(API_BASE + '/v1/by-search?query=' + encodeURIComponent(query), function (json) {
             var results = (json && json.results) || [];
-            var pick = null, i;
-
-            for (i = 0; i < results.length; i++) {
-                var r = results[i];
-                if (!r || !r.imdb) continue;
-                if (!pick) pick = r;
-                if (r.language_counts && r.language_counts.ar > 0) { pick = r; break; }
-            }
+            var pick = pickBestTitle(results, query);
 
             if (!pick) { done([]); return; }
 
-            var listUrl = API_BASE + '/v1/by-imdb/' + pick.imdb;
-            if (season && episode) listUrl += '/season/' + season + '/episode/' + episode;
+            logDebug('title lookup match', pick.name, pick.imdb, 'vs', query);
 
-            var listNet = new Lampa.Reguest();
-            listNet.timeout(12000);
-            listNet.silent(listUrl + '?lang=ar&limit=20', function (list) {
-                var items = (list && list.subtitles && list.subtitles.items) || [];
-                var out = [];
+            function list(lang, next) {
+                var listUrl = API_BASE + '/v1/by-imdb/' + pick.imdb;
+                if (season && episode) listUrl += '/season/' + season + '/episode/' + episode;
 
-                items.forEach(function (it) {
-                    if (!it || !it.download_url) return;
-                    var release = String(it.release_name || '').trim();
-                    out.push({
-                        id: it.id || it.download_url,
-                        url: it.download_url,
-                        lang: 'ara',
-                        SubEncoding: it.encoding || '',
-                        g: String(it.downloads || 0),
-                        release: release,
-                        filename: release
+                var listNet = new Lampa.Reguest();
+                listNet.timeout(12000);
+                listNet.silent(listUrl + '?lang=' + lang + '&limit=' + (lang === 'ar' ? 20 : 5), function (listJson) {
+                    var items = (listJson && listJson.subtitles && listJson.subtitles.items) || [];
+                    var out = [];
+
+                    items.forEach(function (it) {
+                        if (!it || !it.download_url) return;
+                        var release = String(it.release_name || '').trim();
+                        out.push({
+                            id: it.id || it.download_url,
+                            url: it.download_url,
+                            lang: lang === 'ar' ? 'ara' : 'eng',
+                            SubEncoding: it.encoding || '',
+                            g: String(it.downloads || 0),
+                            release: release,
+                            filename: release
+                        });
                     });
-                });
 
-                logDebug('title lookup found', out.length, 'arabic items for', pick.imdb);
-                done(out);
-            }, function () { done([]); });
+                    logDebug('title lookup', lang, '→', out.length, 'items');
+                    next(out);
+                }, function () { next([]); });
+            }
+
+            list('ar', function (arabic) {
+                if (arabic.length) return done(arabic);
+                /* no Arabic for it: take English so it can be translated */
+                list('en', function (english) { done(english); });
+            });
         }, function (xhr) {
             logDebug('title lookup failed', xhr && xhr.status);
             done([]);
@@ -4004,16 +4030,24 @@
             }
         },
         update: function () {
+            /* On a TV the video element is destroyed and rebuilt on source, quality and
+             * audio-track changes, and the player reports closed for a moment. Dropping the
+             * track there is what made the subtitles show and then vanish: skip the tick,
+             * keep the track, and draw again as soon as the element is back. */
             if (Lampa.Player && typeof Lampa.Player.opened === 'function' && !Lampa.Player.opened()) {
-                this.disable();
+                this.misses = (this.misses || 0) + 1;
+                if (this.misses > 600) this.disable();
                 return;
             }
 
             var video = Lampa.PlayerVideo && Lampa.PlayerVideo.video ? Lampa.PlayerVideo.video() : null;
             if (!video) {
-                this.disable();
+                this.misses = (this.misses || 0) + 1;
+                if (this.misses > 600) this.disable();
                 return;
             }
+
+            this.misses = 0;
 
             var shift = currentSubtitleShift();
             var time = typeof video.currentTime === 'number' ? (video.currentTime - shift) * 1000 : 0;
@@ -4037,6 +4071,39 @@
             this.lastText = text;
             showSubtitleText(text);
         },
+        /**
+         * The player rebuilt its video element or re-opened: put our track back on screen.
+         */
+        reassert: function () {
+            if (!this.current || !this.cues.length) return;
+            if (Lampa.Player && typeof Lampa.Player.opened === 'function' && !Lampa.Player.opened()) return;
+
+            logDebug('renderer.reassert', this.current && this.current.url);
+
+            this.misses = 0;
+            this.lastText = null;
+            this.calibrated = false;
+
+            if (Lampa.PlayerVideo && typeof Lampa.PlayerVideo.subsview === 'function') {
+                this.internalSubsviewCall = true;
+                try { Lampa.PlayerVideo.subsview(true); } catch (e) {}
+                this.internalSubsviewCall = false;
+            }
+
+            setSubsContainerHidden(false);
+            silenceNativeTextTracks();
+            watchNativeTextTracksForUserPicks();
+
+            if (!this.timer) {
+                var self = this;
+                this.timer = setInterval(function () { self.update(); }, 50);
+            }
+
+            this.update();
+
+            try { installToPanel(); } catch (e) {}
+        },
+
         disable: function (clearText) {
             if (this.current || this.cues.length || this.loading) {
                 logDebug('renderer.disable', this.current && this.current.url);
@@ -4300,6 +4367,7 @@
 
     Lampa.Player.listener.follow('ready', function (data) {
         playerClosing = false;
+        setTimeout(function () { renderer.reassert(); }, 300);
         hookPanelSetSubs();
         hookSubsviewSignal();
         hookVideoSubsview();
@@ -4308,6 +4376,10 @@
         hookPlayerClose();
         startPlayer(data);
     });
+    /* the video element is replaced on source changes: re-attach our track every time */
+    Lampa.PlayerVideo.listener.follow('loadeddata', function () { renderer.reassert(); });
+    Lampa.PlayerVideo.listener.follow('canplay', function () { renderer.reassert(); });
+
     Lampa.Player.listener.follow('destroy', destroyPlayer);
 
     if (Lampa.PlayerVideo && Lampa.PlayerVideo.listener) {
