@@ -163,3 +163,126 @@
         setTimeout(register, 4000);
     } catch (e) {}
 }();
+/*!
+ * الصوت العربي (تجريبي) — يقرأ الترجمة العربية بصوت عربي.
+ * مغلق بالافتراضي، و يتشغل من الإعدادات. يقرأ كل سطر وقت ما يبان على الشاشة،
+ * بصوت Google المجاني (بلا مفتاح). الصوت تقريبي: صوت واحد لكل الشخصيات.
+ */
+!function () {
+    'use strict';
+
+    if (!window.Lampa || window.__arVoice) return;
+    window.__arVoice = true;
+
+    var KEY = 'my_iptv_voice';
+    var TTS = 'https://translate.google.com/translate_tts?ie=UTF-8&client=tw-ob&tl=ar&q=';
+    var MAX_CHARS = 190;
+    var MAX_CUES = 400;
+    var CACHE_SIZE = 12;
+
+    var audio = null;
+    var lastText = '';
+    var spoken = 0;
+    var cache = [];
+    var enabled = function () {
+        try { return Lampa.Storage.get(KEY, 'false') === 'true'; } catch (e) { return false; }
+    };
+
+    function plain(html) {
+        return String(html || '')
+            .replace(/<br\s*\/?>/gi, ' ')
+            .replace(/<[^>]+>/g, '')
+            .replace(/&nbsp;/gi, ' ')
+            .replace(/&amp;/gi, '&')
+            .replace(/&lt;/gi, '<')
+            .replace(/&gt;/gi, '>')
+            .replace(/&quot;/gi, '"')
+            .replace(/\s+/g, ' ')
+            .trim();
+    }
+
+    function stop() {
+        if (!audio) return;
+        try { audio.pause(); } catch (e) {}
+        try { audio.src = ''; } catch (e) {}
+        audio = null;
+    }
+
+    function speak(text) {
+        if (!enabled()) { stop(); return; }
+
+        text = plain(text);
+        if (text === lastText) return;
+        lastText = text;
+
+        if (!text || !/[\u0600-\u06FF]/.test(text)) { stop(); return; }
+
+        if (spoken >= MAX_CUES) {
+            stop();
+            return;
+        }
+
+        stop();
+
+        var line = text.length > MAX_CHARS ? text.slice(0, MAX_CHARS) : text;
+
+        try {
+            audio = new Audio(TTS + encodeURIComponent(line));
+            audio.preload = 'auto';
+            audio.volume = 1;
+
+            var started = audio.play();
+            if (started && started.catch) started.catch(function () {});
+
+            spoken++;
+            cache.push(line);
+            if (cache.length > CACHE_SIZE) cache.shift();
+        } catch (e) {
+            console.log('[ArabicVoice] play failed', e && e.message);
+        }
+    }
+
+    function reset() {
+        stop();
+        lastText = '';
+        spoken = 0;
+    }
+
+    function attach() {
+        try {
+            Lampa.PlayerVideo.video().addEventListener('subtitle', function (event) {
+                speak(event && event.text);
+            });
+            console.log('[ArabicVoice] attached to the player');
+        } catch (e) {
+            console.log('[ArabicVoice] attach failed', e && e.message);
+        }
+    }
+
+    function register() {
+        try {
+            Lampa.SettingsApi.addParam({
+                component: 'my_iptv',
+                param: { name: KEY, type: 'trigger', default: false },
+                field: {
+                    name: 'الصوت العربي (تجريبي)',
+                    description: 'كيقرا الترجمة العربية بصوت. الصوت تقريبي، ماشي صوت الممثلين.'
+                }
+            });
+            console.log('[ArabicVoice] setting registered');
+        } catch (e) {
+            console.log('[ArabicVoice] addParam failed', e && e.message);
+        }
+    }
+
+    try {
+        Lampa.Player.listener.follow('ready', function () { reset(); attach(); });
+        Lampa.Player.listener.follow('start', function () { reset(); attach(); });
+        Lampa.Player.listener.follow('destroy', reset);
+        Lampa.PlayerVideo.listener.follow('loadeddata', attach);
+        Lampa.PlayerVideo.listener.follow('pause', stop);
+        Lampa.Player.listener.follow('close', reset);
+        Lampa.Listener.follow('app', function (e) { if (e && e.type === 'ready') register(); });
+        setTimeout(register, 4000);
+    } catch (e) {}
+}();
