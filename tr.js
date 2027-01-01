@@ -3428,11 +3428,11 @@
             finished = true;
             if (err) {
                 /* the free endpoint throttles bursts: wait and try the same batch again */
-                if ((err.status === 429 || err.status === 503 || !err.status) && attempt < 2) {
+                if ((!err.status || err.status >= 300) && attempt < 2) {
                     logDebug('translate throttled, retry', attempt + 1, err.status || err.message);
                     return setTimeout(function () {
                         googleTranslate(lines, from, to, done, fail, attempt + 1);
-                    }, attempt === 0 ? 1500 : 4000);
+                    }, attempt === 0 ? 1200 : 3500);
                 }
                 if (fail) fail(err);
             }
@@ -3546,7 +3546,7 @@
                 if (progress) progress({ done: count, total: cues.length });
 
                 /* a small gap keeps the free endpoint from throttling a whole film */
-                if (pos < batches.length) setTimeout(next, 120);
+                if (pos < batches.length) setTimeout(next, 200);
                 else next();
             }, function (error) {
                 fail(error);
@@ -3571,6 +3571,23 @@
 
         logDebug('auto-pick arabic', item.url);
         renderer.select(item);
+    }
+
+    /* Translation impossible: his order is Arabic, then French, then English. */
+    function translationFallback() {
+        var order = ['fre', 'fra', 'eng'];
+
+        for (var i = 0; i < order.length; i++) {
+            for (var j = 0; j < translatedSubs.length; j++) {
+                var item = translatedSubs[j];
+                if (!item || item.sourceLang !== order[i]) continue;
+                logDebug('translation failed, showing', order[i]);
+                renderer.select(item);
+                return order[i];
+            }
+        }
+
+        return '';
     }
 
     function autoTranslate(item) {
@@ -3618,7 +3635,9 @@
                 function (error) {
                     hideTranslationStatus();
                     logDebug('auto-translate failed', error && (error.status || error.message));
-                    notify(PLUGIN_TITLE + ': Arabic translation failed');
+
+                    var shown = translationFallback();
+                    notify(PLUGIN_TITLE + (shown ? ': no Arabic, showing the ' + languageName(shown) + ' track' : ': Arabic translation failed'));
                 });
         }, function (error) {
             logDebug('auto-translate source failed', error && error.message);
