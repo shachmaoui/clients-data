@@ -259,6 +259,43 @@ series_items = series_items[:SERIES_ITEMS_MAX]
 print('shows kept', len(ranked), 'series items', len(series_items))
 
 # ============ probe all files, keep working only ============
+
+def to_arabic(t):
+    t = str(t or '').strip()
+    if not t or len(t) < 2 or re.search(r'[\u0600-\u06FF]', t):
+        return t
+    try:
+        u = 'https://translate.googleapis.com/translate_a/single?client=gtx&sl=auto&tl=ar&dt=t&q=' + urllib.parse.quote(t[:120])
+        raw = urllib.request.urlopen(urllib.request.Request(u, headers={'User-Agent': UA}), timeout=15).read().decode('utf-8', 'replace')
+        data = json.loads(raw)
+        out = ''.join(seg[0] for seg in (data[0] or []) if seg and seg[0])
+        out = re.sub(r'\s+', ' ', out).strip()
+        if out and re.search(r'[\u0600-\u06FF]', out):
+            return out[:120]
+    except Exception:
+        pass
+    return t
+
+def translate_items(items, workers=8):
+    todo = {}
+    for it in items:
+        t = str(it.get('t') or '')
+        if t and not re.search(r'[\u0600-\u06FF]', t) and t not in todo:
+            todo[t] = None
+    if not todo: return 0
+    keys = list(todo.keys())
+    with cf.ThreadPoolExecutor(max_workers=workers) as ex:
+        res = list(ex.map(to_arabic, keys))
+    for k, v in zip(keys, res):
+        todo[k] = v
+    n = 0
+    for it in items:
+        t = str(it.get('t') or '')
+        if t in todo and todo[t] and todo[t] != t:
+            it['t'] = todo[t]
+            n += 1
+    return n
+
 jobs = films + plays + series_items
 def chk(it):
     return (it, probe(it['u']))
@@ -273,8 +310,10 @@ print('probed', len(jobs), 'working', len(films), len(plays), len(series_items))
 
 # ============ poster-only adult filter ============
 all_items = films + plays + series_items
+# poster filter (NudeNet) ONLY on the series/plays section — films stay untouched
+targets = [it for it in all_items if it.get('sec') in ('series', 'plays')]
 posters = {}
-for it in all_items:
+for it in targets:
     if it.get('l') and it['l'] not in posters:
         posters[it['l']] = None
 plist = list(posters.keys())
@@ -282,9 +321,17 @@ t0 = time.time()
 with cf.ThreadPoolExecutor(max_workers=10) as ex:
     flags = list(ex.map(poster_adult, plist))
 for u, bad in zip(plist, flags): posters[u] = bad
-kept_all = [it for it in all_items if not posters.get(it.get('l'))]
-removed_nsfw = len(all_items) - len(kept_all)
-print('poster filter: checked', len(plist), 'removed items', removed_nsfw, 'in', round(time.time() - t0, 1), 's')
+kept_all = [it for it in all_items if (it.get('sec') == 'films') or not posters.get(it.get('l'))]
+ntr = 0
+for it in kept_all:
+    t0_ = str(it.get('t') or '')
+    if t0_ and not re.search(r'[\u0600-\u06FF]', t0_):
+        tr = to_arabic(t0_)
+        if tr and tr != t0_:
+            it['t'] = tr; ntr += 1
+print('titles translated to Arabic:', ntr)
+removed_nsfw = len(targets) - sum(1 for it in kept_all if it.get('sec') in ('series', 'plays'))
+print('poster filter (series/plays only): checked', len(plist), 'removed items', removed_nsfw, 'in', round(time.time() - t0, 1), 's')
 counts = {'films': 0, 'plays': 0, 'series': 0}
 for it in kept_all: counts[it['sec']] = counts.get(it['sec'], 0) + 1
 
