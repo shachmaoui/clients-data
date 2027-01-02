@@ -17,6 +17,10 @@
  *    identity (timetable_lately, timetable_recently) as well as by title, and
  *    the row that Lampa puts directly after "Watching now" is hidden by its
  *    identity too. No other home row is touched.
+ *
+ * The menu order is also written into Lampa's own menu settings (menu_sort and
+ * menu_hide), so Lampa applies it itself on every boot; the DOM pass only keeps
+ * the current session in step.
  * Nothing else is renamed or removed.
  *
  * Everything is guarded: if the menu is not there yet or any step fails, the
@@ -154,9 +158,12 @@
   } catch (e) {}
  }
 
- function dropCartoons(list, set) {
+ function dropCartoons(list, set, removed) {
   var items = list.children('li'), i;
-  for (i = 0; i < items.length; i++) if (same(textOf(items[i]), set)) $(items[i]).remove();
+  for (i = 0; i < items.length; i++) if (same(textOf(items[i]), set)) {
+   if (removed) removed.push(textOf(items[i]).trim());
+   $(items[i]).remove();
+  }
  }
 
  function findTopList() {
@@ -209,7 +216,7 @@
   }
  }
 
- function cleanTop(list, home) {
+ function cleanTop(list, home, removed) {
   /* the 4K item: Lampa's own one wins, ours is only a stand-in */
   var items = list.children('li'), tops = [], i, top = null, node, next, guard = 0;
   for (i = 0; i < items.length; i++) if (KEEP_TOP.test(norm(textOf(items[i])))) tops.push(items[i]);
@@ -222,7 +229,37 @@
   if (list[0].firstElementChild !== top) list.prepend(top);
   if (!home || home.parentNode !== list[0]) return;
   node = top.nextElementSibling;
-  while (node && node !== home && guard++ < 100) { next = node.nextElementSibling; $(node).remove(); node = next; }
+  while (node && node !== home && guard++ < 100) {
+   next = node.nextElementSibling;
+   if (removed) removed.push(textOf(node).trim());
+   $(node).remove();
+   node = next;
+  }
+ }
+
+ var SORT_KEY = 'menu_sort';
+ var HIDE_KEY = 'menu_hide';
+
+ function persistHide(names) {
+  try {
+   var cur = L().Storage.get(HIDE_KEY, '[]'), i, changed = false;
+   if (!cur || typeof cur.push !== 'function') cur = [];
+   for (i = 0; i < names.length; i++) {
+    if (names[i] && cur.indexOf(names[i]) < 0) { cur.push(names[i]); changed = true; }
+   }
+   if (changed) L().Storage.set(HIDE_KEY, cur);
+  } catch (e) {}
+ }
+
+ function persistOrder(list) {
+  try {
+   var items = list.children('li'), texts = [], i, cur;
+   for (i = 0; i < items.length; i++) texts.push(textOf(items[i]).trim());
+   if (!texts.length) return;
+   cur = L().Storage.get(SORT_KEY, '[]');
+   if (JSON.stringify(cur) === JSON.stringify(texts)) return;
+   L().Storage.set(SORT_KEY, texts);
+  } catch (e) {}
  }
 
  var topMissingAt = 0;
@@ -243,7 +280,8 @@
   try {
    var list = menuList();
    if (!list || list.children('li').length < 2) return false;
-   dropCartoons(list, labels(CARTOONS));
+   var removed = [];
+   dropCartoons(list, labels(CARTOONS), removed);
    var home = findItem(list, labels(HOME));
    var series = findItem(list, labels(SERIES));
    var title = listTitle(pickList());
@@ -252,7 +290,9 @@
    if (item && !item.hasClass(MARK)) list.children('li.' + MARK).remove();  /* Lampa's own item wins */
    dropCopies(list, item, title);
    ensureTop(list);
-   cleanTop(list, home);
+   cleanTop(list, home, removed);
+   persistHide(removed);
+   persistOrder(list);
    hideByName(ROW_HIDE_NAMES);
    hideRowAfterWatch();
    hideRows();
