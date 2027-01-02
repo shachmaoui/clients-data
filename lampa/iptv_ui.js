@@ -284,7 +284,20 @@
         var pre = m ? m[1].toUpperCase() : '';
         var low = (g || t).toLowerCase();
         if (/maroc|morocco|مغرب/.test(low)) return CAT_MOROCCO;
-        if (/france|fran[çc]ais|فرنسا/.test(low)) return CAT_FRANCE;
+        if (/france|fran[çc]ais|فرنس/.test(low)) return CAT_FRANCE;
+        /* Arabic country adjectives used as group names: «قنوات جزائرية» → الجزائر, «قنوات سورية» → سوريا */
+        var adj = stripCatPrefix(g);
+        var AR_COUNTRY = {
+            'جزائرية': 'الجزائر', 'تونسية': 'تونس', 'مصرية': 'مصر', 'سورية': 'سوريا', 'لبنانية': 'لبنان',
+            'عراقية': 'العراق', 'سعودية': 'السعودية', 'خليجية': 'الخليج', 'إماراتية': 'الإمارات', 'اماراتية': 'الإمارات',
+            'كويتية': 'الكويت', 'قطرية': 'قطر', 'بحرينية': 'البحرين', 'عمانية': 'عُمان', 'أردنية': 'الأردن', 'اردنية': 'الأردن',
+            'فلسطينية': 'فلسطين', 'يمنية': 'اليمن', 'سودانية': 'السودان', 'ليبية': 'ليبيا', 'موريتانية': 'موريتانيا',
+            'صومالية': 'الصومال', 'تركية': 'تركيا', 'إيرانية': 'إيران', 'ايرانية': 'إيران', 'أمريكية': 'أمريكا', 'امريكية': 'أمريكا',
+            'بريطانية': 'بريطانيا', 'ألمانية': 'ألمانيا', 'المانية': 'ألمانيا', 'إسبانية': 'إسبانيا', 'اسبانية': 'إسبانيا',
+            'إيطالية': 'إيطاليا', 'ايطالية': 'إيطاليا', 'هندية': 'الهند', 'باكستانية': 'باكستان', 'كردية': 'كردستان',
+            'أفريقية': 'أفريقيا', 'افريقية': 'أفريقيا', 'أوروبية': 'أوروبا', 'اوروبية': 'أوروبا', 'آسيوية': 'آسيا'
+        };
+        if (AR_COUNTRY[adj]) return AR_COUNTRY[adj];
         if (/^ar$/.test((pre || '').toLowerCase()) || /^ar\b/.test(low)) return 'عربية';
         if (pre && COUNTRY[pre]) return COUNTRY[pre];
         if (pre && COUNTRY_ALIAS[pre]) return COUNTRY_ALIAS[pre];
@@ -543,25 +556,59 @@
         return list;
     }
 
+    /* one card per series, its episodes inside — whatever the naming
+       ("Show S01 E02", "Show 1x02", "Show الحلقة 12", or plain "ep07" files of one folder) */
+    function epInfo(title) {
+        var t = trim(title), m;
+        if ((m = t.match(/^(.*?)[\s\-–_]*[Ss](\d{1,3})\s*[Ee](\d{1,4})\s*$/))) return { name: trim(m[1]), s: parseInt(m[2], 10), e: parseInt(m[3], 10) };
+        if ((m = t.match(/^(.*?)[\s\-–_]*(\d{1,2})\s*x\s*(\d{1,4})\s*$/))) return { name: trim(m[1]), s: parseInt(m[2], 10), e: parseInt(m[3], 10) };
+        if ((m = t.match(/^(.*?)[\s\-–_]*(?:ال)?موسم\s*(\d{1,2})\s*(?:ال)?(?:حلقة)?\s*(\d{1,4})\s*$/))) return { name: trim(m[1]), s: parseInt(m[2], 10), e: parseInt(m[3], 10) };
+        if ((m = t.match(/^(.*?)[\s\-–_]*(?:ال)?حلقة\s*(\d{1,4})\s*$/))) return { name: trim(m[1]), s: 0, e: parseInt(m[2], 10) };
+        if ((m = t.match(/^(?:ep|episode|e)[\s\-_.]*(\d{1,4})(?:\.\w+)?\s*$/i))) return { name: '', s: 0, e: parseInt(m[1], 10) };
+        return null;
+    }
+    function folderKey(u) {
+        var s = String(u || '').split(/[?#]/)[0];
+        var i = s.lastIndexOf('/');
+        return i > 0 ? s.slice(0, i) : s;
+    }
+    function folderName(u) {
+        var f = folderKey(u), seg = f.substring(f.lastIndexOf('/') + 1);
+        try { seg = decodeURIComponent(seg); } catch (e) {}
+        seg = seg.replace(/\.(mp4|mkv|m3u8|avi|webm)$/i, '');
+        seg = seg.replace(/^(series|show|مسلسل|mosalsal)[\-_ ]+/i, '');
+        seg = seg.replace(/[\-_ ]+(19|20)\d{2}$/, '');
+        seg = seg.replace(/[\-_]+/g, ' ');
+        seg = trim(seg);
+        if (seg.length > 1) seg = seg.charAt(0).toUpperCase() + seg.slice(1);
+        return seg || 'مسلسل';
+    }
     function groupShows(arr) {
-        var map = {}, order = [], out = [], i;
+        var map = {}, out = [], i;
         for (i = 0; i < arr.length; i++) {
             var it = arr[i];
-            var m = String(it.t).match(/^(.*?)\s+[Ss](\d{1,3})\s*[Ee](\d{1,4})\s*$/);
-            var key = m ? trim(m[1]) : it.t;
+            var t = trim(it.t);
+            var info = epInfo(t);
+            var name = info ? info.name : t;
+            var key, disp;
+            if (name && name.length >= 2) { key = 'n:' + chKeyOf(name); disp = name; }
+            else { key = 'd:' + folderKey(it.u); disp = folderName(it.u); }
             var sh = map[key];
             if (!sh) {
-                sh = { t: key, l: it.l || '', sec: 'series', kind: 'show', eps: [], g: it.g };
+                sh = { t: disp, l: it.l || '', sec: 'series', kind: 'show', eps: [], g: it.g };
                 map[key] = sh;
-                order.push(sh);
+                out.push(sh);
             }
             if (!sh.l && it.l) sh.l = it.l;
-            sh.eps.push({
-                t: it.t, u: it.u, l: it.l || '', sec: 'series', g: it.g,
-                ep: m ? ('الموسم ' + parseInt(m[2], 10) + ' · الحلقة ' + parseInt(m[3], 10)) : ''
-            });
+            var sn = info ? info.s : 0, en = info ? info.e : 0;
+            var label = (sn > 0 && en > 0) ? ('الموسم ' + sn + ' · الحلقة ' + en) : (en > 0 ? ('الحلقة ' + en) : t);
+            sh.eps.push({ t: t, u: it.u, l: it.l || '', sec: 'series', g: it.g, s: sn, e: en, ep: label });
         }
-        return order;
+        for (i = 0; i < out.length; i++) {
+            out[i].eps.sort(function (a, b) { return (a.s - b.s) || (a.e - b.e); });
+        }
+        out.sort(function (a, b) { return String(a.t).localeCompare(String(b.t), 'ar'); });
+        return out;
     }
 
     function catLists(redraw) {
@@ -768,6 +815,41 @@
         return out;
     }
 
+    /* main national channels first inside a category (TF1 then France 2…, الأولى then 2M…, beIN 1, 2…,
+       Al Jazeera then Al Arabiya…, Nat Geo then Discovery…); the rest stay in playlist order */
+    var CH_PRIORITY = [
+        /^tf1\b/, /^france ?2\b/, /^france ?3\b/, /^france ?5\b/, /^m6\b/, /^arte\b/, /^bfm/, /^cnews\b/, /^lci\b/,
+        /^france ?info\b/, /^france ?4\b/, /^tmc\b/, /^tfx\b/, /^w9\b/, /^6ter\b/, /^rmc/, /^canal/, /^france ?24/, /^euronews/,
+        /^aoula\b|^al aoula|^الاولى|^الاولي|^la une\b/, /^2m\b/, /^medi ?1/, /^arryadia\b/, /^aflam\b/, /^tamazight\b/, /^assadissa\b/,
+        /^mbc ?1\b/, /^mbc ?2\b/, /^mbc ?3\b/, /^mbc ?4\b/, /^mbc ?5\b/, /^mbc drama\b/, /^mbc action\b/, /^mbc\b/,
+        /^al jazeera\b|^الجزيرة/, /^al arabiya\b|^العربية/, /^al hadath\b|^الحدث/, /^sky news arabia|^سكاي نيوز/, /^bbc arabic|^بي بي سي/,
+        /^al mayadeen|^الميادين/, /^al manar|^المنار/, /^al ekhbariya/,
+        /^national geographic|^nat geo/, /^discovery/, /^history/, /^bbc earth/, /^animal planet/, /^planete/, /^ushuaia\b/, /^voyage\b/, /^odyssee/,
+        /^spacetoon|^سبيستون/, /^cartoon network/, /^disney/, /^nickelodeon/, /^majid|^ماجد/
+    ];
+    function chOrderRank(ch, idx) {
+        var k = chKeyOf(ch && ch.t);
+        k = k.replace(/\(.*?\)/g, ' ').replace(/\[.*?\]/g, ' ')
+            .replace(/\b(uhd|fhd|hd|sd|4k|8k|1080p|1080i|720p|576p|576i|360p|hevc|h265)\b/g, ' ')
+            .replace(/[|:\-_.,+]+/g, ' ').replace(/\s+/g, ' ').replace(/^\s+|\s+$/g, '');
+        k = k.replace(/^[a-z]{2,3}\s+/, '');   /* FR | TF1 HD → tf1 */
+        var m;
+        if ((m = k.match(/^(?:be?in(?:\s*sports?)?|بين سبورت)\s*(\d{1,2})/))) return 100 + parseInt(m[1], 10);
+        if ((m = k.match(/^(ssc|ad sports|abu dhabi sports|dubai sports|osn|mbc)\s*(\d{1,2})/))) {
+            return 200 + parseInt(m[2], 10) + (m[1] === 'ssc' ? 0 : (m[1] === 'mbc' ? 20 : 60));
+        }
+        for (var i = 0; i < CH_PRIORITY.length; i++) if (CH_PRIORITY[i].test(k)) return 300 + i;
+        return 1000 + idx;
+    }
+    function sortByImportance(list) {
+        var pairs = [], i;
+        for (i = 0; i < list.length; i++) pairs.push({ ch: list[i], i: i, r: chOrderRank(list[i], i) });
+        pairs.sort(function (a, b) { return (a.r - b.r) || (a.i - b.i); });
+        var out = [];
+        for (i = 0; i < pairs.length; i++) out.push(pairs[i].ch);
+        return out;
+    }
+
     function refreshTiles() {
         var entries = sideEntries();
         if (S.selIdx < 0 || S.selIdx >= entries.length) S.selIdx = entries.length > 2 ? 2 : 0;
@@ -779,6 +861,7 @@
         if (!D.chCatalog || !e) { S.tiles = out; return out; }
         if (e.type === 'group') {
             for (i = 0; i < D.chCatalog.length; i++) if (D.chCatalog[i].g === e.g) out.push(D.chCatalog[i]);
+            out = sortByImportance(out);
         } else {
             var keys = e.type === 'fav' ? favs() : recents();
             for (i = 0; i < keys.length && out.length < 120; i++) {
@@ -1001,10 +1084,8 @@
         var wrap = el('div'); wrap.id = 'ar-chmenu';
         wrap.appendChild(el('div', 'ar-chmenu-title', 'القنوات (' + PS.list.length + ')'));
         var grid = el('div', 'ar-chmenu-grid');
-        var page = TCOLS * TROWS;
-        var start = MENU.first * page;
-        var end = Math.min(PS.list.length, start + page);
-        for (var i = start; i < end; i++) {
+        grid.id = 'ar-chmenu-grid';
+        for (var i = 0; i < PS.list.length; i++) {
             (function (idx) {
                 var ch = PS.list[idx];
                 var tile = el('div', 'ar-chtile' + (idx === MENU.gi ? ' focus' : '') + (idx === PS.pos ? ' cur' : ''));
@@ -1034,13 +1115,21 @@
         wrap.appendChild(grid);
         wrap.appendChild(el('div', 'ar-chmenu-hint', 'موافق: يشغّل · ضغطة طويلة: المفضلة · رجوع: سد القائمة'));
         document.body.appendChild(wrap);
+        /* keep the focused tile on screen (the list is the whole channel list, scrolling) */
+        try {
+            var ft = grid.children[MENU.gi];
+            if (ft && typeof ft.offsetTop === 'number' && typeof grid.clientHeight === 'number' && grid.clientHeight > 0) {
+                var top = ft.offsetTop, bot = top + ft.offsetHeight;
+                if (top < grid.scrollTop) grid.scrollTop = Math.max(0, top - 10);
+                else if (bot > grid.scrollTop + grid.clientHeight) grid.scrollTop = bot - grid.clientHeight + 10;
+            }
+        } catch (eS) {}
     }
 
     function openChannelMenu() {
         if (!PS.active || !PS.list || !PS.list.length) return;
         MENU.open = true;
         MENU.gi = PS.pos;
-        MENU.first = Math.floor(MENU.gi / (TCOLS * TROWS));
         renderChannelMenu();
     }
 
@@ -1051,9 +1140,6 @@
         else if (dir === 'right') { if (MENU.gi > 0) MENU.gi--; }
         else if (dir === 'up') { if (MENU.gi - TCOLS >= 0) MENU.gi -= TCOLS; }
         else if (dir === 'down') { if (MENU.gi + TCOLS < n) MENU.gi += TCOLS; }
-        var page = TCOLS * TROWS;
-        if (MENU.gi < MENU.first * page) MENU.first = Math.floor(MENU.gi / page);
-        if (MENU.gi >= (MENU.first + 1) * page) MENU.first = Math.floor(MENU.gi / page);
         renderChannelMenu();
     }
 
@@ -1176,7 +1262,7 @@
             '#ar-chmenu{position:fixed;left:2vw;right:2vw;top:10vh;bottom:6vh;z-index:2147482000;background:rgba(8,12,24,.95);',
             '  border:3px solid #2c3c66;border-radius:1em;display:flex;flex-direction:column;direction:rtl;font-family:Tahoma,Arial,sans-serif;padding:1.4vh 1.4vw;}',
             '#ar-chmenu .ar-chmenu-title{font-size:1.9em;font-weight:800;color:#ffcf40;padding:.2vh .6vw 1vh;flex:none;}',
-            '#ar-chmenu .ar-chmenu-grid{flex:1;display:flex;flex-wrap:wrap;align-content:flex-start;overflow:hidden;}',
+            '#ar-chmenu .ar-chmenu-grid{flex:1;display:flex;flex-wrap:wrap;align-content:flex-start;overflow-y:auto;overflow-x:hidden;}',
             '#ar-chmenu .ar-chtile{width:22vw;height:12vh;margin:0 .4vw 1vh;display:flex;align-items:center;background:#111a2d;',
             '  border:3px solid transparent;border-radius:.6em;padding:.4vh .6vw;flex:none;overflow:hidden;}',
             '#ar-chmenu .ar-chtile-logo{position:relative;flex:none;width:5.4vw;height:8.6vh;background:#0b1425;border-radius:.4em;',
@@ -1603,11 +1689,13 @@
             var len = listLength();
             if (!len) return;
             var c = S.gi % COLS;
-            if (dir === 'left') {
+            if (dir === 'right') {
                 if (c < COLS - 1 && S.gi + 1 < len) S.gi++;
+            }
+            else if (dir === 'left') {
+                if (c > 0) S.gi--;
                 else { S.zone = 'tabs'; S.ti = tabsIndex(); renderAll(); return; }
             }
-            else if (dir === 'right') { if (c > 0) S.gi--; }
             else if (dir === 'up') {
                 if (S.gi >= COLS) S.gi -= COLS;
                 else { S.zone = 'tabs'; S.ti = tabsIndex(); renderAll(); return; }
