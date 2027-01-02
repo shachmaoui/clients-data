@@ -11,9 +11,15 @@ on:
       c:
         required: false
         default: ''
+      file:
+        required: false
+        default: 'lampa/iptv_ui.js'
+      splice:
+        required: false
+        default: '1'
       msg:
         required: false
-        default: 'lampa: patch iptv_ui.js + rebuild bundle'
+        default: 'lampa: patch + commit'
 permissions:
   contents: write
 jobs:
@@ -21,21 +27,25 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - name: apply patch, splice bundle, commit
+      - name: apply patch, optional bundle splice, commit
         env:
           A: ${{ inputs.a }}
           B: ${{ inputs.b }}
           C: ${{ inputs.c }}
+          FILE: ${{ inputs.file }}
+          SPLICE: ${{ inputs.splice }}
           MSG: ${{ inputs.msg }}
         run: |
           python3 - <<'PY'
           import base64, gzip, re, os, traceback
           ok = False
+          p = os.environ.get('FILE') or 'lampa/iptv_ui.js'
+          splice = (os.environ.get('SPLICE') or '1') == '1'
           try:
               b64 = (os.environ.get('A','') + os.environ.get('B','') + os.environ.get('C','')).strip()
               raw = base64.b64decode(b64 + '=' * (-len(b64) % 4))
               patch = gzip.decompress(raw).decode('utf-8')
-              src = open('lampa/iptv_ui.js', encoding='utf-8').read().split('\n')
+              src = open(p, encoding='utf-8').read().split('\n')
               lines = patch.split('\n')
               res = []; src_idx = 0; i = 0; hunks = 0
               while i < len(lines):
@@ -58,14 +68,17 @@ jobs:
                       i += 1
               res.extend(src[src_idx:])
               new = '\n'.join(res)
-              open('lampa/iptv_ui.js', 'w', encoding='utf-8').write(new)
-              marker = '/* ===== iptv_ui.js ipTV section screen ===== */'
-              bb = open('lampa/bundle.js', encoding='utf-8').read()
-              k = bb.find(marker); assert k > 0, 'marker not found in bundle'
-              j = new.find(marker); assert j >= 0, 'module marker missing'
-              out = bb[:k] + new[j:]
-              open('lampa/bundle.js', 'w', encoding='utf-8').write(out)
-              result = 'OK hunks=%d iptv_ui=%d bundle %d -> %d' % (hunks, len(new), len(bb), len(out))
+              open(p, 'w', encoding='utf-8').write(new)
+              info = 'hunks=%d %s=%d' % (hunks, p, len(new))
+              if splice:
+                  marker = '/* ===== iptv_ui.js ipTV section screen ===== */'
+                  bb = open('lampa/bundle.js', encoding='utf-8').read()
+                  k = bb.find(marker); assert k > 0, 'marker not found in bundle'
+                  j = new.find(marker); assert j >= 0, 'module marker missing'
+                  out = bb[:k] + new[j:]
+                  open('lampa/bundle.js', 'w', encoding='utf-8').write(out)
+                  info += ' bundle %d -> %d' % (len(bb), len(out))
+              result = 'OK ' + info
               ok = True
           except Exception:
               result = traceback.format_exc()[-6000:]
@@ -78,7 +91,8 @@ jobs:
           git config user.email "shachmaoui@users.noreply.github.com"
           if [ -f lampa/patch-result.txt ] && grep -q '^OK ' lampa/patch-result.txt; then
             rm -f lampa/patch-result.txt
-            git add lampa/iptv_ui.js lampa/bundle.js
+            git add "$FILE"
+            [ "$SPLICE" = "1" ] && git add lampa/bundle.js
             git commit -m "$MSG"
             pushed=0
             for i in 1 2 3 4 5 6; do
