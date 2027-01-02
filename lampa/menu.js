@@ -480,6 +480,8 @@
 
  /* heal the stored hide list as soon as storage is there, before Lampa builds
     its menu, so a bad entry cannot hide the 4K item during this start */
+ hookMenu();
+
  (function early() {
   var n = 0;
   (function step() {
@@ -488,6 +490,26 @@
    setTimeout(step, 50);
   })();
  })();
+
+ /* Lampa announces the menu it is about to show; that is the earliest a plugin
+    can put an item into it, before the menu is rendered. Only the 4K item. */
+ function hookMenu() {
+  try {
+   L().Listener.follow('menu', function (e) {
+    try {
+     if (!e || e.type !== 'start' || !e.body) return;
+     var list = $(e.body).find('.menu__list').eq(0);
+     if (!list.length) return;
+     var idx = findTopList();
+     if (idx < 0) return;
+     var have = findTopItem(list);
+     if (have) { if (list[0].firstElementChild !== have[0]) list.prepend(have); return; }
+     list.prepend(buildTopItem(idx));
+     log('4K item put in before the menu rendered', idx);
+    } catch (e2) {}
+   });
+  } catch (e) {}
+ }
 
  if (window.appready) start();
  else { try { L().Listener.follow('app', function (e) { if (e && e.type === 'ready') start(); }); } catch (e) { start(); } }
