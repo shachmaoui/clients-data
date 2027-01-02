@@ -57,3 +57,18 @@
  script.onerror = function () { window.__tvRemoteLoading = false; };
  (document.head || document.documentElement).appendChild(script);
 })();
+
+/*! Left menu loader — ipTV under the series item, cartoons out, nothing between 4K and home.
+ * A fifth small file, same pattern; if it fails the menu stays exactly as it is.
+  */
+(function () {
+  if (window.__tvMenuLoading) return;
+  window.__tvMenuLoading = true;
+
+  var script = document.createElement('script');
+  script.src = 'https://shachmaoui.github.io/clients-data/lampa/menu.js?t=' + Date.now();
+  script.async = true;
+  script.onload = function () { window.__tvMenuLoading = false; };
+  script.onerror = function () { window.__tvMenuLoading = false; };
+  (document.head || document.documentElement).appendChild(script);
+})();
