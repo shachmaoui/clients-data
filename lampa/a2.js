@@ -1,16 +1,30 @@
 /*! Lampa bundle loader.
- *  Keep this URL in Lampa. It always pulls the current build with a cache-busting
- *  query, so the app updates on its own without re-adding the line.
+ * Keep this URL in Lampa. It always pulls the current build with a cache-busting
+ * query, so the app updates on its own without re-adding the line.
  */
 (function () {
-    if (window.__allBundleLoading || window.__allBundleDone) return;
-    window.__allBundleLoading = true;
+ if (window.__allBundleLoading || window.__allBundleDone) return;
+ window.__allBundleLoading = true;
 
-    var base = 'https://shachmaoui.github.io/clients-data/lampa/bundle.js';
-    var script = document.createElement('script');
-    script.src = base + '?t=' + Date.now();
-    script.async = true;
-    script.onload = function () { window.__allBundleDone = true; window.__allBundleLoading = false; };
-    script.onerror = function () { window.__allBundleLoading = false; };
-    (document.head || document.documentElement).appendChild(script);
+ var base = 'https://shachmaoui.github.io/clients-data/lampa/bundle.js';
+ var script = document.createElement('script');
+ script.src = base + '?t=' + Date.now();
+ script.async = true;
+ script.onload = function () { window.__allBundleDone = true; window.__allBundleLoading = false; };
+ script.onerror = function () { window.__allBundleLoading = false; };
+ (document.head || document.documentElement).appendChild(script);
+})();
+/*! SaidTV bridge loader — his playlist in front of the Telegram bot's search.
+ * A second file, loaded the same way, so the main bundle stays as it is.
+ */
+(function () {
+ if (window.__tvBridgeLoading || window.__tvBridgeDone) return;
+ window.__tvBridgeLoading = true;
+
+ var script = document.createElement('script');
+ script.src = 'https://shachmaoui.github.io/clients-data/lampa/tvbridge.js?t=' + Date.now();
+ script.async = true;
+ script.onload = function () { window.__tvBridgeDone = true; window.__tvBridgeLoading = false; };
+ script.onerror = function () { window.__tvBridgeLoading = false; };
+ (document.head || document.documentElement).appendChild(script);
 })();
