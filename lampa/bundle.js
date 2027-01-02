@@ -6570,7 +6570,7 @@
         var s = document.createElement('style');
         s.id = 'ar-iptv-style';
         s.textContent = [
-            '#ar-iptv{position:fixed;inset:0;z-index:9000;background:#0b0f1e;color:#fff;display:flex;direction:rtl;',
+            '#ar-iptv{position:fixed;inset:0;z-index:2147483000;background:#0b0f1e;color:#fff;display:flex;direction:rtl;',
             '  font-family:"OpenSubtitlesArabic","Segoe UI",Roboto,Arial,sans-serif;}',
             '#ar-iptv .ar-side{width:17vw;padding:2vh 1.2vw;display:flex;flex-direction:column;gap:1.2vh;background:#080c18;}',
             '#ar-iptv .ar-brand{font-size:1.7em;font-weight:700;margin-bottom:2vh;}',
@@ -6765,7 +6765,8 @@
         try {
             var active = Lampa.Activity.active && Lampa.Activity.active();
             var comp = active && active.component;
-            if (comp && IPTV.indexOf(comp) >= 0) { if (!root) open(); }
+            var inIptv = (comp && IPTV.indexOf(comp) >= 0) || !!document.querySelector('.tvp');
+            if (inIptv) { if (!root) open(); }
             else if (root) close();
         } catch (e) {}
     }
