@@ -237,6 +237,20 @@
   }
  }
 
+ function healHide() {
+  try {
+   var cur = L().Storage.get(HIDE_KEY, '[]'), out = [], i, t, changed = false;
+   if (!cur || typeof cur.push !== 'function') return;
+   for (i = 0; i < cur.length; i++) {
+    t = String(cur[i] || '').trim();
+    if (!t) { changed = true; continue; }
+    if (KEEP_TOP.test(norm(t))) { changed = true; continue; }   /* never hide the 4K item */
+    out.push(t);
+   }
+   if (changed) L().Storage.set(HIDE_KEY, out);
+  } catch (e) {}
+ }
+
  var SORT_KEY = 'menu_sort';
  var HIDE_KEY = 'menu_hide';
 
@@ -245,7 +259,9 @@
    var cur = L().Storage.get(HIDE_KEY, '[]'), i, changed = false;
    if (!cur || typeof cur.push !== 'function') cur = [];
    for (i = 0; i < names.length; i++) {
-    if (names[i] && cur.indexOf(names[i]) < 0) { cur.push(names[i]); changed = true; }
+    var name = String(names[i] || '').trim();
+    if (!name || KEEP_TOP.test(norm(name))) continue;   /* the 4K item is never hidden */
+    if (cur.indexOf(name) < 0) { cur.push(name); changed = true; }
    }
    if (changed) L().Storage.set(HIDE_KEY, cur);
   } catch (e) {}
@@ -254,7 +270,10 @@
  function persistOrder(list) {
   try {
    var items = list.children('li'), texts = [], i, cur;
-   for (i = 0; i < items.length; i++) texts.push(textOf(items[i]).trim());
+   for (i = 0; i < items.length; i++) {
+    var text = textOf(items[i]).trim();
+    if (text && texts.indexOf(text) < 0) texts.push(text);   /* an empty title would match every item */
+   }
    if (!texts.length) return;
    cur = L().Storage.get(SORT_KEY, '[]');
    if (JSON.stringify(cur) === JSON.stringify(texts)) return;
@@ -280,6 +299,7 @@
   try {
    var list = menuList();
    if (!list || list.children('li').length < 2) return false;
+   healHide();
    var removed = [];
    dropCartoons(list, labels(CARTOONS), removed);
    var home = findItem(list, labels(HOME));
@@ -291,7 +311,18 @@
    dropCopies(list, item, title);
    ensureTop(list);
    cleanTop(list, home, removed);
-   persistHide(removed);
+   /* every other playlist item (the sport and TV Skaz lists and any other) is
+      hidden by its own name, wherever the plugin puts it, so position alone
+      cannot bring it back */
+   var hideNames = removed.slice(), keepIdx = pickList(), j, nm;
+   for (j = 0; j < 50; j++) {
+    if (!/^https?:\/\//i.test(listUrl(j))) continue;
+    if (j === keepIdx) continue;
+    nm = listTitle(j);
+    if (KEEP_TOP.test(norm(nm))) continue;
+    hideNames.push(nm);
+   }
+   persistHide(hideNames);
    persistOrder(list);
    hideByName(ROW_HIDE_NAMES);
    hideRowAfterWatch();
