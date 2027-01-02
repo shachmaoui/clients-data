@@ -8,133 +8,18 @@ permissions:
 jobs:
   health:
     runs-on: ubuntu-latest
-    timeout-minutes: 25
+    timeout-minutes: 45
     steps:
       - uses: actions/checkout@v4
       - name: probe channels, keep the working ones
-        run: |
-          python3 - <<'PY'
-          import urllib.request, json, re, concurrent.futures as cf
-          from datetime import datetime, timezone
-
-          UA = 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36'
-          PLAYLIST = 'https://ar.bouleluc3.workers.dev/big'
-          MAX_EXTRA = 150
-
-          def get(url, timeout=25):
-              req = urllib.request.Request(url, headers={'User-Agent': UA, 'Cache-Control': 'no-cache'})
-              return urllib.request.urlopen(req, timeout=timeout).read()
-
-          def extinf(line):
-              comma = -1; inq = False
-              for k, ch in enumerate(line):
-                  if ch == '"': inq = not inq
-                  elif ch == ',' and not inq: comma = k; break
-              head = line[:comma] if comma >= 0 else line
-              name = line[comma + 1:].strip() if comma >= 0 else ''
-              g = re.search(r'group-title="([^"]*)"', head)
-              l = re.search(r'tvg-logo="([^"]*)"', head)
-              return name, (g.group(1) if g else ''), (l.group(1) if l else '')
-
-          def parse_m3u(text):
-              out = []; cur = None; sticky = ''
-              for line in text.splitlines():
-                  line = line.strip()
-                  if not line: continue
-                  if line.startswith('#'):
-                      if line.upper().startswith('#EXTINF'): cur = extinf(line)
-                      elif line.upper().startswith('#EXTGRP:'): sticky = line[8:].strip()
-                      continue
-                  if re.match(r'^https?://', line):
-                      name, g, logo = cur if cur else ('', sticky, '')
-                      cur = None
-                      if name: out.append({'t': name, 'g': g, 'l': logo, 'u': line})
-              return out
-
-          def norm(s):
-              s = re.sub(r'[\u064B-\u065F\u0670\u0640]', '', s or '')
-              s = re.sub(r'[\u0623\u0625\u0622]', '\u0627', s)
-              s = s.replace('\u0649', '\u064A').replace('\u0629', '\u0647').lower()
-              return re.sub(r'\s+', ' ', s).strip()
-
-          def probe(u):
-              try:
-                  req = urllib.request.Request(u, headers={'User-Agent': UA, 'Range': 'bytes=0-1023'}, method='GET')
-                  r = urllib.request.urlopen(req, timeout=8)
-                  st = r.status
-                  ct = (r.headers.get('Content-Type') or '').lower()
-                  b = r.read(400)
-                  if st not in (200, 206): return False
-                  low = b.lower()
-                  if b'<html' in low or b'<!doctype' in low: return False
-                  if ct.startswith('text/html'): return False
-                  return True
-              except Exception:
-                  return False
-
-          pl = get(PLAYLIST).decode('utf-8', 'replace')
-          all_items = parse_m3u(pl)
-          chans = [c for c in all_items if re.search(r'\u0642\u0646\u0648\u0627\u062A|\u0642\u0646\u0627\u0629', c.get('g') or '')]
-          urls = []
-          for c in chans:
-              if c['u'] not in urls: urls.append(c['u'])
-          print('channels', len(chans), 'unique urls', len(urls))
-
-          alive = set(); dead = []
-          with cf.ThreadPoolExecutor(max_workers=32) as ex:
-              futs = {ex.submit(probe, u): u for u in urls}
-              for f in cf.as_completed(futs):
-                  u = futs[f]
-                  try: ok = f.result()
-                  except Exception: ok = False
-                  if ok: alive.add(u)
-                  else: dead.append(u)
-
-          # daily-updated public lists: Morocco + Arabic-language channels only (iptv-org rebuilds them every day)
-          EXTRA_SRCS = [
-              ('https://iptv-org.github.io/iptv/countries/ma.m3u', '\u0627\u0644\u0645\u063A\u0631\u0628'),
-              ('https://iptv-org.github.io/iptv/languages/ara.m3u', '\u0639\u0631\u0628\u064A\u0629'),
-          ]
-          have = set(norm(c['t']) for c in chans)
-          extra_cand = []
-          for src, grp in EXTRA_SRCS:
-              try:
-                  txt = get(src).decode('utf-8', 'replace')
-              except Exception as e:
-                  print('extra fetch failed', src, e); continue
-              for it in parse_m3u(txt):
-                  k = norm(it['t'])
-                  if not k or k in have: continue
-                  if re.search(r'radio|\u0631\u0627\u062F\u064A\u0648|like gecko|mozilla', it['t'], re.I): continue
-                  have.add(k)
-                  extra_cand.append({'t': it['t'], 'g': grp, 'l': it['l'], 'u': it['u']})
-                  if len(extra_cand) >= MAX_EXTRA * 3: break
-          print('extra candidates', len(extra_cand))
-          extra_alive = []
-          if extra_cand:
-              with cf.ThreadPoolExecutor(max_workers=32) as ex:
-                  futs = {ex.submit(probe, c['u']): c for c in extra_cand}
-                  for f in cf.as_completed(futs):
-                      try:
-                          if f.result(): extra_alive.append(futs[f])
-                      except Exception:
-                          pass
-          extra_alive = extra_alive[:MAX_EXTRA]
-
-          now = datetime.now(timezone.utc).strftime('%Y-%m-%dT%H:%M:%SZ')
-          health = {'ts': now, 'playlist': PLAYLIST, 'channels': len(chans), 'urls': len(urls),
-                    'alive': len(alive), 'dead': sorted(dead)}
-          open('lampa/channels-health.json', 'w', encoding='utf-8').write(json.dumps(health, ensure_ascii=False))
-          open('lampa/extra-channels.json', 'w', encoding='utf-8').write(json.dumps({'ts': now, 'items': extra_alive}, ensure_ascii=False))
-          print('alive', len(alive), 'dead', len(dead), 'extra alive', len(extra_alive))
-          PY
+        run: python3 lampa/channels_build.py
       - name: commit
         run: |
           git config user.name "shachmaoui"
           git config user.email "shachmaoui@users.noreply.github.com"
           git add lampa/channels-health.json lampa/extra-channels.json
           git diff --cached --quiet && { echo 'no change'; exit 0; }
-          git commit -m "lampa: channel health + working extra channels (daily probe)"
+          git commit -m "lampa: channel health + big working extra channel library (Arab countries, documentaries)"
           for i in 1 2 3 4 5 6; do
             if git push origin HEAD:main; then exit 0; fi
             sleep 3
