@@ -1,12 +1,16 @@
-/*! SaidTV — Arabic subtitles that turn themselves on.
+/*! SaidTV — Arabic subtitles that turn themselves on, and archive films that can load.
  *
  * A second small file next to the bundle, loaded by a2.js the same way.
- * It reads lampa/subs/index.json (video url -> Arabic .srt) and, when one of
- * those films plays, hands Lampa the Arabic track and shows it: no menu step,
- * nothing for him to do.
  *
- * Everything here is guarded. If the manifest, the player API or the subtitle
- * file fails, the player behaves exactly as it does today.
+ *  1. Subtitle: reads lampa/subs/index.json (video url -> Arabic .srt) and, when one of those
+ *     films plays, hands Lampa the Arabic track and shows it. No menu step, nothing to add.
+ *  2. Load: archive.org serves its media without CORS headers, and Lampa builds its video
+ *     element with crossorigin="anonymous", so an archive.org film is refused by the browser
+ *     before a single frame plays. For those films (and only those) the crossorigin attribute
+ *     is dropped, which lets the browser load the file the normal way.
+ *
+ * Everything is guarded. If the manifest, the player API or the subtitle file fails, the
+ * player behaves exactly as it does today.
  */
 (function () {
   if (window.__tvSubsBoot) return;
@@ -16,6 +20,7 @@
   var MANIFEST = ROOT + 'lampa/subs/index.json';
   var LABEL = 'العربية';
   var LANG = 'ar';
+  var ARCHIVE = /^https?:\/\/[^\/]*archive\.org\//i;
 
   var map = null;        // video url -> srt url
   var state = 0;         // 0 idle, 1 loading, 2 ready
@@ -88,7 +93,47 @@
     } catch (e) { end(false); }
   }
 
-  /* ---------- handing the track over ---------- */
+  /* ---------- crossorigin: archive.org media carries no CORS headers ---------- */
+  function needsOpenLoad(url) {
+    if (ARCHIVE.test(url)) return true;
+    return !!(map && map[url]);
+  }
+
+  function openLoad() {
+    try {
+      var l = player();
+      if (!l) return;
+      var v = l.PlayerVideo.video ? l.PlayerVideo.video() : null;
+      if (!v || !v.removeAttribute) return;
+      if (v.hasAttribute && v.hasAttribute('crossorigin')) {
+        v.removeAttribute('crossorigin');
+        log('crossorigin dropped');
+      }
+      if (v.error) { try { v.load(); } catch (e) {} }
+    } catch (e) {}
+  }
+
+  function hookUrl() {
+    var l = player();
+    if (!l) return;
+    var V = l.PlayerVideo;
+    if (!V || typeof V.url !== 'function' || V.__tvSubsUrl) return;
+    var url = V.url;
+    V.url = function (src) {
+      var open = false;
+      try { open = needsOpenLoad(String(src || '')); } catch (e) {}
+      var out = url.apply(this, arguments);
+      if (open) {
+        openLoad();
+        setTimeout(openLoad, 30);
+        setTimeout(openLoad, 250);
+      }
+      return out;
+    };
+    V.__tvSubsUrl = true;
+  }
+
+  /* ---------- handing the subtitle over ---------- */
   function track(url) {
     return map && map[url] ? { url: map[url], label: LABEL, lang: LANG } : null;
   }
@@ -157,6 +202,7 @@
     try {
       current = data && data.url ? String(data.url) : '';
       if (!current) return;
+      if (needsOpenLoad(current)) openLoad();
       if (map) { show(current); return; }
       load(function () { show(current); });
     } catch (e) {}
@@ -180,6 +226,7 @@
       }
       P.listener.follow('ready', onReady);
       P.listener.follow('destroy', onDestroy);
+      hookUrl();
       wired = true;
       log('wired');
     } catch (e) { return false; }
