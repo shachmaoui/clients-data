@@ -15,6 +15,8 @@ jobs:
     timeout-minutes: 40
     steps:
       - uses: actions/checkout@v4
+      - name: install scraper deps
+        run: pip install --quiet curl_cffi
       - name: run matrix builder
         env:
           MX_MODE: ${{ github.event.inputs.mode || 'build' }}
