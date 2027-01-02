@@ -7080,6 +7080,7 @@
     var K_RECENT = 'ar_iptv_recents_v1', K_FAV = 'ar_iptv_favs_v1';
     var HEALTH_URL = 'https://raw.githubusercontent.com/shachmaoui/clients-data/main/lampa/channels-health.json';
     var EXTRA_URL = 'https://raw.githubusercontent.com/shachmaoui/clients-data/main/lampa/extra-channels.json';
+    var VOD_URL = 'https://raw.githubusercontent.com/shachmaoui/clients-data/main/lampa/extra-vod.json';
 
     var catCache = {};
     function categoriesFor(tab) {
@@ -7169,6 +7170,30 @@
         D.list = (S.tab === 'series') ? groupShows(out) : out;
     }
 
+    /* extra Arabic/Moroccan films, series and plays (daily archive.org probe): working only */
+    var vodStage = 0;
+    function loadExtraVod() {
+        if (vodStage !== 0) return;
+        vodStage = 1;
+        fetchText(VOD_URL, function (t) {
+            vodStage = 2;
+            try {
+                var j = JSON.parse(t), list = (j && j.items) || [], i, add = [];
+                for (i = 0; i < list.length; i++) {
+                    var it = list[i];
+                    if (!it || !it.u || !it.t) continue;
+                    add.push({ t: String(it.t), u: String(it.u), g: it.g || 'أخرى', l: it.l || '', sec: it.sec || 'films' });
+                }
+                if (add.length && D.items && D.items.length) {
+                    D.items = add.concat(D.items);      /* the new finds come first */
+                    catCache = {};
+                    catLists(false);
+                    if (visible) renderAll();
+                }
+            } catch (e) {}
+        }, function () { vodStage = 2; }, 20000);
+    }
+
     function ensureData() {
         if (D.items || D.loading) { renderAll(); return; }
         var url = playlistUrl();
@@ -7186,6 +7211,7 @@
                 if (!items.length) D.error = 'القائمة خاوية';
                 catCache = {};
                 catLists(false);
+                loadExtraVod();
                 if (visible && S.zone === 'tabs' && !D.backArmed && S.tab === 'channels') S.tab = S.prevTab || 'films';
                 renderAll();
             }, function (p) {
