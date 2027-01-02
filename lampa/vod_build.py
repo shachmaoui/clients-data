@@ -5,11 +5,11 @@ from datetime import datetime, timezone
 
 UA = 'Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36'
 ROWS = 220
-FILMS_MAX = 700
-PLAYS_MAX = 300
-SHOWS_MAX = 200
-EPS_MAX = 30
-SERIES_ITEMS_MAX = 4500
+FILMS_MAX = 2500
+PLAYS_MAX = 1200
+SHOWS_MAX = 600
+EPS_MAX = 35
+SERIES_ITEMS_MAX = 7000
 
 def get(url, timeout=25, headers=None):
     h = {'User-Agent': UA, 'Cache-Control': 'no-cache'}
@@ -135,8 +135,18 @@ def clean_file_title(name):
     return t[:100]
 
 # ============ FILMS ============
-film_docs = search('mediatype:movies AND (title:"فيلم" OR title:"فيلم مغربي" OR title:"فيلم عربي" OR subject:"أفلام عربية" OR subject:"افلام عربيه" OR subject:"أفلام مغربية" OR subject:"فيلم مغربي" OR subject:"أفلام مصرية")', 7)
-film_docs = film_docs[:1100]
+film_docs = []
+for _q, _pg in [
+    ('mediatype:movies AND (title:"فيلم" OR title:"فيلم مغربي" OR title:"فيلم عربي" OR subject:"أفلام عربية" OR subject:"افلام عربيه" OR subject:"أفلام مغربية" OR subject:"فيلم مغربي" OR subject:"أفلام مصرية")', 18),
+    ('mediatype:movies AND (subject:"أفلام" OR subject:"افلام" OR subject:"سينما عربية" OR subject:"أفلام جزائرية" OR subject:"أفلام تونسية" OR subject:"أفلام خليجية" OR subject:"أفلام سورية" OR subject:"أفلام لبنانية" OR subject:"أفلام عراقية" OR subject:"فيلم مصري")', 12),
+    ('mediatype:movies AND title:"فيلم" AND (subject:"كوميدي" OR subject:"أكشن" OR subject:"دراما" OR subject:"رومانسي" OR subject:"جريمة")', 10),
+]:
+    film_docs.extend(search(_q, _pg))
+_seen_fd = set(); _uniq_fd = []
+for _d in film_docs:
+    if _d.get('identifier') in _seen_fd: continue
+    _seen_fd.add(_d.get('identifier')); _uniq_fd.append(_d)
+film_docs = _uniq_fd[:5500]
 print('film docs', len(film_docs))
 films = []
 def film_from_doc(d):
@@ -178,10 +188,21 @@ with cf.ThreadPoolExecutor(max_workers=28) as ex:
 print('films collected', len(films))
 
 # ============ PLAYS ============
-play_docs = search('mediatype:movies AND (title:"مسرحية" OR title:"مسرحيات" OR title:"المسرحية" OR subject:"مسرحيات" OR subject:"مسرحية")', 5)
+play_docs = []
+for _q, _pg in [
+    ('mediatype:movies AND (title:"مسرحية" OR title:"مسرحيات" OR title:"المسرحية" OR subject:"مسرحيات" OR subject:"مسرحية")', 10),
+    ('mediatype:movies AND (subject:"مسرحيات مصرية" OR subject:"مسرح مصري" OR subject:"المسرح العربي" OR subject:"مسرحيات عربية" OR subject:"مسرح عربي" OR subject:"مسرحيات مغربية" OR subject:"مسرحيات جزائرية" OR subject:"مسرحيات تونسية" OR subject:"مسرحيات خليجية" OR subject:"مسرحيات سورية" OR subject:"مسرحيات لبنانية" OR subject:"مسرحيات عراقية")', 10),
+    ('mediatype:movies AND (title:"مسرح" OR title:"المسرح" OR title:"عرض مسرحي" OR title:"مسرحية مصرية" OR title:"مسرحية مغربية" OR subject:"مسرح")', 8),
+]:
+    play_docs.extend(search(_q, _pg))
+_seen_pd = set(); _uniq_pd = []
+for _d in play_docs:
+    if _d.get('identifier') in _seen_pd: continue
+    _seen_pd.add(_d.get('identifier')); _uniq_pd.append(_d)
+play_docs = _uniq_pd[:1600]
 print('play docs', len(play_docs))
 plays = []
-for d in play_docs[:500]:
+for d in play_docs:
     sid = d['identifier']
     md = meta(sid)
     if not md: continue
@@ -200,7 +221,17 @@ for d in play_docs[:500]:
 print('plays collected', len(plays))
 
 # ============ SERIES ============
-ser_docs = search('mediatype:movies AND (title:"مسلسل" OR title:"مسلسلات" OR subject:"مسلسلات" OR subject:"مسلسلات عربية" OR subject:"مسلسل")', 8)
+ser_docs = []
+for _q, _pg in [
+    ('mediatype:movies AND (title:"مسلسل" OR title:"مسلسلات" OR subject:"مسلسلات" OR subject:"مسلسلات عربية" OR subject:"مسلسل")', 14),
+    ('mediatype:movies AND (subject:"مسلسلات مصرية" OR subject:"مسلسلات مغربية" OR subject:"مسلسلات خليجية" OR subject:"مسلسلات سورية" OR subject:"مسلسلات تركية" OR subject:"مسلسلات لبنانية" OR subject:"مسلسل مصري" OR subject:"مسلسل مغربي")', 10),
+]:
+    ser_docs.extend(search(_q, _pg))
+_seen_sd = set(); _uniq_sd = []
+for _d in ser_docs:
+    if _d.get('identifier') in _seen_sd: continue
+    _seen_sd.add(_d.get('identifier')); _uniq_sd.append(_d)
+ser_docs = _uniq_sd[:3200]
 print('series docs', len(ser_docs))
 def ep_num(s):
     m = re.search(r'(?:الحلقة|حلقه|episode|ep|e)\s*[._ -]?(\d{1,4})', str(s), re.I) or re.search(r'(?:^|[\s_\-.])(\d{1,3})(?:[\s_\-.]|$)', str(s))
@@ -235,7 +266,7 @@ def series_from_doc(d):
     return {'name': show, 'poster': poster, 'd': int(d.get('downloads') or 0), 'eps': uniq[:EPS_MAX], 'y': (re.search(r'(19|20)\d{2}', mtitle).group(0) if re.search(r'(19|20)\d{2}', mtitle) else '')}
 shows = {}
 with cf.ThreadPoolExecutor(max_workers=28) as ex:
-    for res in ex.map(series_from_doc, ser_docs[:900]):
+    for res in ex.map(series_from_doc, ser_docs):
         if not res: continue
         k = norm(res['name'])
         if not k or len(k) < 2: continue
@@ -300,7 +331,7 @@ jobs = films + plays + series_items
 def chk(it):
     return (it, probe(it['u']))
 good = []
-with cf.ThreadPoolExecutor(max_workers=32) as ex:
+with cf.ThreadPoolExecutor(max_workers=40) as ex:
     for it, ok in ex.map(chk, jobs):
         if ok: good.append(it)
 films = [x for x in good if x['sec'] == 'films']
@@ -318,17 +349,11 @@ for it in targets:
         posters[it['l']] = None
 plist = list(posters.keys())
 t0 = time.time()
-with cf.ThreadPoolExecutor(max_workers=10) as ex:
+with cf.ThreadPoolExecutor(max_workers=14) as ex:
     flags = list(ex.map(poster_adult, plist))
 for u, bad in zip(plist, flags): posters[u] = bad
 kept_all = [it for it in all_items if (it.get('sec') == 'films') or not posters.get(it.get('l'))]
-ntr = 0
-for it in kept_all:
-    t0_ = str(it.get('t') or '')
-    if t0_ and not re.search(r'[\u0600-\u06FF]', t0_):
-        tr = to_arabic(t0_)
-        if tr and tr != t0_:
-            it['t'] = tr; ntr += 1
+ntr = translate_items(kept_all, workers=16)
 print('titles translated to Arabic:', ntr)
 removed_nsfw = len(targets) - sum(1 for it in kept_all if it.get('sec') in ('series', 'plays'))
 print('poster filter (series/plays only): checked', len(plist), 'removed items', removed_nsfw, 'in', round(time.time() - t0, 1), 's')
