@@ -6556,7 +6556,7 @@
     ];
 
     var state = { section: 'films', cat: 'ma', sort: 'new', items: [], focus: { panel: 'grid', index: 0 } };
-    var root = null, body = null, catBox = null, sortBox = null, titleEl = null, subEl = null;
+    var root = null, body = null, catBox = null, sortBox = null, titleEl = null, subEl = null, countEl = null;
 
     function el(tag, cls, text) {
         var node = document.createElement(tag);
@@ -6627,10 +6627,12 @@
         grid.innerHTML = '';
         var items = (state.items || []).filter(function (i) { return i && i.poster_path; }).slice(0, 16);
         if (!items.length) {
+            if (countEl) countEl.textContent = '';
             var empty = el('div', 'ar-sub', 'لا توجد نتائج في هذا التصنيف');
             grid.appendChild(empty);
             return;
         }
+        if (countEl) countEl.textContent = items.length + ' عنوان';
         items.forEach(function (item, index) {
             var card = el('div', 'ar-card');
             if (index === state.focus.index) card.classList.add('focus');
@@ -6718,7 +6720,8 @@
         left.appendChild(titleEl);
         left.appendChild(subEl);
         head.appendChild(left);
-        head.appendChild(el('div', 'ar-count', ''));
+        countEl = el('div', 'ar-count', '');
+        head.appendChild(countEl);
         main.appendChild(head);
         main.appendChild(el('div', 'ar-grid'));
 
