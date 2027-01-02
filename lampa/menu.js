@@ -227,6 +227,7 @@
   if (!top) return;
   for (i = 0; i < tops.length; i++) if (tops[i] !== top) $(tops[i]).remove();
   if (list[0].firstElementChild !== top) list.prepend(top);
+  $(top).removeClass('hidden');   /* Lampa hides a menu item by class, not only by its list */
   if (!home || home.parentNode !== list[0]) return;
   node = top.nextElementSibling;
   while (node && node !== home && guard++ < 100) {
@@ -314,6 +315,7 @@
    var items = list ? list.children('li') : $();
    L().Storage.set('saidtv_menu_state', JSON.stringify({
     t: Date.now(),
+    src: 'menu',
     passes: (mark.n = (mark.n || 0) + 1),
     items: items.length,
     has4k: !!(list && findTopItem(list)),
@@ -503,7 +505,7 @@
      var idx = findTopList();
      if (idx < 0) return;
      var have = findTopItem(list);
-     if (have) { if (list[0].firstElementChild !== have[0]) list.prepend(have); return; }
+     if (have) { if (list[0].firstElementChild !== have[0]) list.prepend(have); have.removeClass('hidden'); return; }
      list.prepend(buildTopItem(idx));
      log('4K item put in before the menu rendered', idx);
     } catch (e2) {}
