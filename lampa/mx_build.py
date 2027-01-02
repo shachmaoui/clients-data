@@ -4,6 +4,8 @@
 Matrix-style Arabic catalog builder for Said's Lampa TV.
 Scrapes Arabic movie/series sites -> lampa/matrix-cat.json
 Modes: probe (diagnostics) / build (write catalog)
+
+Catalog item: {t: title, p: page url, l: poster url, y: year, k: 'm'|'s', s: site id, u?: direct stream}
 """
 import os, re, sys, json, time, gzip, html, urllib.parse, urllib.request, concurrent.futures as cf
 from datetime import datetime, timezone
@@ -20,6 +22,7 @@ except Exception:
     BeautifulSoup = None
 
 _sess = cffi_requests.Session() if cffi_requests is not None else None
+_thread_local = None
 
 def get(url, timeout=15, headers=None):
     h = {'Accept-Language': 'ar,en;q=0.8'}
@@ -44,13 +47,22 @@ def norm(s):
     s = re.sub(r'[\u0623\u0625\u0622]', '\u0627', s).replace('\u0649', '\u064A').replace('\u0629', '\u0647')
     return re.sub(r'\s+', ' ', s).strip()
 
+TRIM_END = r'\s*(اون لاين|أون لاين|مترجم|مترجمة|مدبلج|مدبلجة|كامل|كاملة|بجودة.*|HD|WEB-?DL|Bluray|1080p|720p|4K)\s*$'
+
 def clean_title(t):
     t = html.unescape(re.sub(r'<[^>]+>', ' ', str(t or '')))
     t = re.sub(r'\s+', ' ', t).strip()
     t = re.sub(r'^(مشاهدة|تحميل)\s+', '', t)
-    t = re.sub(r'\s*(اون لاين|أون لاين|مترجم|مترجمة|مدبلج|مدبلجة|كامل|كاملة|بجودة.*|HD|WEB-?DL|Bluray|1080p|720p|4K)\s*$', '', t, flags=re.I).strip()
-    t = re.sub(r'\s*(اون لاين|أون لاين|مترجم|مترجمة|مدبلج|مدبلجة|كامل|كاملة|HD|WEB-?DL|Bluray|1080p|720p)\s*$', '', t, flags=re.I).strip()
+    for _ in range(3):
+        nt = re.sub(TRIM_END, '', t, flags=re.I).strip()
+        if nt == t: break
+        t = nt
     return t[:90]
+
+def strip_type_word(t, kind):
+    s = str(t or '').strip()
+    s = re.sub(r'^(فيلم|مسلسل|مسرحية|برنامج|انمي|أنمي|فيلم\s+اجنبي)\s+', '', s)
+    return s.strip()
 
 def year_of(t):
     m = re.search(r'(19|20)\d{2}', str(t or ''))
@@ -74,7 +86,7 @@ def parse_akwam(body, base, kind):
         img = re.search(r'<img[^>]+(?:data-src|src)="([^"]+)"', blk)
         poster = fix_media(img.group(1), base) if img else ''
         if not title or not href: continue
-        out.append({'t': title, 'p': fix_media(href, base), 'l': poster, 'y': year_of(title), 'k': kind})
+        out.append({'t': strip_type_word(title, kind), 'p': fix_media(href, base), 'l': poster, 'y': year_of(title), 'k': kind})
     return out
 
 def parse_generic(body, base, kind):
@@ -91,7 +103,7 @@ def parse_generic(body, base, kind):
         poster = fix_media(img.get('data-src') or img.get('data-lazy-src') or img.get('data-original') or img.get('src') or '', base)
         if not poster or len(title) < 2: continue
         seen.add(href.split('#')[0])
-        out.append({'t': clean_title(title), 'p': href, 'l': poster, 'y': year_of(title), 'k': kind})
+        out.append({'t': strip_type_word(clean_title(title), kind), 'p': href, 'l': poster, 'y': year_of(title), 'k': kind})
     out = [x for x in out if not re.search(r'/(category|genre|tag|page|author|section|movies|series)(/|$|\?)', urllib.parse.urlparse(x['p']).path, re.I)]
     return out
 
@@ -111,9 +123,9 @@ def parse_wecima(body, base):
         title = clean_title(title)
         if len(title) < 2: continue
         seen.add(href.split('#')[0])
-        low = href.lower()
-        kind = 's' if re.search(r'مسلسل|series|episode|حلقة|برنامج', urllib.parse.unquote(low)) else 'm'
-        out.append({'t': title, 'p': href, 'l': poster, 'y': year_of(title), 'k': kind})
+        low = urllib.parse.unquote(href.lower())
+        kind = 's' if re.search(r'مسلسل|series|episode|حلقة|برنامج', low) else 'm'
+        out.append({'t': strip_type_word(title, kind), 'p': href, 'l': poster, 'y': year_of(title), 'k': kind})
     return out
 
 def parse_wp_api(items, base):
@@ -134,103 +146,34 @@ def parse_wp_api(items, base):
         if not title or not link: continue
         slug = urllib.parse.unquote(urllib.parse.urlparse(link).path)
         kind = 's' if re.search(r'مسلسل|episode|حلقة|حلقه|series|برنامج|انمي|أنمي', slug + ' ' + title) else 'm'
-        out.append({'t': title, 'p': link, 'l': poster, 'y': year_of(title), 'k': kind})
+        title2 = strip_type_word(title, kind)
+        if kind == 's':
+            t3 = re.sub(r'\s*(الموسم\s*\S+(\s*\S+)?|الحلقة\s*\d+|الحلقه\s*\d+).*$', '', title2).strip()
+            if len(t3) >= 2: title2 = t3
+        out.append({'t': title2, 'p': link, 'l': poster, 'y': year_of(title), 'k': kind})
     return out
 
-def stream_hints(body):
-    hits = []
-    for pat in [r'https?://[^"\'\s<>]+\.(?:mp4|m3u8)(?:\?[^"\'\s<>]*)?', r'<iframe[^>]+src="([^"]+)"', r'<source[^>]+src="([^"]+)"']:
-        for h in re.findall(pat, body, re.I)[:4]:
-            if isinstance(h, tuple): h = h[0]
-            if h not in hits: hits.append(h[:120])
-    return hits
-
 def probe():
-    print('curl_cffi:', bool(cffi_requests), 'bs4:', BeautifulSoup is not None)
-    base = 'https://akwam.ss'
-    st, fin, body = get(base + '/', 15)
-    print('## akwam home', st, len(body), fin)
-    for u, kind in [('/movies?page=1', 'm'), ('/series?page=1', 's')]:
-        st2, _, b2 = get(base + u, 20)
-        items = parse_akwam(b2, base, kind) if st2 == 200 else []
-        print('  ', u, '->', st2, len(b2), 'parsed', len(items))
-        for it in items[:3]:
-            print('     *', it['t'][:44], '|', it['y'], '|', it['p'][:80], '|', it['l'][:80])
-        if items:
-            p = items[0]['p']
-            st3, fin3, b3 = get(p, 15)
-            print('    detail', st3, len(b3), fin3[:90])
-            for h in stream_hints(b3)[:5]: print('      hint:', h)
-            wm = re.findall(r'href="([^"]*watch[^"]*)"', b3)[:3]
-            print('      watch links:', wm)
-            if wm:
-                w = fix_media(wm[0], base)
-                st4, _, b4 = get(w, 15)
-                print('      watch', st4, len(b4))
-                for h in stream_hints(b4)[:5]: print('        w-hint:', h)
+    print('probe v5: nothing to probe; build only')
 
-    base = 'https://asd.bar'
-    st, fin, body = get(base + '/', 15)
-    print('## arabseed home', st, len(body), fin)
-    u = base + '/wp-json/wp/v2/posts?per_page=5&page=1&_embed=1'
-    st2, _, b2 = get(u, 20)
-    print('   wp', st2, len(b2))
-    if st2 == 200:
-        try:
-            arr = json.loads(b2)
-            its = parse_wp_api(arr, base)
-            print('   wp parsed', len(its))
-            for it in its[:5]:
-                print('     *', it['t'][:44], '|', it['k'], '|', it['y'], '|', it['p'][:80], '|', it['l'][:80])
-            if its:
-                st3, fin3, b3 = get(its[0]['p'], 15)
-                print('    detail', st3, len(b3), fin3[:90])
-                for h in stream_hints(b3)[:5]: print('      hint:', h)
-        except Exception as e:
-            print('   wp parse err', e, b2[:100])
+# ---------- direct stream from akwam watch page ----------
+def akwam_stream(base, page_url):
+    try:
+        st, _, b = get(page_url, 12)
+        if st != 200 or not b: return ''
+        m = re.search(r'href="([^"]*/watch/[^"]+)"', b) or re.search(r'href="([^"]*/episode/[^"]+)"', b)
+        if not m: return ''
+        w = fix_media(m.group(1), base)
+        st2, _, wb = get(w, 12)
+        if st2 != 200 or not wb: return ''
+        h = re.findall(r'https?://[^"\'\s<>]+\.m3u8(?:\?[^"\'\s<>]*)?', wb)
+        if h: return h[0][:400]
+        h = re.findall(r'https?://[^"\'\s<>]+\.mp4(?:\?[^"\'\s<>]*)?', wb)
+        if h: return h[0][:400]
+        return ''
+    except Exception:
+        return ''
 
-    base = 'https://mycima.business'
-    st, fin, body = get(base + '/', 15)
-    print('## wecima home', st, len(body), fin)
-    if st == 200:
-        items = parse_wecima(body, base)
-        print('   parsed', len(items))
-        for it in items[:3]:
-            print('     *', it['t'][:44], '|', it['k'], '|', it['p'][:80], '|', it['l'][:80])
-        if items:
-            st3, fin3, b3 = get(items[0]['p'], 15)
-            print('    detail', st3, len(b3), fin3[:90])
-            for h in stream_hints(b3)[:5]: print('      hint:', h)
-
-    others = [
-        ('myseed', 'https://myseed.sbs/wp-json/wp/v2/posts?per_page=2', None),
-        ('faselhdcc', 'https://www.faselhd.cc/', 'generic'),
-        ('egydead', 'https://egydead.ca/', None),
-        ('egybestA', 'https://egybest.co.in/Movies', 'generic'),
-        ('egybestB', 'https://egybest.bid/', 'generic'),
-        ('shahid4uu', 'https://shahid4uu.top/', 'generic'),
-        ('egibest', 'https://egibest.info/movies', 'generic'),
-        ('arabseedShow', 'https://arabseed.show/wp-json/wp/v2/posts?per_page=2', None),
-    ]
-    for sid, u, how in others:
-        st, fin, body = get(u, 12)
-        extra = ''
-        if st == 200 and how == 'generic':
-            its = parse_generic(body, urllib.parse.urljoin(u, '/'), 'm')
-            extra = ' generic=' + str(len(its)) + (' :: ' + its[0]['t'][:30] + ' | ' + its[0]['l'][:50] if its else '')
-        if st == 200 and 'wp-json' in u:
-            try:
-                arr = json.loads(body)
-                extra = ' wp items=' + str(len(arr) if isinstance(arr, list) else -1)
-            except Exception as e:
-                extra = ' wp err'
-        print('##', sid, u[:60], '->', st, len(body), fin[:70], extra)
-
-if MODE == 'probe':
-    probe()
-    sys.exit(0)
-
-# ---------- build (v4: akwam + arabseed WP + wecima home) ----------
 def build():
     all_items, stats = [], {}
     seen_global = set()
@@ -250,9 +193,10 @@ def build():
 
     base, sid = 'https://akwam.ss', 'akwam'
     st, fin, body = get(base + '/', 15)
+    akwam_items = []
     if st == 200 and len(body) > 1500:
         got = []
-        for kind, tpl, pages, cap in [('m', '/movies?page=%d', 40, 1400), ('s', '/series?page=%d', 30, 900)]:
+        for kind, tpl, pages in [('m', '/movies?page=%d', 40), ('s', '/series?page=%d', 30)]:
             for p in range(1, pages + 1):
                 st2, _, b2 = get(base + (tpl % p), 20)
                 if st2 != 200 or len(b2) < 1500: break
@@ -260,10 +204,26 @@ def build():
                 if not its: break
                 got.extend(its)
                 print('akwam', kind, 'page', p, len(its))
-                if len(got) >= cap: break
-        add_items(sid, got, 2300)
+        add_items(sid, got, 2000)
+        akwam_items = [x for x in all_items if x.get('s') == 'akwam']
     else:
         stats[sid] = 'home %s' % st; print(sid, stats[sid])
+
+    films = [x for x in akwam_items if x.get('k') == 'm'][:500]
+    if films:
+        t0 = time.time()
+        with cf.ThreadPoolExecutor(max_workers=12) as ex:
+            futs = {ex.submit(akwam_stream, base, it['p']): it for it in films}
+            ok = 0
+            for fut in cf.as_completed(futs):
+                it = futs[fut]
+                try: u = fut.result()
+                except Exception: u = ''
+                if u:
+                    it['u'] = u
+                    ok += 1
+        print('akwam streams resolved', ok, '/', len(films), 'in', round(time.time() - t0, 1), 's')
+        stats['akwam_streams'] = ok
 
     base, sid = 'https://asd.bar', 'arabseed'
     st, fin, body = get(base + '/', 15)
@@ -284,11 +244,36 @@ def build():
     else:
         stats[sid] = 'home %s' % st; print(sid, stats[sid])
 
+    base, sid = 'https://egibest.info', 'egybest'
+    st, fin, body = get(base + '/movies', 15)
+    if st == 200 and len(body) > 3000:
+        root = fin if fin.endswith('/') else fin.rsplit('/', 1)[0] + '/'
+        got = []
+        for kind, base_path, pages in [('m', 'movies', 20), ('s', 'series', 15)]:
+            for p in range(1, pages + 1):
+                if p == 1:
+                    urls = [urllib.parse.urljoin(root, base_path)]
+                else:
+                    urls = [urllib.parse.urljoin(root, '%s/page/%d/' % (base_path, p)),
+                            urllib.parse.urljoin(root, '%s?page=%d' % (base_path, p))]
+                its = []
+                for u in urls:
+                    st2, _, b2 = get(u, 15)
+                    if st2 == 200 and len(b2) > 3000:
+                        its = parse_generic(b2, root, kind)
+                        if its: break
+                if not its: break
+                got.extend(its)
+                print('egybest', kind, 'page', p, len(its))
+        add_items(sid, got, 500)
+    else:
+        stats[sid] = 'home %s' % st; print(sid, stats[sid])
+
     base, sid = 'https://mycima.business', 'wecima'
     st, fin, body = get(base + '/', 15)
     if st == 200 and len(body) > 1500:
         its = parse_wecima(body, base)
-        add_items(sid, its, 300)
+        add_items(sid, its, 100)
     else:
         stats[sid] = 'home %s' % st; print(sid, stats[sid])
 
@@ -298,5 +283,9 @@ def build():
     with open('lampa/matrix-cat.json', 'w', encoding='utf-8') as f:
         json.dump(payload, f, ensure_ascii=False, separators=(',', ':'))
     print('TOTAL', len(all_items), stats)
+    print('SIZE', os.path.getsize('lampa/matrix-cat.json'))
 
+if MODE == 'probe':
+    probe()
+    sys.exit(0)
 build()
