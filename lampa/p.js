@@ -139,7 +139,12 @@
         });
     }
 
+    var registered = false;
+
     function register() {
+        if (registered) return;
+        registered = true;
+
         try {
             Lampa.SettingsApi.addParam({
                 component: COMPONENT,
@@ -287,7 +292,12 @@
         }
     }
 
+    var registered = false;
+
     function register() {
+        if (registered) return;
+        registered = true;
+
         try {
             Lampa.SettingsApi.addParam({
                 component: 'my_iptv',
