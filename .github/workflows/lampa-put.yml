@@ -1,0 +1,89 @@
+name: lampa-put
+on:
+  workflow_dispatch:
+    inputs:
+      a:
+        required: false
+        default: ''
+      b:
+        required: false
+        default: ''
+      c:
+        required: false
+        default: ''
+      d:
+        required: false
+        default: ''
+      e:
+        required: false
+        default: ''
+      f:
+        required: false
+        default: ''
+      file:
+        required: false
+        default: 'lampa/matrix.js'
+      sha:
+        required: false
+        default: ''
+      base:
+        required: false
+        default: ''
+      msg:
+        required: false
+        default: 'lampa: put file'
+permissions:
+  contents: write
+jobs:
+  put:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: write file and commit
+        env:
+          A: ${{ inputs.a }}
+          B: ${{ inputs.b }}
+          C: ${{ inputs.c }}
+          D: ${{ inputs.d }}
+          E: ${{ inputs.e }}
+          F: ${{ inputs.f }}
+          FILE: ${{ inputs.file }}
+          SHA: ${{ inputs.sha }}
+          BASE: ${{ inputs.base }}
+          MSG: ${{ inputs.msg }}
+        run: |
+          python3 - <<'PY'
+          import base64, gzip, hashlib, os, re
+          parts = [os.environ.get(k, '') for k in ['A','B','C','D','E','F']]
+          print('chunks', [len(x) for x in parts])
+          b64 = ''.join(parts).strip()
+          raw = gzip.decompress(base64.b64decode(b64 + '=' * (-len(b64) % 4)))
+          p = (os.environ.get('FILE') or 'lampa/matrix.js').strip()
+          assert re.match(r'^lampa/[A-Za-z0-9_.-]+$', p), 'bad path ' + p
+          got = hashlib.sha256(raw).hexdigest()
+          sha = (os.environ.get('SHA') or '').strip()
+          if sha and not got.startswith(sha):
+              raise SystemExit('sha mismatch: got ' + got[:12] + ' want ' + sha)
+          base = (os.environ.get('BASE') or '').strip()
+          if base and os.path.exists(p):
+              cur = hashlib.sha256(open(p,'rb').read()).hexdigest()
+              if not cur.startswith(base):
+                  raise SystemExit('base mismatch: file changed, now ' + cur[:12])
+          if os.path.exists(p) and open(p,'rb').read() == raw:
+              print('unchanged', p)
+              raise SystemExit(0)
+          open(p, 'wb').write(raw)
+          print('wrote', p, len(raw), 'sha', got[:12])
+          PY
+          git config user.name "shachmaoui"
+          git config user.email "shachmaoui@users.noreply.github.com"
+          git add "$FILE"
+          git commit -m "$MSG" || exit 0
+          pushed=0
+          for i in 1 2 3 4 5 6; do
+            if git push origin HEAD:main; then pushed=1; break; fi
+            sleep 3
+            git fetch origin main --quiet || true
+            git rebase origin/main || { git rebase --abort || true; break; }
+          done
+          [ "$pushed" = "1" ] || { echo 'push failed'; exit 1; }
