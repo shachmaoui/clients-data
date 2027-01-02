@@ -7,7 +7,10 @@
  *    section he has today (same categories, nothing to set up again). If that
  *    item is missing, a small item of our own opens the same section.
  * 2. رسوم متحركة (cartoons) is removed from the menu.
- * 3. The 4K item stays first; everything between it and الرئيسية is removed.
+ * 3. The 4K item is first, always: if it exists it is moved to position 0, and if
+ *    the menu has lost it, it is put back from the 4K playlist in the plugin's
+ *    settings so it still opens the same 4K content. Everything between it and
+ *    الرئيسية is removed.
  * 4. A second entry for the same playlist, if the plugin listed it twice, is
  *    removed, so the section is in the menu once.
  * Nothing else is renamed or removed.
@@ -92,9 +95,9 @@
   return false;
  }
 
- function openIptv() {
+ function openList(idx) {
   try {
-   var idx = pickList(), url = listUrl(idx), title, data, act = null;
+   var url = listUrl(idx), title, data, act = null;
    if (!/^https?:\/\//i.test(url)) return openOldEntry();
    if (!(L().Component && L().Component.get && L().Component.get(COMPONENT))) return openOldEntry();
    try { L().Storage.set(PREFIX + 'last_list', idx); } catch (e) {}
@@ -107,6 +110,8 @@
    return true;
   } catch (e) { log('open failed', e && e.message); return false; }
  }
+
+ function openIptv() { return openList(pickList()); }
 
  /* ---------- the menu ---------- */
  function menuList() {
@@ -144,6 +149,30 @@
  function dropCartoons(list, set) {
   var items = list.children('li'), i;
   for (i = 0; i < items.length; i++) if (same(textOf(items[i]), set)) $(items[i]).remove();
+ }
+
+ function findTopList() {
+  /* the playlist behind the 4K item, from the plugin's own settings */
+  var i, t;
+  for (i = 0; i < 50; i++) {
+   if (!/^https?:\/\//i.test(listUrl(i))) continue;
+   t = norm(listTitle(i));
+   if (t && KEEP_TOP.test(t)) return i;
+  }
+  return -1;
+ }
+
+ function findTopItem(list) {
+  var items = list.children('li'), i;
+  for (i = 0; i < items.length; i++) if (KEEP_TOP.test(norm(textOf(items[i])))) return $(items[i]);
+  return null;
+ }
+
+ function buildTopItem(idx) {
+  var li = $('<li class="menu__item selector saidtv-4k"><div class="menu__ico">' + ICON + '</div><div class="menu__text">' + listTitle(idx) + '</div></li>');
+  li.on('hover:enter', function () { openList(idx); });
+  log('4K item restored', idx);
+  return li;
  }
 
  function findPluginItem(list, title) {
@@ -199,6 +228,8 @@
    var item = findPluginItem(list, title) || ensureItem(list);
    placeAfter(list, item, series || home);
    dropCopies(list, item, title);
+   var topIdx = findTopList();
+   if (topIdx >= 0 && !findTopItem(list)) list.prepend(buildTopItem(topIdx));
    cleanTop(list, home);
    return true;
   } catch (e) { log('run failed', e && e.message); return false; }
