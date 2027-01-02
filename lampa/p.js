@@ -249,6 +249,7 @@
         }
 
         stop();
+        mute();   /* mute the film only once there is Arabic to read */
 
         var line = text.length > MAX_CHARS ? text.slice(0, MAX_CHARS) : text;
 
@@ -280,7 +281,6 @@
             Lampa.PlayerVideo.video().addEventListener('subtitle', function (event) {
                 speak(event && event.text);
             });
-            mute();
             console.log('[ArabicVoice] attached to the player');
         } catch (e) {
             console.log('[ArabicVoice] attach failed', e && e.message);
