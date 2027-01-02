@@ -25,7 +25,9 @@
         raw: 'https://raw.githubusercontent.com/shachmaoui/clients-data/main/lampa/cmd.json',
         hold: 15,       /* seconds the Worker may hold one request */
         poll: 1000,     /* ms when polling plain */
-        K_LAST: 'ar_remote_last_cmd'
+        K_LAST: 'ar_remote_last_cmd',
+        health: 'https://raw.githubusercontent.com/shachmaoui/clients-data/main/lampa/channels-health.json',
+        extra: 'https://raw.githubusercontent.com/shachmaoui/clients-data/main/lampa/extra-channels.json'
     };
 
     /* ---------- helpers ---------- */
@@ -255,10 +257,12 @@
         itemsReady: false, chReady: false, pending: null, pendingAt: 0
     };
     var CH = { map: {}, order: [], liveDone: false };
+    var DEAD = {};
 
     function addChannel(t, g, l, u) {
         var k = keyOf(t);
         if (!k) return;
+        if (u && DEAD[u]) return;          /* the daily probe found this source dead */
         var ch = CH.map[k];
         if (!ch) {
             ch = { k: k, t: trim(t), g: channelCategory(g, t), l: l || '', src: [], num: 0 };
@@ -270,14 +274,24 @@
     }
 
     function chRebuild() {
-        var i, seen = {}, cats = [];
+        var i, j, seen = {}, cats = [], order = [];
         for (i = 0; i < CH.order.length; i++) {
             var ch = CH.order[i];
-            ch.num = i + 1;
-            if (!seen[ch.g]) { seen[ch.g] = { g: ch.g, gk: keyOf(ch.g), first: ch, count: 0 }; cats.push(seen[ch.g]); }
-            seen[ch.g].count++;
+            if (ch.src && ch.src.length) {
+                var keep = [];
+                for (j = 0; j < ch.src.length; j++) if (!DEAD[ch.src[j]]) keep.push(ch.src[j]);
+                if (!keep.length) continue;          /* every source probed dead → hidden */
+                ch.src = keep;
+            }
+            order.push(ch);
         }
-        C.chans = CH.order;
+        for (i = 0; i < order.length; i++) {
+            var c2 = order[i];
+            c2.num = i + 1;
+            if (!seen[c2.g]) { seen[c2.g] = { g: c2.g, gk: keyOf(c2.g), first: c2, count: 0 }; cats.push(seen[c2.g]); }
+            seen[c2.g].count++;
+        }
+        C.chans = order;
         C.chByKey = CH.map;
         C.cats = cats;
         C.chReady = C.itemsReady && CH.liveDone;
@@ -335,10 +349,30 @@
         }, 30000);
     }
 
+    /* the daily probe (lampa-health workflow): dead source urls + extra working channels */
+    function loadHealth() {
+        fetchText(CFG.health, function (t) {
+            try {
+                var j = JSON.parse(t), i;
+                if (j && j.dead && j.dead.length) for (i = 0; i < j.dead.length; i++) DEAD[String(j.dead[i])] = 1;
+            } catch (e) {}
+            loadExtra();
+        }, loadExtra, 20000);
+    }
+    function loadExtra() {
+        fetchText(CFG.extra, function (t) {
+            try {
+                var j = JSON.parse(t), items = (j && j.items) || [], k;
+                for (k = 0; k < items.length; k++) addChannel(items[k].t, items[k].g, items[k].l, items[k].u);
+            } catch (e) {}
+            CH.liveDone = true; chRebuild();
+        }, function () { CH.liveDone = true; chRebuild(); }, 20000);
+    }
+
     function loadLive() {
         var lists = liveListUrls(), li = 0;
         function next() {
-            if (li >= lists.length) { CH.liveDone = true; chRebuild(); return; }
+            if (li >= lists.length) { loadHealth(); return; }
             var url = lists[li++];
             fetchText(url, function (text) {
                 parseChannelList(text, function (list) {
