@@ -512,7 +512,8 @@
     var S = {
         tab: 'films', cat: '', zone: 'tabs', ti: 0, ci: 0, gi: 0, first: 0,
         view: 'grid', eps: null, epsTitle: '', epsBack: 0,
-        selIdx: -1, cfirst: 0, tfirst: 0, tiles: [], tileKey: '', pendingCats: false
+        selIdx: -1, cfirst: 0, tfirst: 0, tiles: [], tileKey: '', pendingCats: false,
+        prevTab: 'films'
     };
     var TABS = [
         { key: 'films', title: 'أفلام' },
@@ -596,7 +597,7 @@
                 if (!items.length) D.error = 'القائمة خاوية';
                 catCache = {};
                 catLists(false);
-                if (visible && S.zone === 'tabs' && !D.backArmed) S.zone = (S.tab === 'channels') ? 'cats' : 'chips';
+                if (visible && S.zone === 'tabs' && !D.backArmed && S.tab === 'channels') S.tab = S.prevTab || 'films';
                 renderAll();
             }, function (p) {
                 D.prog = p;
@@ -1028,13 +1029,13 @@
             '#ar-iptv .ar-brand{font-size:1.3em;font-weight:700;color:#93a6c8;white-space:nowrap;margin-right:1vw;flex:none;}',
             '#ar-iptv .ar-brand i{display:inline-block;width:1.9vh;height:1.9vh;border-radius:.4vh;background:#3b82f6;',
             '  vertical-align:middle;margin-left:.5vw;}',
-            '#ar-iptv .ar-sec-row{display:flex;align-items:center;height:8.6vh;margin-bottom:.7vh;padding:0 1vw;font-size:2.05em;font-weight:800;',
+            '#ar-iptv .ar-sec-row{display:flex;align-items:center;justify-content:center;height:11.4vh;margin-bottom:1.1vh;padding:0 1vw;font-size:2.45em;font-weight:800;',
             '  border-radius:.55em;background:#1a2540;border:3px solid transparent;white-space:nowrap;cursor:pointer;color:#e7edf9;line-height:1.2;}',
             '#ar-iptv .ar-sec-row.on{background:#1d3a8f;border-color:#4c7dff;color:#fff;}',
             '#ar-iptv .ar-sec-row.focus{border-color:#fff;background:#2c4fc0;box-shadow:0 0 0 4px rgba(76,125,255,.55);}',
             '#ar-iptv .ar-sep{height:2px;background:rgba(150,170,210,.25);margin:.4vh .6vw .8vh;flex:none;}',
             '#ar-iptv .ar-main{flex:1;min-height:0;display:flex;direction:ltr;}',
-            '#ar-iptv .ar-side{width:26vw;flex:none;display:flex;flex-direction:column;direction:rtl;padding:0 .4vw 0 .3vw;overflow:hidden;}',
+            '#ar-iptv .ar-side{width:24vw;flex:none;display:flex;flex-direction:column;direction:rtl;padding:1vh .4vw 0 .3vw;overflow:hidden;}',
             '#ar-iptv .ar-side-title{font-size:1.85em;font-weight:700;padding:.1vh .9vw .9vh;flex:none;color:#fff;}',
             '#ar-iptv .ar-side-list{flex:1;overflow:hidden;}',
             '#ar-iptv .ar-side-row{display:flex;align-items:center;justify-content:space-between;height:7.1vh;margin-bottom:.55vh;',
@@ -1074,7 +1075,7 @@
             '#ar-iptv .ar-status span{font-size:.72em;color:#8b9bbd;margin-top:1.4vh;}',
             /* channels tab: Live Channels style */
             '#ar-iptv .ar-live{display:flex;direction:ltr;height:100%;min-height:0;}',
-            '#ar-iptv .ar-cats{width:30vw;flex:none;display:flex;flex-direction:column;direction:rtl;overflow:hidden;padding:0 .5vw;}',
+            '#ar-iptv .ar-cats{width:27vw;flex:none;display:flex;flex-direction:column;direction:rtl;overflow:hidden;padding:0 .5vw;}',
             '#ar-iptv .ar-cats-title{font-size:1.9em;font-weight:700;padding:.1vh .9vw 1vh;flex:none;color:#fff;}',
             '#ar-iptv .ar-cats-list{flex:1;overflow:hidden;}',
             '#ar-iptv .ar-cat-row{display:flex;align-items:center;justify-content:space-between;height:7.1vh;margin-bottom:.5vh;padding:0 1vw;',
@@ -1087,7 +1088,7 @@
             '#ar-iptv .ar-cat-row.focus .ar-cat-count{color:#ffe28a;}',
             '#ar-iptv .ar-chans{flex:1;min-width:0;direction:rtl;overflow:hidden;display:flex;flex-direction:column;padding-right:.8vw;}',
             '#ar-iptv .ar-tiles{display:flex;flex-wrap:wrap;align-content:flex-start;flex:1;overflow:hidden;}',
-            '#ar-iptv .ar-tile{width:16.4vw;margin:0 .55vw 1.3vh;background:#111a2d;border:4px solid transparent;border-radius:.9em;',
+            '#ar-iptv .ar-tile{width:16vw;margin:0 .55vw 1.3vh;background:#111a2d;border:4px solid transparent;border-radius:.9em;',
             '  padding:.7vh .45vw .5vh;cursor:pointer;position:relative;flex:none;}',
             '#ar-iptv .ar-tile.focus{border-color:#fff;background:#1b2c58;box-shadow:0 0 0 4px #3b82f6;}',
             '#ar-iptv .ar-tilelogo{position:relative;width:100%;height:20.5vh;background:#0b1425;border-radius:.5em;overflow:hidden;',
@@ -1138,79 +1139,20 @@
 
     function paintTabs() {}
 
-    /* the left sidebar: the four sections on top (big), then the category list of the
-       chosen section (or the channel list: watched/favourites/categories) */
-    function sideFilterRows() {
-        var cats = categoriesFor(S.tab);
-        var counts = {}, total = 0, items = D.items || [], i;
-        for (i = 0; i < items.length; i++) {
-            if (items[i].sec !== S.tab) continue;
-            counts[items[i].g] = (counts[items[i].g] || 0) + 1;
-            total++;
-        }
-        var rows = [{ group: '', label: 'الكل', count: total }];
-        for (i = 0; i < cats.length; i++) rows.push({ group: cats[i].g, label: cats[i].label, count: counts[cats[i].g] || 0 });
-        return rows;
-    }
-
+    /* the left sidebar: ONLY the four big sections */
     function paintSide() {
         if (!sideBox) return;
         sideBox.innerHTML = '';
-        sideBox.style.display = 'flex';
+        var showSide = !(S.tab === 'channels' && (S.zone === 'cats' || S.zone === 'tiles'));
+        sideBox.style.display = showSide ? 'flex' : 'none';
+        if (!showSide) return;
+        if (S.ti < 0 || S.ti >= TABS.length) S.ti = tabsIndex();
         var i;
         for (i = 0; i < TABS.length; i++) {
             (function (idx) {
                 var row = el('div', 'ar-sec-row' + (TABS[idx].key === S.tab ? ' on' : '') + (S.zone === 'tabs' && idx === S.ti ? ' focus' : ''), TABS[idx].title);
                 row.setAttribute('data-t', String(idx));
-                row.onclick = function () {
-                    pickTab(idx);
-                    S.zone = (TABS[idx].key === 'channels') ? 'cats' : 'chips';
-                    renderAll();
-                };
-                sideBox.appendChild(row);
-            })(i);
-        }
-        sideBox.appendChild(el('div', 'ar-sep'));
-        if (!D.items) return;
-        if (S.tab === 'channels') {
-            if (!D.chCatalog) return;
-            var entries = sideEntries();
-            if (S.selIdx < 0 || S.selIdx >= entries.length) S.selIdx = entries.length > 2 ? 2 : 0;
-            if (S.cfirst > S.selIdx) S.cfirst = S.selIdx;
-            if (S.selIdx >= S.cfirst + CAT_ROWS) S.cfirst = S.selIdx - CAT_ROWS + 1;
-            if (S.cfirst < 0) S.cfirst = 0;
-            var endC = Math.min(entries.length, S.cfirst + CAT_ROWS);
-            for (i = S.cfirst; i < endC; i++) {
-                (function (idx) {
-                    var e = entries[idx];
-                    var row = el('div', 'ar-cat-row' + (idx === S.selIdx ? ' sel' : '') + (S.zone === 'cats' && idx === S.selIdx ? ' focus' : ''));
-                    row.setAttribute('data-c', String(idx));
-                    row.appendChild(el('span', 'ar-cat-name', e.label));
-                    row.appendChild(el('span', 'ar-cat-count', String(e.count)));
-                    row.onclick = function () {
-                        if (S.selIdx !== idx) { S.selIdx = idx; S.gi = 0; S.tfirst = 0; S.tileKey = ''; }
-                        S.zone = 'tiles';
-                        renderAll();
-                    };
-                    sideBox.appendChild(row);
-                })(i);
-            }
-            return;
-        }
-        var rows = sideFilterRows();
-        if (S.ci < 0 || S.ci >= rows.length) S.ci = 0;
-        if (S.cfirst > S.ci) S.cfirst = S.ci;
-        if (S.ci >= S.cfirst + CHIP_ROWS) S.cfirst = S.ci - CHIP_ROWS + 1;
-        if (S.cfirst < 0) S.cfirst = 0;
-        var endF = Math.min(rows.length, S.cfirst + CHIP_ROWS);
-        for (i = S.cfirst; i < endF; i++) {
-            (function (idx) {
-                var r = rows[idx];
-                var row = el('div', 'ar-side-row' + (S.cat === r.group ? ' sel' : '') + (S.zone === 'chips' && idx === S.ci ? ' focus' : ''));
-                row.setAttribute('data-c', String(idx));
-                row.appendChild(el('span', 'ar-side-name', r.label));
-                row.appendChild(el('span', 'ar-side-count', String(r.count)));
-                row.onclick = function () { pickChip(idx); };
+                row.onclick = function () { S.ti = idx; enterFromTabs(); };
                 sideBox.appendChild(row);
             })(i);
         }
@@ -1256,11 +1198,18 @@
         renderGrid(list, S.first);
     }
 
-    /* ---------- channels tab rendering ---------- */
+    /* ---------- channels tab: its own screen — gold list left, big logo tiles right ---------- */
     function renderLive() {
         bodyBox.innerHTML = '';
+        var live = el('div', 'ar-live');
+        bodyBox.appendChild(live);
+        var cats = el('div', 'ar-cats');
+        cats.appendChild(el('div', 'ar-cats-title', 'القنوات'));
+        var catsList = el('div', 'ar-cats-list');
+        cats.appendChild(catsList);
+        live.appendChild(cats);
         var chans = el('div', 'ar-chans');
-        bodyBox.appendChild(chans);
+        live.appendChild(chans);
 
         if (!D.chCatalog) {
             ensureChannels();
@@ -1276,6 +1225,26 @@
 
         var entries = sideEntries();
         if (S.selIdx < 0 || S.selIdx >= entries.length) S.selIdx = entries.length > 2 ? 2 : 0;
+        if (S.cfirst > S.selIdx) S.cfirst = S.selIdx;
+        if (S.selIdx >= S.cfirst + CAT_ROWS) S.cfirst = S.selIdx - CAT_ROWS + 1;
+        if (S.cfirst < 0) S.cfirst = 0;
+        var endC = Math.min(entries.length, S.cfirst + CAT_ROWS);
+        for (var c = S.cfirst; c < endC; c++) {
+            (function (idx) {
+                var e = entries[idx];
+                var row = el('div', 'ar-cat-row' + (idx === S.selIdx ? ' sel' : '') + (S.zone === 'cats' && idx === S.selIdx ? ' focus' : ''));
+                row.setAttribute('data-c', String(idx));
+                row.appendChild(el('span', 'ar-cat-name', e.label));
+                row.appendChild(el('span', 'ar-cat-count', String(e.count)));
+                row.onclick = function () {
+                    if (S.selIdx !== idx) { S.selIdx = idx; S.gi = 0; S.tfirst = 0; S.tileKey = ''; }
+                    S.zone = 'tiles';
+                    renderAll();
+                };
+                catsList.appendChild(row);
+            })(c);
+        }
+
         var tiles = refreshTiles();
         if (!tiles.length) {
             var e2 = entries[S.selIdx];
@@ -1449,34 +1418,39 @@
 
     function enterFromTabs() {
         var n = (S.ti >= 0 && S.ti < TABS.length) ? S.ti : tabsIndex();
-        if (TABS[n].key !== S.tab) pickTab(n);
-        S.ti = tabsIndex();
-        if (S.tab === 'channels') {
-            if (!D.chCatalog) { S.pendingCats = true; ensureChannels(); renderAll(); return; }
+        if (TABS[n].key === 'channels') {
+            if (S.tab !== 'channels') S.prevTab = S.tab;
+            S.tab = 'channels';
+            S.ti = n;
+            ensureChannels();
             S.zone = 'cats';
+            S.selIdx = -1; S.cfirst = 0; S.gi = 0; S.tfirst = 0; S.tileKey = '';
             renderAll();
             return;
         }
-        S.zone = 'chips';
+        pickTab(n);
+        S.zone = 'grid';
+        S.gi = 0; S.first = 0;
         renderAll();
     }
 
     function pickTab(n) {
         if (n < 0 || n >= TABS.length) return;
+        if (S.tab !== 'channels' && TABS[n].key !== 'channels') S.prevTab = S.tab;
         S.ti = n; S.tab = TABS[n].key;
         S.cat = ''; S.ci = 0; S.gi = 0; S.first = 0; S.view = 'grid'; S.eps = null;
         S.tfirst = 0; S.tileKey = '';
         if (S.tab === 'channels') { ensureChannels(); S.selIdx = -1; S.cfirst = 0; }
-        if (S.zone !== 'tabs') S.zone = (S.tab === 'channels') ? 'cats' : 'chips';
+        if (S.zone !== 'tabs') S.zone = (S.tab === 'channels') ? 'cats' : 'grid';
         renderAll();
     }
-    function pickChip(n) {
-        var cats = categoriesFor(S.tab);
-        S.view = 'grid'; S.eps = null;
-        S.ci = n; S.cat = n === 0 ? '' : (cats[n - 1] ? cats[n - 1].g : '');
-        S.gi = 0; S.first = 0;
-        renderAll();
+    function leaveChannelsScreen() {
+        S.tab = S.prevTab || 'films';
+        S.ti = 3;
+        S.zone = 'tabs';
+        S.view = 'grid'; S.eps = null; S.gi = 0; S.first = 0;
     }
+
     function hasSide() {
         return !!D.items;
     }
@@ -1495,18 +1469,6 @@
             else if (dir === 'right') { enterFromTabs(); }
             return;
         }
-        if (S.zone === 'chips') {
-            var maxF = sideFilterRows().length - 1;
-            if (dir === 'down' && S.ci < maxF) { pickChip(S.ci + 1); }
-            else if (dir === 'up') {
-                if (S.ci > 0) pickChip(S.ci - 1);
-                else { S.zone = 'tabs'; S.ti = tabsIndex(); renderAll(); }
-            }
-            else if (dir === 'right') {
-                if (listLength()) { S.zone = 'grid'; S.gi = 0; S.first = 0; renderAll(); }
-            }
-            return;
-        }
         if (S.zone === 'cats') {
             if (!D.chCatalog) return;
             var entries = sideEntries();
@@ -1515,7 +1477,7 @@
                     S.selIdx--; S.gi = 0; S.tfirst = 0; S.tileKey = '';
                     if (S.selIdx < S.cfirst) S.cfirst = S.selIdx;
                     renderAll();
-                } else { S.zone = 'tabs'; renderAll(); }
+                } else { leaveChannelsScreen(); renderAll(); }
             } else if (dir === 'down') {
                 if (S.selIdx < entries.length - 1) {
                     S.selIdx++; S.gi = 0; S.tfirst = 0; S.tileKey = '';
@@ -1571,12 +1533,12 @@
             var c = S.gi % COLS;
             if (dir === 'left') {
                 if (c < COLS - 1 && S.gi + 1 < len) S.gi++;
-                else { S.zone = 'chips'; renderAll(); return; }
+                else { S.zone = 'tabs'; S.ti = tabsIndex(); renderAll(); return; }
             }
             else if (dir === 'right') { if (c > 0) S.gi--; }
             else if (dir === 'up') {
                 if (S.gi >= COLS) S.gi -= COLS;
-                else { S.zone = 'chips'; renderAll(); return; }
+                else { S.zone = 'tabs'; S.ti = tabsIndex(); renderAll(); return; }
             } else if (dir === 'down') { if (S.gi + COLS < len) S.gi += COLS; }
             var pf = S.first;
             ensureVisible();
@@ -1624,10 +1586,6 @@
 
     function okKey() {
         if (S.zone === 'tabs') { enterFromTabs(); return; }
-        if (S.zone === 'chips') {
-            if (listLength()) { S.zone = 'grid'; S.gi = 0; S.first = 0; renderAll(); }
-            return;
-        }
         if (S.zone === 'cats') {
             var tl = refreshTiles();
             if (tl.length) {
@@ -1654,7 +1612,7 @@
     function backKey() {
         if (S.tab === 'channels') {
             if (S.zone === 'tiles') { S.zone = 'cats'; renderAll(); return; }
-            if (S.zone === 'cats') { S.zone = 'tabs'; S.ti = tabsIndex(); renderAll(); return; }
+            if (S.zone === 'cats') { leaveChannelsScreen(); renderAll(); return; }
             D.backArmed = true;
             hideOverlay();
             try { if (Lampa.Activity.backward) Lampa.Activity.backward(); } catch (e) {}
@@ -1664,8 +1622,7 @@
             S.view = 'grid'; S.zone = 'grid'; S.eps = null; S.gi = S.epsBack || 0; S.first = Math.floor(S.gi / COLS); renderAll();
             return;
         }
-        if (S.zone === 'grid' || S.zone === 'list') { S.zone = 'chips'; renderAll(); return; }
-        if (S.zone === 'chips') { S.zone = 'tabs'; S.ti = tabsIndex(); renderAll(); return; }
+        if (S.zone === 'grid' || S.zone === 'list') { S.zone = 'tabs'; S.ti = tabsIndex(); renderAll(); return; }
         D.backArmed = true;
         hideOverlay();
         try { if (Lampa.Activity.backward) Lampa.Activity.backward(); } catch (e) {}
@@ -1709,10 +1666,8 @@
         if (root.style.display === 'none') root.style.display = 'flex';
         visible = true;
         ensureData();
-        if (S.zone === 'tabs' && !D.backArmed) {
-            if (S.tab === 'channels') S.zone = 'cats';
-            else if (D.items) S.zone = 'chips';
-        }
+        if (S.zone === 'tabs' && !D.backArmed && S.tab === 'channels') S.tab = S.prevTab || 'films';
+        if (S.ti < 0 || S.ti >= TABS.length) S.ti = tabsIndex();
         if (S.tab === 'channels') ensureChannels();
         renderAll();
         armController();
