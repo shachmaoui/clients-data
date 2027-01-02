@@ -191,7 +191,7 @@
 
     /* ---------- channel catalogue: merge duplicates, keep all sources ---------- */
     var CAT_MOROCCO = 'المغرب';
-    var CAT_BEIN = 'بين سبورت';
+    var CAT_BEIN = 'Bein Sport';
     var CAT_DOC = 'الوثائقيات';
     var CAT_FRANCE = 'فرنسا';
 
@@ -1009,6 +1009,22 @@
                 var ch = PS.list[idx];
                 var tile = el('div', 'ar-chtile' + (idx === MENU.gi ? ' focus' : '') + (idx === PS.pos ? ' cur' : ''));
                 tile.setAttribute('data-i', String(idx));
+                var box = el('div', 'ar-chtile-logo');
+                var letterDiv = el('div', 'ar-chtile-letterdiv');
+                var letter = el('div', 'ar-chtile-letter', firstLetter(ch.t));
+                letter.style.background = letterColor(ch.t);
+                letterDiv.appendChild(letter);
+                box.appendChild(letterDiv);
+                if (ch.l) {
+                    (function (img, ld) {
+                        img.alt = '';
+                        img.onload = function () { ld.style.display = 'none'; };
+                        img.onerror = function () { img.style.display = 'none'; ld.style.display = 'flex'; };
+                        img.src = ch.l;
+                        box.appendChild(img);
+                    })(document.createElement('img'), letterDiv);
+                }
+                tile.appendChild(box);
                 tile.appendChild(el('div', 'ar-chtile-num', String(ch.num || (idx + 1))));
                 tile.appendChild(el('div', 'ar-chtile-name', ch.t));
                 tile.onclick = function () { closeChannelMenu(); menuPick(idx); };
@@ -1129,13 +1145,13 @@
             '#ar-iptv .ar-cats{width:27vw;flex:none;display:flex;flex-direction:column;direction:rtl;overflow:hidden;padding:0 .5vw;}',
             '#ar-iptv .ar-cats-title{font-size:1.9em;font-weight:700;padding:.1vh .9vw 1vh;flex:none;color:#fff;}',
             '#ar-iptv .ar-cats-list{flex:1;overflow:hidden;}',
-            '#ar-iptv .ar-cat-row{display:flex;align-items:center;justify-content:space-between;height:7.1vh;margin-bottom:.5vh;padding:0 1vw;',
-            '  font-size:1.55em;font-weight:700;color:#ffcf40;border-bottom:1px solid rgba(255,207,64,.22);border-radius:.5em;cursor:pointer;line-height:1.2;}',
+            '#ar-iptv .ar-cat-row{display:flex;align-items:center;justify-content:space-between;height:8.2vh;margin-bottom:.6vh;padding:0 1vw;',
+            '  font-size:1.85em;font-weight:800;color:#ffcf40;border-bottom:1px solid rgba(255,207,64,.22);border-radius:.5em;cursor:pointer;line-height:1.2;}',
             '#ar-iptv .ar-cat-row.sel{background:#2a2210;}',
             '#ar-iptv .ar-cat-row.focus{background:#3d3113;border:3px solid #fff;}',
             '#ar-iptv .ar-cat-name{flex:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-weight:700;color:#ffcf40;}',
             '#ar-iptv .ar-cat-row.focus .ar-cat-name{color:#ffe28a;}',
-            '#ar-iptv .ar-cat-count{flex:none;font-size:.78em;font-weight:600;color:#d9b24a;margin-right:.8vw;}',
+            '#ar-iptv .ar-cat-count{flex:none;font-size:.82em;font-weight:700;color:#ffcf40;margin-right:.8vw;}',
             '#ar-iptv .ar-cat-row.focus .ar-cat-count{color:#ffe28a;}',
             '#ar-iptv .ar-chans{flex:1;min-width:0;direction:rtl;overflow:hidden;display:flex;flex-direction:column;padding-right:.8vw;}',
             '#ar-iptv .ar-tiles{display:flex;flex-wrap:wrap;align-content:flex-start;flex:1;overflow:hidden;}',
@@ -1161,8 +1177,13 @@
             '  border:3px solid #2c3c66;border-radius:1em;display:flex;flex-direction:column;direction:rtl;font-family:Tahoma,Arial,sans-serif;padding:1.4vh 1.4vw;}',
             '#ar-chmenu .ar-chmenu-title{font-size:1.9em;font-weight:800;color:#ffcf40;padding:.2vh .6vw 1vh;flex:none;}',
             '#ar-chmenu .ar-chmenu-grid{flex:1;display:flex;flex-wrap:wrap;align-content:flex-start;overflow:hidden;}',
-            '#ar-chmenu .ar-chtile{width:23vw;height:11.5vh;margin:0 .45vw 1.1vh;display:flex;align-items:center;background:#111a2d;',
-            '  border:3px solid transparent;border-radius:.6em;padding:0 .8vw;cursor:pointer;}',
+            '#ar-chmenu .ar-chtile{width:22vw;height:12vh;margin:0 .4vw 1vh;display:flex;align-items:center;background:#111a2d;',
+            '  border:3px solid transparent;border-radius:.6em;padding:.4vh .6vw;flex:none;overflow:hidden;}',
+            '#ar-chmenu .ar-chtile-logo{position:relative;flex:none;width:5.4vw;height:8.6vh;background:#0b1425;border-radius:.4em;',
+            '  overflow:hidden;display:flex;align-items:center;justify-content:center;margin-left:.6vw;}',
+            '#ar-chmenu .ar-chtile-logo img{position:absolute;top:0;left:0;width:100%;height:100%;object-fit:contain;display:block;}',
+            '#ar-chmenu .ar-chtile-letterdiv{position:absolute;top:0;left:0;right:0;bottom:0;display:flex;align-items:center;justify-content:center;}',
+            '#ar-chmenu .ar-chtile-letter{font-size:2em;font-weight:700;color:rgba(255,255,255,.4);}',
             '#ar-chmenu .ar-chtile.cur{border-color:#4c7dff;}',
             '#ar-chmenu .ar-chtile.focus{border-color:#fff;background:#1d3a8f;box-shadow:0 0 0 4px rgba(76,125,255,.55);}',
             '#ar-chmenu .ar-chtile-num{flex:none;font-size:1.25em;color:#9db0d4;margin-left:.6vw;font-weight:700;}',
