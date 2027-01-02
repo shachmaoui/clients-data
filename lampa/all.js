@@ -6522,3 +6522,92 @@
         });
     } catch (e) {}
 }();
+
+;
+/* ===== sections.js films series plays channels ===== */
+/*!
+ * Top-level sections: أفلام، مسلسلات، مسرحيات، قنوات.
+ * Four entries at the top of the left menu, each opening its own page instead of
+ * one flat mixed list. Films and series open Lampa's category page for the
+ * chosen source, plays open the film category filtered to stage recordings, and
+ * channels opens the ipTV channel list.
+ */
+!function () {
+    'use strict';
+
+    if (!window.Lampa || window.__arSections) return;
+    window.__arSections = true;
+
+    function activity(params) {
+        try {
+            if (Lampa.Activity.active() && Lampa.Activity.active().component === params.component) Lampa.Activity.replace(params);
+            else Lampa.Activity.push(params);
+            return true;
+        } catch (e) { return false; }
+    }
+
+    function films() {
+        activity({ url: 'movie', title: 'أفلام', component: 'category', source: Lampa.Storage.field('source'), page: 1 });
+    }
+
+    function series() {
+        activity({ url: 'tv', title: 'مسلسلات', component: 'category', source: Lampa.Storage.field('source'), page: 1 });
+    }
+
+    function plays() {
+        activity({ url: 'movie', title: 'مسرحيات', component: 'category', source: Lampa.Storage.field('source'), page: 1, genres: 99 });
+    }
+
+    function channels() {
+        var items = document.querySelectorAll('.menu__item');
+        for (var i = 0; i < items.length; i++) {
+            var text = items[i].textContent || '';
+            if (/iptv|قنوات|канал|телевид/i.test(text) && !/ar-sec/.test(items[i].className)) {
+                try {
+                    if (window.jQuery) { window.jQuery(items[i]).trigger('hover:enter'); return; }
+                } catch (e) {}
+                items[i].click();
+                return;
+            }
+        }
+        activity({ component: 'my_iptv_ar2', url: 'iptv', title: 'قنوات' });
+    }
+
+    var SECTIONS = [
+        { title: 'أفلام', run: films },
+        { title: 'مسلسلات', run: series },
+        { title: 'مسرحيات', run: plays },
+        { title: 'قنوات', run: channels }
+    ];
+
+    function build() {
+        var list = document.querySelector('.menu .menu__list') || document.querySelector('.menu');
+        if (!list || document.querySelector('.menu__item-ar-sec')) return;
+
+        var first = list.querySelector('.menu__item');
+        var box = document.createDocumentFragment();
+
+        SECTIONS.forEach(function (section) {
+            var li = document.createElement('li');
+            li.className = 'menu__item selector menu__item-ar-sec';
+            li.innerHTML = '<div class="menu__ico"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="18" height="16" rx="2"></rect><line x1="3" y1="10" x2="21" y2="10"></line></svg></div>'
+                + '<div class="menu__text"></div>';
+            li.querySelector('.menu__text').textContent = section.title;
+            li.addEventListener('click', function () { section.run(); });
+            try { if (window.jQuery) window.jQuery(li).on('hover:enter', function () { section.run(); }); } catch (e) {}
+            box.appendChild(li);
+        });
+
+        if (first) list.insertBefore(box, first);
+        else list.appendChild(box);
+    }
+
+    build();
+    try { document.addEventListener('DOMContentLoaded', build); } catch (e) {}
+    try {
+        window.Lampa.Listener.follow('app', function (e) {
+            if (e && (e.type === 'ready' || e.type === 'start')) setTimeout(build, 600);
+        });
+    } catch (e) {}
+    setInterval(build, 4000);
+}();
