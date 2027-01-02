@@ -293,7 +293,7 @@ def crawl_pages(base, tpl, max_pages, kind, parser, sleep=0.12, label='akwam'):
         its = parser(b, base, kind) if st == 200 and len(b) >= 1500 else []
         if not its:
             fails += 1
-            if fails >= 3:
+            if fails >= 5:
                 print(label, kind, 'stop at page', n, 'status', st)
                 break
             continue
@@ -318,7 +318,7 @@ def crawl_pages(base, tpl, max_pages, kind, parser, sleep=0.12, label='akwam'):
     return got
 
 # ---------- WordPress REST crawler (arabseed, myseed and other WP sites) ----------
-EXCLUDE_CAT = re.compile(r'(انمي|أنمي|انيمي|برامج|برنامج|مصارعة|رياضة|العاب|ألعاب|تطبيقات|كورة|اغاني|أغاني|بث مباشر|قنوات|تيك ?توك|shorts|ريلز|مسرحيات مضحكة|مسرح مضحك)', re.I)
+EXCLUDE_CAT = re.compile(r'(انمي|أنمي|انيمي|برامج|برنامج|مصارعة|رياضة|العاب|ألعاب|تطبيقات|كورة|اغاني|أغاني|بث مباشر|قنوات|تيك ?توك|shorts|ريلز)', re.I)
 
 def cat_kind(name):
     n = str(name or '')
@@ -540,6 +540,40 @@ def build():
                 if n <= 2 or n % 25 == 0: print('egybest', kind, 'page', n, len(its), 'total', len(got))
                 time.sleep(0.12)
         add_items(sid, got, 15000)
+    else:
+        stats[sid] = 'home %s' % st; print(sid, stats[sid])
+
+    # ----- egybest mirror (egybest.live) -----
+    base, sid = 'https://egybest.live', 'egybest2'
+    st, fin, body = get(base + '/', 15)
+    if st == 200 and len(body) > 3000:
+        root = fin if fin.endswith('/') else fin.rsplit('/', 1)[0] + '/'
+        got = []
+        for kind, base_path, pages in [('m', 'movies', 250), ('s', 'series', 200)]:
+            fails = 0; seen = set(); dup_streak = 0
+            for n in range(1, pages + 1):
+                u = urllib.parse.urljoin(root, base_path) if n == 1 else urllib.parse.urljoin(root, '%s/page/%d/' % (base_path, n))
+                st2, _, b2 = get(u, 20)
+                its = parse_generic(b2, root, kind) if st2 == 200 and len(b2) > 3000 else []
+                if not its:
+                    fails += 1
+                    if fails >= 4:
+                        print('egybest2', kind, 'stop at page', n, 'status', st2)
+                        break
+                    continue
+                fails = 0
+                new = 0
+                for it in its:
+                    k = norm(it.get('t', '')) + '|' + it.get('k', '')
+                    if k in seen: continue
+                    seen.add(k); got.append(it); new += 1
+                if new == 0:
+                    dup_streak += 1
+                    if dup_streak >= 4: print('egybest2', kind, 'stop: repeated pages at', n); break
+                else: dup_streak = 0
+                if n <= 2 or n % 25 == 0: print('egybest2', kind, 'page', n, len(its), 'total', len(got))
+                time.sleep(0.12)
+        add_items(sid, got, 12000)
     else:
         stats[sid] = 'home %s' % st; print(sid, stats[sid])
 
