@@ -6524,90 +6524,261 @@
 }();
 
 ;
-/* ===== sections.js films series plays channels ===== */
+/* ===== iptv_ui.js ipTV section screen ===== */
 /*!
- * Top-level sections: أفلام، مسلسلات، مسرحيات، قنوات.
- * Four entries at the top of the left menu, each opening its own page instead of
- * one flat mixed list. Films and series open Lampa's category page for the
- * chosen source, plays open the film category filtered to stage recordings, and
- * channels opens the ipTV channel list.
+ * ipTV section screen: the design he picked.
+ * Opens only inside the ipTV section. Lampa's own home, menu and screens are
+ * never touched: the panel is drawn over the ipTV view and removed on back.
  */
 !function () {
     'use strict';
 
-    if (!window.Lampa || window.__arSections) return;
-    window.__arSections = true;
+    if (!window.Lampa || window.__arIptvUi) return;
+    window.__arIptvUi = true;
 
-    function activity(params) {
-        try {
-            if (Lampa.Activity.active() && Lampa.Activity.active().component === params.component) Lampa.Activity.replace(params);
-            else Lampa.Activity.push(params);
-            return true;
-        } catch (e) { return false; }
-    }
-
-    function films() {
-        activity({ url: 'movie', title: 'أفلام', component: 'category', source: Lampa.Storage.field('source'), page: 1 });
-    }
-
-    function series() {
-        activity({ url: 'tv', title: 'مسلسلات', component: 'category', source: Lampa.Storage.field('source'), page: 1 });
-    }
-
-    function plays() {
-        activity({ url: 'movie', title: 'مسرحيات', component: 'category', source: Lampa.Storage.field('source'), page: 1, genres: 99 });
-    }
-
-    function channels() {
-        var items = document.querySelectorAll('.menu__item');
-        for (var i = 0; i < items.length; i++) {
-            var text = items[i].textContent || '';
-            if (/iptv|قنوات|канал|телевид/i.test(text) && !/ar-sec/.test(items[i].className)) {
-                try {
-                    if (window.jQuery) { window.jQuery(items[i]).trigger('hover:enter'); return; }
-                } catch (e) {}
-                items[i].click();
-                return;
-            }
-        }
-        activity({ component: 'my_iptv_ar2', url: 'iptv', title: 'قنوات' });
-    }
-
+    var IPTV = ['my_iptv_ar2', 'iptv'];
     var SECTIONS = [
-        { title: 'أفلام', run: films },
-        { title: 'مسلسلات', run: series },
-        { title: 'مسرحيات', run: plays },
-        { title: 'قنوات', run: channels }
+        { key: 'films', title: 'أفلام' },
+        { key: 'series', title: 'مسلسلات' },
+        { key: 'plays', title: 'مسرحيات' },
+        { key: 'channels', title: 'قنوات' }
+    ];
+    var CATS = [
+        { key: 'ma', title: 'مغربي' },
+        { key: 'dz', title: 'جزائري' },
+        { key: 'tn', title: 'تونسي' },
+        { key: 'dub', title: 'مدبلج بالعربية' },
+        { key: 'cartoon', title: 'كرتون عربي' }
+    ];
+    var SORTS = [
+        { key: 'new', title: 'الأحدث أولاً' },
+        { key: 'pop', title: 'الأكثر مشاهدة' }
     ];
 
-    function build() {
-        var list = document.querySelector('.menu .menu__list') || document.querySelector('.menu');
-        if (!list || document.querySelector('.menu__item-ar-sec')) return;
+    var state = { section: 'films', cat: 'ma', sort: 'new', items: [], focus: { panel: 'grid', index: 0 } };
+    var root = null, body = null, catBox = null, sortBox = null, titleEl = null, subEl = null;
 
-        var first = list.querySelector('.menu__item');
-        var box = document.createDocumentFragment();
-
-        SECTIONS.forEach(function (section) {
-            var li = document.createElement('li');
-            li.className = 'menu__item selector menu__item-ar-sec';
-            li.innerHTML = '<div class="menu__ico"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="18" height="16" rx="2"></rect><line x1="3" y1="10" x2="21" y2="10"></line></svg></div>'
-                + '<div class="menu__text"></div>';
-            li.querySelector('.menu__text').textContent = section.title;
-            li.addEventListener('click', function () { section.run(); });
-            try { if (window.jQuery) window.jQuery(li).on('hover:enter', function () { section.run(); }); } catch (e) {}
-            box.appendChild(li);
-        });
-
-        if (first) list.insertBefore(box, first);
-        else list.appendChild(box);
+    function el(tag, cls, text) {
+        var node = document.createElement(tag);
+        if (cls) node.className = cls;
+        if (text) node.textContent = text;
+        return node;
     }
 
-    build();
-    try { document.addEventListener('DOMContentLoaded', build); } catch (e) {}
+    function style() {
+        if (document.getElementById('ar-iptv-style')) return;
+        var s = document.createElement('style');
+        s.id = 'ar-iptv-style';
+        s.textContent = [
+            '#ar-iptv{position:fixed;inset:0;z-index:9000;background:#0b0f1e;color:#fff;display:flex;direction:rtl;',
+            '  font-family:"OpenSubtitlesArabic","Segoe UI",Roboto,Arial,sans-serif;}',
+            '#ar-iptv .ar-side{width:17vw;padding:2vh 1.2vw;display:flex;flex-direction:column;gap:1.2vh;background:#080c18;}',
+            '#ar-iptv .ar-brand{font-size:1.7em;font-weight:700;margin-bottom:2vh;}',
+            '#ar-iptv .ar-search{width:3.4vw;height:3.4vw;border-radius:50%;background:#1a2138;display:flex;align-items:center;',
+            '  justify-content:center;margin-bottom:2vh;}',
+            '#ar-iptv .ar-menu-item{padding:1.4vh 1vw;border-radius:.6em;font-size:1.35em;background:transparent;}',
+            '#ar-iptv .ar-menu-item.on{background:#2b3550;border:2px solid #7aa2ff;}',
+            '#ar-iptv .ar-main{flex:1;padding:2.4vh 1.6vw;overflow:hidden;}',
+            '#ar-iptv .ar-head{display:flex;justify-content:space-between;align-items:flex-start;margin-bottom:2vh;}',
+            '#ar-iptv .ar-title{font-size:2.3em;font-weight:700;}',
+            '#ar-iptv .ar-sub{font-size:1.05em;color:#9aa7c7;margin-top:.6vh;}',
+            '#ar-iptv .ar-count{background:#1a2138;border-radius:.5em;padding:.7vh 1vw;font-size:1.1em;}',
+            '#ar-iptv .ar-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:2.2vh 1.4vw;}',
+            '#ar-iptv .ar-card{position:relative;}',
+            '#ar-iptv .ar-poster{width:100%;height:24vh;border-radius:.5em;background:#1a2138 center/cover no-repeat;position:relative;}',
+            '#ar-iptv .ar-hd{position:absolute;top:.7vh;right:.6vw;background:rgba(0,0,0,.6);border-radius:.3em;',
+            '  padding:.2vh .5vw;font-size:.8em;}',
+            '#ar-iptv .ar-name{font-size:1.25em;font-weight:600;margin-top:.9vh;text-align:center;}',
+            '#ar-iptv .ar-meta{font-size:.95em;color:#9aa7c7;text-align:center;}',
+            '#ar-iptv .ar-card.focus .ar-poster{outline:3px solid #7aa2ff;outline-offset:3px;}',
+            '#ar-iptv .ar-panel{width:19vw;padding:2.4vh 1.2vw;background:#080c18;}',
+            '#ar-iptv .ar-panel h4{font-size:1.05em;color:#9aa7c7;font-weight:500;margin:0 0 1.4vh;}',
+            '#ar-iptv .ar-opt{display:flex;align-items:center;justify-content:space-between;padding:1.1vh .9vw;',
+            '  border-radius:.5em;font-size:1.2em;margin-bottom:.8vh;}',
+            '#ar-iptv .ar-opt.on{background:#2b3550;border:2px solid #7aa2ff;}',
+            '#ar-iptv .ar-dot{width:.9vw;height:.9vw;border-radius:.2em;background:#3a4568;}'
+        ].join('\n');
+        document.head.appendChild(s);
+    }
+
+    function tmdb(path, ok) {
+        try {
+            var net = new Lampa.Reguest();
+            net.timeout(15000);
+            net.silent(Lampa.TMDB.api(path), ok, function () { ok(null); }, false);
+        } catch (e) { ok(null); }
+    }
+
+    function query() {
+        var type = state.section === 'series' ? 'tv' : 'movie';
+        var q = 'discover/' + type + '?language=ar&page=1&include_adult=false';
+        if (state.cat === 'ma') q += '&with_origin_country=MA';
+        if (state.cat === 'dz') q += '&with_origin_country=DZ';
+        if (state.cat === 'tn') q += '&with_origin_country=TN';
+        if (state.cat === 'dub') q += '&with_original_language=ar';
+        if (state.cat === 'cartoon') q += '&with_genres=16&with_original_language=ar';
+        q += '&sort_by=' + (state.sort === 'new' ? 'primary_release_date.desc' : 'popularity.desc');
+        return q;
+    }
+
+    function renderGrid() {
+        var grid = body.querySelector('.ar-grid');
+        if (!grid) return;
+        grid.innerHTML = '';
+        var items = (state.items || []).filter(function (i) { return i && i.poster_path; }).slice(0, 16);
+        if (!items.length) {
+            var empty = el('div', 'ar-sub', 'لا توجد نتائج في هذا التصنيف');
+            grid.appendChild(empty);
+            return;
+        }
+        items.forEach(function (item, index) {
+            var card = el('div', 'ar-card');
+            if (index === state.focus.index) card.classList.add('focus');
+            var poster = el('div', 'ar-poster');
+            try {
+                poster.style.backgroundImage = 'url("' + Lampa.TMDB.image('t/p/w500' + item.poster_path) + '")';
+            } catch (e) {}
+            poster.appendChild(el('div', 'ar-hd', 'HD'));
+            card.appendChild(poster);
+            card.appendChild(el('div', 'ar-name', item.title || item.name || ''));
+            var year = String(item.release_date || item.first_air_date || '').slice(0, 4);
+            card.appendChild(el('div', 'ar-meta', (state.section === 'series' ? 'مسلسل' : 'فيلم') + (year ? ' • ' + year : '')));
+            card.addEventListener('click', function () { openItem(item); });
+            grid.appendChild(card);
+        });
+    }
+
+    function openItem(item) {
+        try {
+            var type = state.section === 'series' ? 'tv' : 'movie';
+            Lampa.Activity.push({
+                url: type + '/' + item.id,
+                component: 'full',
+                id: item.id,
+                method: type,
+                card: item,
+                source: Lampa.Storage.field('source'),
+                title: item.title || item.name || ''
+            });
+            close();
+        } catch (e) {}
+    }
+
+    function load() {
+        titleEl.textContent = state.section === 'channels' ? 'قنوات' : (state.section === 'series' ? 'مسلسلات عربية' : state.section === 'plays' ? 'مسرحيات عربية' : 'أفلام عربية');
+        var catTitle = '';
+        CATS.forEach(function (c) { if (c.key === state.cat) catTitle = c.title; });
+        subEl.textContent = (state.sort === 'new' ? 'مرتبة من الأحدث' : 'الأكثر مشاهدة') + (catTitle ? ' • ' + catTitle : '');
+
+        if (state.section === 'channels') { close(); return; }
+
+        tmdb(query(), function (data) {
+            state.items = (data && data.results) ? data.results : [];
+            state.focus.index = 0;
+            renderGrid();
+        });
+    }
+
+    function mark() {
+        if (!root) return;
+        root.querySelectorAll('.ar-menu-item').forEach(function (n) {
+            n.classList.toggle('on', n.getAttribute('data-key') === state.section);
+        });
+        root.querySelectorAll('.ar-opt[data-cat]').forEach(function (n) {
+            n.classList.toggle('on', n.getAttribute('data-cat') === state.cat);
+        });
+        root.querySelectorAll('.ar-opt[data-sort]').forEach(function (n) {
+            n.classList.toggle('on', n.getAttribute('data-sort') === state.sort);
+        });
+    }
+
+    function build() {
+        style();
+        root = el('div');
+        root.id = 'ar-iptv';
+
+        var side = el('div', 'ar-side');
+        side.appendChild(el('div', 'ar-brand', 'سعيد تيفي'));
+        var search = el('div', 'ar-search');
+        search.innerHTML = '<svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="#fff" stroke-width="2"><circle cx="10.5" cy="10.5" r="6.5"></circle><line x1="15.5" y1="15.5" x2="21" y2="21"></line></svg>';
+        search.addEventListener('click', function () { try { Lampa.Search.open(); } catch (e) {} });
+        side.appendChild(search);
+        SECTIONS.forEach(function (s) {
+            var item = el('div', 'ar-menu-item', s.title);
+            item.setAttribute('data-key', s.key);
+            item.addEventListener('click', function () { state.section = s.key; mark(); load(); });
+            side.appendChild(item);
+        });
+
+        var main = el('div', 'ar-main');
+        var head = el('div', 'ar-head');
+        var left = el('div');
+        titleEl = el('div', 'ar-title', 'أفلام عربية');
+        subEl = el('div', 'ar-sub', '');
+        left.appendChild(titleEl);
+        left.appendChild(subEl);
+        head.appendChild(left);
+        head.appendChild(el('div', 'ar-count', ''));
+        main.appendChild(head);
+        main.appendChild(el('div', 'ar-grid'));
+
+        var panel = el('div', 'ar-panel');
+        panel.appendChild(el('h4', '', 'تصنيفات الأفلام'));
+        CATS.forEach(function (c) {
+            var opt = el('div', 'ar-opt', c.title);
+            opt.setAttribute('data-cat', c.key);
+            opt.addEventListener('click', function () { state.cat = c.key; mark(); load(); });
+            panel.appendChild(opt);
+        });
+        panel.appendChild(el('h4', '', 'الترتيب'));
+        SORTS.forEach(function (s) {
+            var opt = el('div', 'ar-opt', s.title);
+            opt.setAttribute('data-sort', s.key);
+            opt.addEventListener('click', function () { state.sort = s.key; mark(); load(); });
+            panel.appendChild(opt);
+        });
+
+        root.appendChild(panel);
+        root.appendChild(main);
+        root.appendChild(side);
+        document.body.appendChild(root);
+
+        body = main;
+        mark();
+        load();
+    }
+
+    function close() {
+        if (root && root.parentNode) root.parentNode.removeChild(root);
+        root = null;
+    }
+
+    function open() {
+        if (root) return;
+        build();
+    }
+
+    function watch() {
+        try {
+            var active = Lampa.Activity.active && Lampa.Activity.active();
+            var comp = active && active.component;
+            if (comp && IPTV.indexOf(comp) >= 0) { if (!root) open(); }
+            else if (root) close();
+        } catch (e) {}
+    }
+
+    /* open the panel when the ipTV section becomes active, never anywhere else */
     try {
         window.Lampa.Listener.follow('app', function (e) {
-            if (e && (e.type === 'ready' || e.type === 'start')) setTimeout(build, 600);
+            try {
+                if (e && e.type === 'ready') return;
+                var active = Lampa.Activity.active && Lampa.Activity.active();
+                var comp = active && active.component;
+                if (comp && IPTV.indexOf(comp) >= 0) open();
+                else if (root && (!comp || IPTV.indexOf(comp) < 0)) close();
+            } catch (err) {}
         });
     } catch (e) {}
-    setInterval(build, 4000);
+
+    setInterval(watch, 900);
 }();
