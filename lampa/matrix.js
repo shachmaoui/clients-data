@@ -395,7 +395,7 @@
         loadAll(function () { if (M.q) { search(M.q); render(); } });
         try {
             if (window.Lampa && Lampa.Input && Lampa.Input.edit) {
-                Lampa.Input.edit({ title: 'بحث في Matrix', value: prev, free: true, nosave: true }, function (val) {
+                Lampa.Input.edit({ title: 'بحث في المكتبة', value: prev, free: true, nosave: true }, function (val) {
                     try { Lampa.Controller.toggle(CTRL); } catch (e) {}
                     if (val === undefined || val === null) return;
                     val = trim(val);
