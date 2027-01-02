@@ -145,7 +145,7 @@
         function next() {
             if (ti >= tries.length) {
                 M.loading[kind] = false;
-                M.error = 'ما قدرناش نجيبو كتالوج Matrix — تحقق من الإنترنت ثم عاود';
+                M.error = 'ما قدرناش نجيبو كتالوج المكتبة — تحقق من الإنترنت ثم عاود';
                 render();
                 return;
             }
@@ -265,11 +265,11 @@
         var top = el('div', 'mx-top');
         var brand = el('div', 'mx-brand');
         brand.appendChild(el('i'));
-        brand.appendChild(el('span', '', 'Matrix'));
+        brand.appendChild(el('span', '', 'المكتبة'));
         top.appendChild(brand);
         subEl = el('div', 'mx-sub', '');
         top.appendChild(subEl);
-        top.appendChild(el('div', 'mx-hint', 'OK يشغّل · رجوع يخرج'));
+        top.appendChild(el('div', 'mx-hint', 'زر التشغيل: يشغّل · رجوع: يخرج'));
         rootEl.appendChild(top);
         var main = el('div', 'mx-main');
         sideEl = el('div', 'mx-side');
@@ -308,7 +308,7 @@
                 st.appendChild(el('b', '', M.error));
             } else {
                 st.appendChild(el('b', '', 'جار التحميل…'));
-                st.appendChild(el('span', '', 'Matrix'));
+                st.appendChild(el('span', '', '…'));
                 loadKind(kind);
             }
             bodyEl.appendChild(st);
@@ -654,7 +654,7 @@
             var top = document.querySelector('#ar-iptv .ar-top');
             if (!top) return;
             if (document.getElementById('mx-chip')) return;
-            var chip = el('div', '', 'Matrix');
+            var chip = el('div', '', 'المكتبة');
             chip.id = 'mx-chip';
             chip.onclick = function () { openMatrix(); };
             top.appendChild(chip);
