@@ -76,4 +76,18 @@ jobs:
           PY
           git config user.name "shachmaoui"
           git config user.email "shachmaoui@users.noreply.github.com"
-          if [ -f lampa/patch-result.txt ] && grep -q '^OK ' lampa/patch-result.txt; then rm -f lampa/patch-result.txt; git add lampa/iptv_ui.js lampa/bundle.js; git commit -m "$MSG"; git push; else git add lampa/patch-result.txt; git commit -m "lampa-apply: failure trace" || true; git push || true; exit 1; fi
+          if [ -f lampa/patch-result.txt ] && grep -q '^OK ' lampa/patch-result.txt; then
+            rm -f lampa/patch-result.txt
+            git add lampa/iptv_ui.js lampa/bundle.js
+            git commit -m "$MSG"
+            pushed=0
+            for i in 1 2 3 4 5 6; do
+              if git push origin HEAD:main; then pushed=1; break; fi
+              sleep 3
+              git fetch origin main --quiet || true
+              git rebase origin/main || { git rebase --abort || true; break; }
+            done
+            [ "$pushed" = "1" ] || { echo 'push failed (main kept moving)'; exit 1; }
+          else
+            git add lampa/patch-result.txt; git commit -m "lampa-apply: failure trace" || true; git push || true; exit 1
+          fi
