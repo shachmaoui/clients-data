@@ -934,9 +934,77 @@
         S.tileKey = '';
         notify(on ? 'أُضيف إلى المفضلة' : 'أُزيل من المفضلة');
     }
+    /* ---------- OK while a channel plays: the channels list (pick another) ---------- */
+    var MENU = { open: false, gi: 0, first: 0 };
+
+    function closeChannelMenu() {
+        MENU.open = false;
+        var m = document.getElementById('ar-chmenu');
+        if (m && m.parentNode) m.parentNode.removeChild(m);
+    }
+
+    function renderChannelMenu() {
+        var old = document.getElementById('ar-chmenu');
+        if (old && old.parentNode) old.parentNode.removeChild(old);
+        var wrap = el('div'); wrap.id = 'ar-chmenu';
+        wrap.appendChild(el('div', 'ar-chmenu-title', 'القنوات (' + PS.list.length + ')'));
+        var grid = el('div', 'ar-chmenu-grid');
+        var page = TCOLS * TROWS;
+        var start = MENU.first * page;
+        var end = Math.min(PS.list.length, start + page);
+        for (var i = start; i < end; i++) {
+            (function (idx) {
+                var ch = PS.list[idx];
+                var tile = el('div', 'ar-chtile' + (idx === MENU.gi ? ' focus' : '') + (idx === PS.pos ? ' cur' : ''));
+                tile.setAttribute('data-i', String(idx));
+                tile.appendChild(el('div', 'ar-chtile-num', String(ch.num || (idx + 1))));
+                tile.appendChild(el('div', 'ar-chtile-name', ch.t));
+                tile.onclick = function () { closeChannelMenu(); menuPick(idx); };
+                grid.appendChild(tile);
+            })(i);
+        }
+        wrap.appendChild(grid);
+        wrap.appendChild(el('div', 'ar-chmenu-hint', 'موافق: يشغّل · ضغطة طويلة: المفضلة · رجوع: سد القائمة'));
+        document.body.appendChild(wrap);
+    }
+
+    function openChannelMenu() {
+        if (!PS.active || !PS.list || !PS.list.length) return;
+        MENU.open = true;
+        MENU.gi = PS.pos;
+        MENU.first = Math.floor(MENU.gi / (TCOLS * TROWS));
+        renderChannelMenu();
+    }
+
+    function menuMove(dir) {
+        var n = PS.list.length;
+        if (!n) return;
+        if (dir === 'left') { if (MENU.gi + 1 < n) MENU.gi++; }
+        else if (dir === 'right') { if (MENU.gi > 0) MENU.gi--; }
+        else if (dir === 'up') { if (MENU.gi - TCOLS >= 0) MENU.gi -= TCOLS; }
+        else if (dir === 'down') { if (MENU.gi + TCOLS < n) MENU.gi += TCOLS; }
+        var page = TCOLS * TROWS;
+        if (MENU.gi < MENU.first * page) MENU.first = Math.floor(MENU.gi / page);
+        if (MENU.gi >= (MENU.first + 1) * page) MENU.first = Math.floor(MENU.gi / page);
+        renderChannelMenu();
+    }
+
+    function menuPick(idx) {
+        if (idx < 0 || idx >= PS.list.length) return;
+        PS.pos = idx;
+        PS.dir = 0;
+        var ch = PS.list[idx];
+        PS.ch = ch;
+        PS.payload = { name: ch.t, title: ch.t, url: (ch.src && ch.src[0]) || '', group: ch.g, logo: ch.l, iptv: true, tv: true };
+        syncChannelPanel(0);
+        showChannelInfo(ch);
+        preloadChannel(ch, null, function () {});
+    }
+
     function endPlayback() {
         PLD.token++;
         stopPreload();
+        closeChannelMenu();
         if (!PS.active) return;
         PS.active = false; PS.open = false;
         clearTimeout(PS.timer);
@@ -1036,7 +1104,18 @@
             '#ar-iptv .ar-msg{display:flex;flex-direction:column;align-items:center;justify-content:center;flex:1;',
             '  font-size:1.8em;color:#c5d0e6;text-align:center;line-height:1.8;}',
             '#ar-iptv .ar-msg b{font-size:1.2em;color:#fff;font-weight:700;}',
-            '#ar-iptv .ar-msg span{font-size:.65em;color:#8b9bbd;margin-top:1.2vh;}'
+            '#ar-iptv .ar-msg span{font-size:.65em;color:#8b9bbd;margin-top:1.2vh;}',
+            '#ar-chmenu{position:fixed;left:2vw;right:2vw;top:10vh;bottom:6vh;z-index:2147482000;background:rgba(8,12,24,.95);',
+            '  border:3px solid #2c3c66;border-radius:1em;display:flex;flex-direction:column;direction:rtl;font-family:Tahoma,Arial,sans-serif;padding:1.4vh 1.4vw;}',
+            '#ar-chmenu .ar-chmenu-title{font-size:1.9em;font-weight:800;color:#ffcf40;padding:.2vh .6vw 1vh;flex:none;}',
+            '#ar-chmenu .ar-chmenu-grid{flex:1;display:flex;flex-wrap:wrap;align-content:flex-start;overflow:hidden;}',
+            '#ar-chmenu .ar-chtile{width:23vw;height:11.5vh;margin:0 .45vw 1.1vh;display:flex;align-items:center;background:#111a2d;',
+            '  border:3px solid transparent;border-radius:.6em;padding:0 .8vw;cursor:pointer;}',
+            '#ar-chmenu .ar-chtile.cur{border-color:#4c7dff;}',
+            '#ar-chmenu .ar-chtile.focus{border-color:#fff;background:#1d3a8f;box-shadow:0 0 0 4px rgba(76,125,255,.55);}',
+            '#ar-chmenu .ar-chtile-num{flex:none;font-size:1.25em;color:#9db0d4;margin-left:.6vw;font-weight:700;}',
+            '#ar-chmenu .ar-chtile-name{flex:1;font-size:1.5em;font-weight:700;color:#fff;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}',
+            '#ar-chmenu .ar-chmenu-hint{flex:none;font-size:1.05em;color:#8ea0c2;text-align:center;padding-top:.4vh;}'
         ].join('\n');
         document.head.appendChild(s);
     }
@@ -1665,13 +1744,14 @@
                 Lampa.Controller.add(PLY, {
                     invisible: true,
                     toggle: function () {},
-                    up: function () { zap(-1); },
-                    down: function () { zap(1); },
-                    left: function () {},
-                    right: function () {},
-                    enter: function () { showChannelInfo(PS.ch); },
-                    long: function () { toggleFavCurrent(PS.ch); },
+                    up: function () { if (MENU.open) menuMove('up'); else zap(-1); },
+                    down: function () { if (MENU.open) menuMove('down'); else zap(1); },
+                    left: function () { if (MENU.open) menuMove('left'); },
+                    right: function () { if (MENU.open) menuMove('right'); },
+                    enter: function () { if (MENU.open) { var mi = MENU.gi; closeChannelMenu(); menuPick(mi); } else openChannelMenu(); },
+                    long: function () { if (MENU.open) { toggleFavCurrent(PS.list[MENU.gi]); renderChannelMenu(); } else toggleFavCurrent(PS.ch); },
                     back: function () {
+                        if (MENU.open) { closeChannelMenu(); return; }
                         try { Lampa.Player.close(); } catch (e) {}
                         setTimeout(function () { if (PS.active && !playerOpened()) endPlayback(); }, 350);
                     }
