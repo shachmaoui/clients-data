@@ -6,7 +6,7 @@ from datetime import datetime, timezone
 
 UA = 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36'
 PLAYLIST = 'https://ar.bouleluc3.workers.dev/big'
-MAX_EXTRA = 4000
+MAX_EXTRA = 6000
 
 def get(url, timeout=25):
     req = urllib.request.Request(url, headers={'User-Agent': UA, 'Cache-Control': 'no-cache'})
@@ -21,7 +21,9 @@ def extinf(line):
     name = line[comma + 1:].strip() if comma >= 0 else ''
     g = re.search(r'group-title="([^"]*)"', head)
     l = re.search(r'tvg-logo="([^"]*)"', head)
-    return name, (g.group(1) if g else ''), (l.group(1) if l else '')
+    co = re.search(r'tvg-country="([^"]*)"', head)
+    la = re.search(r'tvg-language="([^"]*)"', head)
+    return name, (g.group(1) if g else ''), (l.group(1) if l else ''), (co.group(1) if co else ''), (la.group(1) if la else '')
 
 def parse_m3u(text):
     out = []; cur = None; sticky = ''
@@ -33,9 +35,10 @@ def parse_m3u(text):
             elif line.upper().startswith('#EXTGRP:'): sticky = line[8:].strip()
             continue
         if re.match(r'^https?://', line):
-            name, g, logo = cur if cur else ('', sticky, '')
+            if cur: name, g, logo, co, la = cur
+            else: name, g, logo, co, la = '', sticky, '', '', ''
             cur = None
-            if name: out.append({'t': name, 'g': g, 'l': logo, 'u': line})
+            if name: out.append({'t': name, 'g': g, 'l': logo, 'u': line, 'co': co, 'la': la})
     return out
 
 def norm(s):
@@ -88,6 +91,11 @@ def map_group(g):
     return ''
 
 # (url, mode) mode: 'country:<Arabic country>' | 'doc' | 'auto'
+ARAB_NAME = {'MA': 'المغرب', 'DZ': 'الجزائر', 'TN': 'تونس', 'LY': 'ليبيا', 'EG': 'مصر', 'MR': 'موريتانيا',
+             'SD': 'السودان', 'SO': 'الصومال', 'DJ': 'جيبوتي', 'KM': 'جزر القمر', 'SA': 'السعودية',
+             'AE': 'الإمارات', 'QA': 'قطر', 'KW': 'الكويت', 'BH': 'البحرين', 'OM': 'عُمان', 'YE': 'اليمن',
+             'JO': 'الأردن', 'LB': 'لبنان', 'SY': 'سوريا', 'IQ': 'العراق', 'PS': 'فلسطين'}
+
 EXTRA_SRCS = [
     # iptv-org country feeds (rebuilt daily)
     ('https://iptv-org.github.io/iptv/countries/ma.m3u', 'country:المغرب'),
@@ -113,20 +121,49 @@ EXTRA_SRCS = [
     # iptv-org language + category feeds
     ('https://iptv-org.github.io/iptv/languages/ara.m3u', 'auto'),
     ('https://iptv-org.github.io/iptv/categories/documentary.m3u', 'doc'),
+    ('https://iptv-org.github.io/iptv/categories/movies.m3u', 'auto'),
+    ('https://iptv-org.github.io/iptv/categories/series.m3u', 'auto'),
+    ('https://iptv-org.github.io/iptv/categories/kids.m3u', 'auto'),
+    ('https://iptv-org.github.io/iptv/categories/animation.m3u', 'auto'),
+    ('https://iptv-org.github.io/iptv/categories/sports.m3u', 'auto'),
+    ('https://iptv-org.github.io/iptv/categories/music.m3u', 'auto'),
+    ('https://iptv-org.github.io/iptv/categories/religious.m3u', 'auto'),
+    ('https://iptv-org.github.io/iptv/categories/culture.m3u', 'auto'),
+    ('https://iptv-org.github.io/iptv/categories/science.m3u', 'auto'),
+    ('https://iptv-org.github.io/iptv/categories/classic.m3u', 'auto'),
+    ('https://iptv-org.github.io/iptv/categories/comedy.m3u', 'auto'),
+    ('https://iptv-org.github.io/iptv/categories/family.m3u', 'auto'),
+    ('https://iptv-org.github.io/iptv/categories/cooking.m3u', 'auto'),
+    ('https://iptv-org.github.io/iptv/categories/travel.m3u', 'auto'),
+    ('https://iptv-org.github.io/iptv/categories/outdoor.m3u', 'auto'),
+    ('https://iptv-org.github.io/iptv/categories/relax.m3u', 'auto'),
+    ('https://iptv-org.github.io/iptv/categories/education.m3u', 'auto'),
+    ('https://iptv-org.github.io/iptv/categories/entertainment.m3u', 'auto'),
     # Open TV Atlas (rebuilt daily from iptv-org)
     ('https://iman-py.github.io/open-tv-atlas/playlists/ara/all.m3u', 'auto'),
     ('https://iman-py.github.io/open-tv-atlas/playlists/ara/documentary.m3u', 'doc'),
     ('https://iman-py.github.io/open-tv-atlas/playlists/ara/documentary_hd.m3u', 'doc'),
     # other daily Arabic playlists on GitHub
-    ('https://raw.githubusercontent.com/mechanics-37/arabic-tv/main/arabic.m3u', 'auto'),
     ('https://raw.githubusercontent.com/spyzoro/iptv-arabic-playlists/main/playlists/arabic_general.m3u', 'auto'),
     ('https://raw.githubusercontent.com/spyzoro/iptv-arabic-playlists/main/playlists/arabic_kids.m3u', 'auto'),
     ('https://dearbulut.github.io/iptv/playlists/language/ara.m3u', 'auto'),
     ('https://raw.githubusercontent.com/jlak-gist/tv-playlists/main/arabic.m3u', 'auto'),
-    # documentary lists (Arabic first inside the documentaries section via the app's own ordering)
+    # Free-TV country lists + Arabic/English documentaries
+    ('https://raw.githubusercontent.com/Free-TV/IPTV/master/playlists/playlist_egypt.m3u8', 'country:مصر'),
+    ('https://raw.githubusercontent.com/Free-TV/IPTV/master/playlists/playlist_iraq.m3u8', 'country:العراق'),
+    ('https://raw.githubusercontent.com/Free-TV/IPTV/master/playlists/playlist_lebanon.m3u8', 'country:لبنان'),
+    ('https://raw.githubusercontent.com/Free-TV/IPTV/master/playlists/playlist_qatar.m3u8', 'country:قطر'),
+    ('https://raw.githubusercontent.com/Free-TV/IPTV/master/playlists/playlist_saudi_arabia.m3u8', 'country:السعودية'),
+    ('https://raw.githubusercontent.com/Free-TV/IPTV/master/playlists/playlist_united_arab_emirates.m3u8', 'country:الإمارات'),
+    ('https://raw.githubusercontent.com/Free-TV/IPTV/master/playlists/playlist_somalia.m3u8', 'country:الصومال'),
+    ('https://raw.githubusercontent.com/Free-TV/IPTV/master/playlists/playlist_france.m3u8', 'country:فرنسا'),
+    ('https://raw.githubusercontent.com/Free-TV/IPTV/master/playlists/playlist_zz_documentaries_ar.m3u8', 'doc'),
+    ('https://raw.githubusercontent.com/Free-TV/IPTV/master/playlists/playlist_zz_documentaries_en.m3u8', 'doc'),
+    # documentary lists
     ('https://raw.githubusercontent.com/nexonic-technologies/nexonic-iptv/main/playlists/categories/documentary.m3u', 'doc'),
     ('https://doubo.tv/m3u/topics/documentaries.m3u', 'doc'),
-    ('https://raw.githubusercontent.com/Free-TV/IPTV/master/playlists/playlist_arabic.m3u', 'auto'),
+    # full iptv-org index: keep only Arabic-language or Arab-country entries
+    ('https://iptv-org.github.io/iptv/index.m3u', 'index_arab'),
 ]
 
 def main():
@@ -150,12 +187,11 @@ def main():
     print('base alive', len(alive), 'dead', len(dead))
 
     have_url = set(urls)
-    have_key = set()
     extra_cand = []
     stats = {}
     for src, mode in EXTRA_SRCS:
         try:
-            txt = get(src, 30).decode('utf-8', 'replace')
+            txt = get(src, 40).decode('utf-8', 'replace')
         except Exception as e:
             print('fetch fail', src, e); continue
         items = parse_m3u(txt)
@@ -165,20 +201,22 @@ def main():
             t = clean_name(it['t'])
             if len(t) < 2: continue
             if re.search(r'radio|\u0631\u0627\u062F\u064A\u0648|like gecko|mozilla', t, re.I): continue
-            if re.search(r'radio|\u0631\u0627\u062F\u064A\u0648', it.get('g') or '', re.I): continue
-            u = it['u']
-            if u in have_url: continue
             g0 = it.get('g') or ''
             if re.search(r'radio|\u0631\u0627\u062F\u064A\u0648', g0, re.I): continue
+            u = it['u']
+            if u in have_url: continue
+            if mode == 'index_arab':
+                co = (it.get('co') or '').split(';')[0].strip().upper()
+                la = (it.get('la') or '').lower()
+                if not (co in ARAB_NAME or 'ara' in la or 'arab' in la): continue
             if mode.startswith('country:'):
                 g = mode.split(':', 1)[1]
             elif mode == 'doc':
                 g = 'الوثائقيات'
+            elif mode == 'index_arab':
+                g = 'الوثائقيات' if re.search(r'doc|\u0648\u062B\u0627\u0626\u0642', g0 + ' ' + t, re.I) else (ARAB_NAME.get((it.get('co') or '').split(';')[0].strip().upper()) or map_group(g0) or 'عربية')
             else:
                 g = map_group(g0)
-            k = norm(t) + '|' + g
-            if mode != 'auto' and k in have_key: continue
-            have_key.add(k)
             have_url.add(u)
             extra_cand.append({'t': t, 'g': g, 'l': it.get('l', ''), 'u': u})
             added += 1
