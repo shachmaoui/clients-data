@@ -27,6 +27,16 @@
       "id": "tGoPhoto",
       "title": "The Genius of Photography — Paper Movies (BBC)",
       "srt": "lampa/subs/tGoPhoto.ar.srt"
+    },
+    "https://archive.org/download/the-perverts-guide-to-cinema-2006_202605/The.Perverts.Guide.To.Cinema.2006.1080p.WEBRip.x264.AAC-%5BYTS.MX%5D.mp4": {
+      "id": "the-perverts-guide-to-cinema",
+      "title": "The Pervert's Guide to Cinema (2006)",
+      "srt": "lampa/subs/the-perverts-guide-to-cinema.ar.srt"
+    },
+    "https://archive.org/download/the-perverts-guide-to-ideology-2012-arabic-subs/Ch4.The.Perverts.Guide.to.Ideology.1080i.HDTV.MVGroup.mp4": {
+      "id": "the-perverts-guide-to-ideology",
+      "title": "The Pervert's Guide to Ideology (2012)",
+      "srt": "lampa/subs/the-perverts-guide-to-ideology.ar.srt"
     }
   }
 }
