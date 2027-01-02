@@ -1,0 +1,49 @@
+name: lampa-patch
+on:
+  workflow_dispatch:
+    inputs:
+      b64:
+        required: true
+        description: 'gzip+base64 unified diff for lampa/iptv_ui.js (paths a/lampa/iptv_ui.js -> b/lampa/iptv_ui.js)'
+      msg:
+        required: false
+        default: 'lampa: patch iptv_ui.js + rebuild bundle'
+permissions:
+  contents: write
+jobs:
+  patch:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: apply patch, splice bundle.js, commit
+        env:
+          B64: ${{ inputs.b64 }}
+          MSG: ${{ inputs.msg }}
+        run: |
+          python3 - <<'PY'
+          import base64, gzip, subprocess, os
+          patch = gzip.decompress(base64.b64decode(os.environ['B64']))
+          open('p.patch','wb').write(patch)
+          cur = open('lampa/iptv_ui.js','rb').read()
+          print('iptv_ui.js before', len(cur))
+          r = subprocess.run(['git','apply','--recount','p.patch'], capture_output=True, text=True)
+          print('apply rc', r.returncode, r.stdout, r.stderr)
+          if r.returncode != 0:
+              raise SystemExit(1)
+          marker = '/* ===== iptv_ui.js ipTV section screen ===== */'
+          b = open('lampa/bundle.js',encoding='utf-8').read()
+          i = b.find(marker)
+          assert i > 0, 'marker not found in bundle'
+          new = open('lampa/iptv_ui.js',encoding='utf-8').read()
+          j = new.find(marker)
+          assert j >= 0, 'module marker missing'
+          out = b[:i] + new[j:]
+          open('lampa/bundle.js','w',encoding='utf-8').write(out)
+          print('iptv_ui.js after', len(new), 'bundle', len(b), '->', len(out))
+          PY
+          rm -f p.patch
+          git config user.name "shachmaoui"
+          git config user.email "shachmaoui@users.noreply.github.com"
+          git add lampa/iptv_ui.js lampa/bundle.js
+          git commit -m "$MSG"
+          git push
