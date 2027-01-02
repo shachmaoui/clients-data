@@ -6716,21 +6716,115 @@
     }
 
     /* ---------- channel catalogue: merge duplicates, keep all sources ---------- */
-    var PREFIX_GROUP = {
-        MA: 'المغرب', FR: 'فرنسا', AR: 'عربية', EN: 'الإنجليزية', US: 'أمريكا', UK: 'بريطانيا',
-        DE: 'ألمانيا', ES: 'إسبانيا', IT: 'إيطاليا', TR: 'تركيا', BE: 'بلجيكا', NL: 'هولندا',
-        CA: 'كندا', PT: 'البرتغال', OSN: 'OSN', MBC: 'MBC', BEIN: 'beIN'
+    var CAT_MOROCCO = 'المغرب';
+    var CAT_BEIN = 'بين سبورت';
+    var CAT_DOC = 'الوثائقيات';
+    var CAT_FRANCE = 'فرنسا';
+
+    var COUNTRY = {
+        MA: 'المغرب', DZ: 'الجزائر', TN: 'تونس', LY: 'ليبيا', EG: 'مصر', MR: 'موريتانيا',
+        SD: 'السودان', SO: 'الصومال', DJ: 'جيبوتي', KM: 'جزر القمر',
+        SA: 'السعودية', AE: 'الإمارات', QA: 'قطر', KW: 'الكويت', BH: 'البحرين', OM: 'عُمان',
+        YE: 'اليمن', JO: 'الأردن', LB: 'لبنان', SY: 'سوريا', IQ: 'العراق', PS: 'فلسطين',
+        FR: 'فرنسا', BE: 'بلجيكا', CH: 'سويسرا', CA: 'كندا', DE: 'ألمانيا', ES: 'إسبانيا',
+        IT: 'إيطاليا', PT: 'البرتغال', NL: 'هولندا', UK: 'بريطانيا', GB: 'بريطانيا',
+        IE: 'أيرلندا', LU: 'لوكسمبورغ', MC: 'موناكو', AD: 'أندورا',
+        SE: 'السويد', NO: 'النرويج', DK: 'الدنمارك', FI: 'فنلندا', IS: 'آيسلندا',
+        PL: 'بولندا', RO: 'رومانيا', RU: 'روسيا', UA: 'أوكرانيا', TR: 'تركيا', GR: 'اليونان',
+        AT: 'النمسا', CZ: 'التشيك', SK: 'سلوفاكيا', HU: 'المجر', BG: 'بلغاريا', HR: 'كرواتيا',
+        RS: 'صربيا', SI: 'سلوفينيا', BA: 'البوسنة', AL: 'ألبانيا', MK: 'مقدونيا',
+        ME: 'الجبل الأسود', XK: 'كوسوفو', MD: 'مولدوفا', BY: 'بيلاروسيا', LT: 'ليتوانيا',
+        LV: 'لاتفيا', EE: 'إستونيا', CY: 'قبرص', MT: 'مالطا', GE: 'جورجيا', AM: 'أرمينيا',
+        AZ: 'أذربيجان', KZ: 'كازاخستان', UZ: 'أوزبكستان', KG: 'قيرغيزستان', TJ: 'طاجيكستان',
+        TM: 'تركمانستان', MN: 'منغوليا',
+        US: 'أمريكا', MX: 'المكسيك', BR: 'البرازيل', CL: 'تشيلي', CO: 'كولومبيا',
+        PE: 'بيرو', VE: 'فنزويلا', EC: 'الإكوادور', UY: 'أوروغواي', PY: 'باراغواي',
+        BO: 'بوليفيا', CR: 'كوستاريكا', PA: 'بنما', DO: 'الدومينيكان', CU: 'كوبا',
+        AU: 'أستراليا', NZ: 'نيوزيلندا',
+        IN: 'الهند', PK: 'باكستان', BD: 'بنغلاديش', LK: 'سريلانكا', NP: 'نيبال',
+        AF: 'أفغانستان', IR: 'إيران', ID: 'إندونيسيا', MY: 'ماليزيا', PH: 'الفلبين',
+        TH: 'تايلاند', VN: 'فيتنام', CN: 'الصين', JP: 'اليابان', KR: 'كوريا', HK: 'هونغ كونغ',
+        TW: 'تايوان', SG: 'سنغافورة', MM: 'ميانمار', KH: 'كمبوديا',
+        ZA: 'جنوب أفريقيا', NG: 'نيجيريا', KE: 'كينيا', ET: 'إثيوبيا', GH: 'غانا',
+        SN: 'السنغال', CI: 'ساحل العاج', CM: 'الكاميرون', AO: 'أنغولا', MZ: 'موزمبيق',
+        TZ: 'تنزانيا', UG: 'أوغندا', ZW: 'زيمبابوي', ZM: 'زامبيا', NA: 'ناميبيا',
+        BW: 'بوتسوانا', RW: 'رواندا', CD: 'الكونغو', CG: 'الكونغو', GA: 'الغابون',
+        ML: 'مالي', NE: 'النيجر', TD: 'تشاد', BF: 'بوركينا فاسو', GN: 'غينيا',
+        SL: 'سيراليون', LR: 'ليبيريا', TG: 'توغو', BJ: 'بنين', GM: 'غامبيا',
+        GW: 'غينيا بيساو', MU: 'موريشيوس', MG: 'مدغشقر', CV: 'الرأس الأخضر'
+    };
+    var COUNTRY_ALIAS = {
+        MAROC: 'المغرب', MOROCCO: 'المغرب', MAROCAIN: 'المغرب', MAGHREB: 'المغرب',
+        MAROCAINE: 'المغرب', 'المغرب': 'المغرب',
+        FRANCE: 'فرنسا', FRENCH: 'فرنسا', FRANCAIS: 'فرنسا', 'FRANÇAIS': 'فرنسا',
+        FRANCAISE: 'فرنسا', 'FRANÇAISE': 'فرنسا',
+        ARABIC: 'عربية', ARABE: 'عربية', ARAB: 'عربية', AR: 'عربية',
+        ENGLISH: 'الإنجليزية', ANGLAIS: 'الإنجليزية', EN: 'الإنجليزية'
     };
 
-    function groupName(rawGroup, title) {
-        var g = trim(rawGroup);
-        if (g) return g;
-        var m = String(title || '').match(/^\s*([A-Za-z]{2,5})\s*\|/);
-        if (m) {
-            var c = m[1].toUpperCase();
-            return PREFIX_GROUP[c] || c;
+    function isDocText(s) {
+        return /وثائق|document|d[ée]couverte|discovery|nat\s*geo|national geographic|bbc earth|animal planet|smithsonian|curiosity|investigation discovery|crime\s*\+?\s*investigation|plan[èe]te|ushuaia|odyss[ée]e|science\s*(&|et)\s*vie|histoire tv|échappées|echappees|seasons|escales|aventure|nature|wild|voyage/i.test(String(s || ''));
+    }
+    function chCatRank(label) {
+        if (label === CAT_MOROCCO) return 0;
+        if (label === CAT_BEIN) return 1;
+        if (label === CAT_DOC) return 2;
+        if (label === CAT_FRANCE) return 3;
+        return 4;
+    }
+    function stripCatPrefix(g) {
+        return trim(String(g || '').replace(/^(قنوات|قناة|باقة|قسم)\s*/, ''));
+    }
+    var GENRE_AR = [
+        [/^be?in\b/i, CAT_BEIN],
+        [/^osn\b/i, 'OSN'],
+        [/^mbc\b/i, 'MBC'],
+        [/^netflix\b/i, 'Netflix'],
+        [/^shahid\b/i, 'شاهد'],
+        [/^rotana\b/i, 'روتانا'],
+        [/uefa|champions league|دوري الأبطال/i, 'دوري أبطال أوروبا'],
+        [/f1|formula|motogp/i, 'فورمولا 1 وموتو جي بي'],
+        [/sport|رياض/i, 'رياضة'],
+        [/relax/i, 'استرخاء'],
+        [/uhd|4k|8k/i, 'قنوات 4K'],
+        [/news|أخبار|information/i, 'أخبار'],
+        [/kid|jeunesse|enfant|طفل|كرتون/i, 'أطفال'],
+        [/music|musique|أغاني|طرب/i, 'موسيقى'],
+        [/relig|islam|قرآن|قران|دين/i, 'دينية'],
+        [/general|g[ée]n[ée]rale|عام/i, 'عامة'],
+        [/divertissement|ترفيه/i, 'ترفيه'],
+        [/mov|film|cin[ée]ma|أفلام/i, 'أفلام'],
+        [/seri|مسلسل|دراما|drama/i, 'مسلسلات']
+    ];
+
+    function channelCategory(rawGroup, title) {
+        var g = trim(rawGroup || '');
+        var t = trim(title || '');
+        /* documentaries: one combined section, whatever their country or group */
+        if (isDocText(g) || isDocText(t)) return CAT_DOC;
+        /* beIN Sports: one section */
+        if (/be?in|بين\s*سبورت/i.test(g) || /^be?in\b/i.test(t)) return CAT_BEIN;
+        /* a country prefix, e.g. "FR| GÉNÉRALE", "MA | MAROC", "OSN| ..." (from the group, else from the name) */
+        var m = g.match(/^\s*([A-Za-z\u00C0-\u017F]{2,12})/);
+        if (!m && !g) m = t.match(/^\s*([A-Za-z\u00C0-\u017F]{2,5})\s*[\|:\-]/);
+        var pre = m ? m[1].toUpperCase() : '';
+        var low = (g || t).toLowerCase();
+        if (/maroc|morocco|مغرب/.test(low)) return CAT_MOROCCO;
+        if (/france|fran[çc]ais|فرنسا/.test(low)) return CAT_FRANCE;
+        if (/^ar$/.test((pre || '').toLowerCase()) || /^ar\b/.test(low)) return 'عربية';
+        if (pre && COUNTRY[pre]) return COUNTRY[pre];
+        if (pre && COUNTRY_ALIAS[pre]) return COUNTRY_ALIAS[pre];
+        var hi = pre ? g.slice(pre.length).replace(/^[\s\|\-–:]+/, '') : g;
+        for (var i = 0; i < GENRE_AR.length; i++) {
+            if (GENRE_AR[i][0].test(g) || GENRE_AR[i][0].test(hi)) return GENRE_AR[i][1];
         }
+        /* already Arabic: keep the group name, without the leading «قنوات» */
+        if (/[\u0600-\u06FF]/.test(g)) return stripCatPrefix(g) || 'أخرى';
         return 'أخرى';
+    }
+
+    function groupName(rawGroup, title) {
+        return channelCategory(rawGroup, title);
     }
     function chKeyOf(name) {
         return trim(String(name || '')).toLowerCase().replace(/\s+/g, ' ');
@@ -6952,8 +7046,8 @@
         { key: 'plays', title: 'مسرحيات' },
         { key: 'channels', title: 'قنوات' }
     ];
-    var COLS = 4, GRID_ROWS = 2, LIST_ROWS = 7;
-    var TCOLS = 4, TROWS = 3, CAT_ROWS = 9;
+    var COLS = 3, GRID_ROWS = 2, LIST_ROWS = 7;
+    var TCOLS = 4, TROWS = 3, CAT_ROWS = 8;
     var RECENT_MAX = 30, FAV_MAX = 200;
     var K_RECENT = 'ar_iptv_recents_v1', K_FAV = 'ar_iptv_favs_v1';
 
@@ -7023,6 +7117,7 @@
                 if (!items.length) D.error = 'القائمة خاوية';
                 catCache = {};
                 catLists(false);
+                if (visible && S.zone === 'tabs' && !D.backArmed) S.zone = hasSide() ? 'chips' : 'grid';
                 renderAll();
             }, function (p) {
                 D.prog = p;
@@ -7126,7 +7221,16 @@
             { type: 'recent', label: 'شوهدت مؤخراً', count: recents().length },
             { type: 'fav', label: 'المفضلة', count: favs().length }
         ];
-        var groups = D.chGroups || [], i;
+        var groups = (D.chGroups || []).slice(), i;
+        groups.sort(function (a, b) {
+            var ra = chCatRank(a.g), rb = chCatRank(b.g);
+            if (ra !== rb) return ra - rb;
+            if (ra === 4) {
+                if (b.count !== a.count) return b.count - a.count;
+                return String(a.g).localeCompare(String(b.g), 'ar');
+            }
+            return 0;
+        });
         for (i = 0; i < groups.length; i++) {
             out.push({ type: 'group', g: groups[i].g, label: groups[i].g, count: groups[i].count });
         }
@@ -7169,6 +7273,7 @@
         if (!ch) return;
         PS.list = list.slice();
         PS.pos = idx;
+        PS.dir = 0;
         startChannel();
     }
     function startChannel() {
@@ -7186,6 +7291,23 @@
     function playerOpened() {
         try { return !!(Lampa.Player && Lampa.Player.opened && Lampa.Player.opened()); } catch (e) { return PS.open; }
     }
+    function panelPosition() {
+        var ch = PS.ch;
+        if (!ch) return 0;
+        return (ch.num ? ch.num - 1 : PS.pos);
+    }
+    /* redraw the player's channel panel (name, group, logo, number) after a zap */
+    function syncChannelPanel(dir) {
+        try {
+            if (!window.Lampa || !Lampa.PlayerIPTV) return;
+            if (Lampa.PlayerIPTV.channel) {
+                try { Lampa.PlayerIPTV.channel(panelPosition()); } catch (e0) {}
+            }
+            if (Lampa.PlayerIPTV.listener && Lampa.PlayerIPTV.listener.send) {
+                Lampa.PlayerIPTV.listener.send('channel', { channel: PS.payload, dir: dir || 0, position: panelPosition() });
+            }
+        } catch (e) {}
+    }
     function openSource() {
         var ch = PS.ch;
         if (!ch) return;
@@ -7198,6 +7320,7 @@
         if (already) {
             PS.open = true;
             if (Lampa.PlayerIPTV && Lampa.PlayerIPTV.listener) {
+                syncChannelPanel(PS.dir || 0);
                 try { Lampa.PlayerIPTV.listener.send('play', { channel: PS.payload, position: 0 }); } catch (e) {}
             } else if (Lampa.Player && Lampa.Player.play) {
                 try { Lampa.Player.play(PS.payload); } catch (e1) {}
@@ -7212,6 +7335,7 @@
                         onGetProgram: function () {},
                         onPlay: function () {}
                     });
+                    syncChannelPanel(0);
                 } else if (Lampa.Player && Lampa.Player.play) {
                     PS.open = true;
                     Lampa.Player.play(PS.payload);
@@ -7231,7 +7355,7 @@
         PS.timer = setTimeout(function () {
             if (!PS.active || PS.ok) return;
             nextSource();
-        }, 9000);
+        }, 3500);
     }
     function nextSource() {
         var ch = PS.ch;
@@ -7246,6 +7370,7 @@
     function zap(dir) {
         if (!PS.active || !PS.list.length) return;
         PS.pos = ((PS.pos + dir) % PS.list.length + PS.list.length) % PS.list.length;
+        PS.dir = dir;
         startChannel();
         showChannelInfo(PS.ch);
     }
@@ -7268,7 +7393,7 @@
     }
 
     /* ---------- DOM ---------- */
-    var root = null, tabsBox = null, chipsBox = null, bodyBox = null, visible = false;
+    var root = null, tabsBox = null, sideBox = null, bodyBox = null, visible = false;
 
     function injectStyle() {
         if (document.getElementById('ar-iptv-style')) return;
@@ -7287,14 +7412,21 @@
             '  border:4px solid transparent;white-space:nowrap;cursor:pointer;line-height:1.2;}',
             '#ar-iptv .ar-tab.on{background:#1d3a8f;border-color:#4c7dff;}',
             '#ar-iptv .ar-tab.focus{border-color:#fff;background:#2c4fc0;box-shadow:0 0 0 4px rgba(76,125,255,.55);}',
-            '#ar-iptv .ar-chips{display:flex;align-items:center;height:8.5vh;padding:0 2vw;flex:none;overflow:hidden;}',
-            '#ar-iptv .ar-chip{font-size:1.3em;padding:1vh 1.9vw;margin-left:1vw;border-radius:999px;background:#121a2d;',
-            '  border:3px solid transparent;white-space:nowrap;cursor:pointer;color:#c8d2e8;line-height:1.2;}',
-            '#ar-iptv .ar-chip.on{background:#8a5a00;color:#fff;}',
-            '#ar-iptv .ar-chip.focus{border-color:#fff;color:#fff;background:#b98318;}',
-            '#ar-iptv .ar-body{flex:1;overflow:hidden;padding:0.4vh 2vw 1vh;position:relative;}',
+            '#ar-iptv .ar-main{flex:1;min-height:0;display:flex;direction:ltr;}',
+            '#ar-iptv .ar-side{width:25vw;flex:none;display:flex;flex-direction:column;direction:rtl;padding:0 .4vw 1vh .3vw;overflow:hidden;}',
+            '#ar-iptv .ar-side-title{font-size:1.85em;font-weight:700;padding:.1vh .9vw .9vh;flex:none;color:#fff;}',
+            '#ar-iptv .ar-side-list{flex:1;overflow:hidden;}',
+            '#ar-iptv .ar-side-row{display:flex;align-items:center;justify-content:space-between;height:8.6vh;margin-bottom:.9vh;',
+            '  padding:0 1vw;font-size:1.85em;font-weight:700;border-radius:.55em;background:#121a2d;border:3px solid transparent;',
+            '  white-space:nowrap;cursor:pointer;color:#c8d2e8;line-height:1.2;}',
+            '#ar-iptv .ar-side-row.sel{background:#16233f;color:#fff;}',
+            '#ar-iptv .ar-side-row.focus{border-color:#fff;color:#fff;background:#1d3a8f;box-shadow:0 0 0 4px rgba(76,125,255,.55);}',
+            '#ar-iptv .ar-side-name{flex:1;overflow:hidden;text-overflow:ellipsis;font-weight:700;}',
+            '#ar-iptv .ar-side-count{flex:none;font-size:.78em;font-weight:600;color:#9db0d4;margin-right:.6vw;}',
+            '#ar-iptv .ar-side-row.focus .ar-side-count{color:#dbe6ff;}',
+            '#ar-iptv .ar-body{flex:1;min-width:0;overflow:hidden;padding:0.4vh .8vw 1vh .8vw;position:relative;}',
             '#ar-iptv .ar-grid{display:flex;flex-wrap:wrap;align-content:flex-start;width:100%;}',
-            '#ar-iptv .ar-card{width:22.6vw;margin:0 .7vw 2vh .7vw;cursor:pointer;}',
+            '#ar-iptv .ar-card{width:23vw;margin:0 .6vw 2vh .6vw;cursor:pointer;}',
             '#ar-iptv .ar-poster{position:relative;width:100%;height:29vh;border-radius:1em;overflow:hidden;',
             '  background:#111a2c;border:4px solid transparent;}',
             '#ar-iptv .ar-poster img{position:absolute;top:0;left:0;width:100%;height:100%;object-fit:cover;display:block;}',
@@ -7321,16 +7453,17 @@
             '#ar-iptv .ar-status span{font-size:.72em;color:#8b9bbd;margin-top:1.4vh;}',
             /* channels tab: Live Channels style */
             '#ar-iptv .ar-live{display:flex;direction:ltr;height:100%;min-height:0;}',
-            '#ar-iptv .ar-cats{width:27vw;flex:none;display:flex;flex-direction:column;direction:rtl;overflow:hidden;padding:0 .5vw;}',
-            '#ar-iptv .ar-cats-title{font-size:1.9em;font-weight:700;padding:.2vh .9vw 1.1vh;flex:none;color:#fff;}',
+            '#ar-iptv .ar-cats{width:30vw;flex:none;display:flex;flex-direction:column;direction:rtl;overflow:hidden;padding:0 .5vw;}',
+            '#ar-iptv .ar-cats-title{font-size:1.9em;font-weight:700;padding:.1vh .9vw 1vh;flex:none;color:#fff;}',
             '#ar-iptv .ar-cats-list{flex:1;overflow:hidden;}',
-            '#ar-iptv .ar-cat-row{display:flex;align-items:center;justify-content:space-between;height:8.4vh;padding:0 1vw;',
-            '  font-size:1.45em;border-bottom:1px solid rgba(150,170,210,.16);border-radius:.5em;cursor:pointer;}',
-            '#ar-iptv .ar-cat-row.sel{background:#16233f;}',
-            '#ar-iptv .ar-cat-row.focus{background:#1d3a8f;border:3px solid #fff;}',
-            '#ar-iptv .ar-cat-name{flex:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-weight:700;}',
-            '#ar-iptv .ar-cat-count{flex:none;font-size:.85em;font-weight:600;color:#9db0d4;margin-right:.8vw;}',
-            '#ar-iptv .ar-cat-row.focus .ar-cat-count{color:#dbe6ff;}',
+            '#ar-iptv .ar-cat-row{display:flex;align-items:center;justify-content:space-between;height:9.4vh;padding:0 1vw;',
+            '  font-size:1.8em;font-weight:700;color:#ffcf40;border-bottom:1px solid rgba(255,207,64,.22);border-radius:.5em;cursor:pointer;line-height:1.2;}',
+            '#ar-iptv .ar-cat-row.sel{background:#2a2210;}',
+            '#ar-iptv .ar-cat-row.focus{background:#3d3113;border:3px solid #fff;}',
+            '#ar-iptv .ar-cat-name{flex:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-weight:700;color:#ffcf40;}',
+            '#ar-iptv .ar-cat-row.focus .ar-cat-name{color:#ffe28a;}',
+            '#ar-iptv .ar-cat-count{flex:none;font-size:.78em;font-weight:600;color:#d9b24a;margin-right:.8vw;}',
+            '#ar-iptv .ar-cat-row.focus .ar-cat-count{color:#ffe28a;}',
             '#ar-iptv .ar-chans{flex:1;min-width:0;direction:rtl;overflow:hidden;display:flex;flex-direction:column;padding-right:.8vw;}',
             '#ar-iptv .ar-tiles{display:flex;flex-wrap:wrap;align-content:flex-start;flex:1;overflow:hidden;}',
             '#ar-iptv .ar-tile{width:15.6vw;margin:0 .55vw 1.3vh;background:#111a2d;border:4px solid transparent;border-radius:.9em;',
@@ -7364,10 +7497,12 @@
         var brand = el('div', 'ar-brand'); brand.innerHTML = '<i></i>سعيد تيفي';
         top.appendChild(brand);
         root.appendChild(top);
-        chipsBox = el('div', 'ar-chips');
-        root.appendChild(chipsBox);
+        var main = el('div', 'ar-main');
+        sideBox = el('div', 'ar-side');
+        main.appendChild(sideBox);
         bodyBox = el('div', 'ar-body');
-        root.appendChild(bodyBox);
+        main.appendChild(bodyBox);
+        root.appendChild(main);
         document.body.appendChild(root);
         paintTabs();
     }
@@ -7383,21 +7518,33 @@
         }
     }
 
-    function paintChips() {
-        if (!chipsBox) return;
-        chipsBox.innerHTML = '';
-        if (!D.items || S.tab === 'channels') { chipsBox.style.display = 'none'; return; }
+    function paintSide() {
+        if (!sideBox) return;
+        sideBox.innerHTML = '';
+        if (!D.items || S.tab === 'channels' || !hasSide()) { sideBox.style.display = 'none'; return; }
+        sideBox.style.display = 'flex';
+        sideBox.appendChild(el('div', 'ar-side-title', 'التصنيفات'));
+        var listBox = el('div', 'ar-side-list');
+        sideBox.appendChild(listBox);
         var cats = categoriesFor(S.tab);
-        if (cats.length <= 1) { chipsBox.style.display = 'none'; return; }
-        chipsBox.style.display = 'flex';
-        chipsBox.appendChild(chipEl('', 'الكل', 0));
-        for (var i = 0; i < cats.length; i++) chipsBox.appendChild(chipEl(cats[i].g, cats[i].label, i + 1));
-    }
-    function chipEl(group, label, idx) {
-        var c = el('div', 'ar-chip' + (S.cat === group ? ' on' : '') + (S.zone === 'chips' && idx === S.ci ? ' focus' : ''), label);
-        c.setAttribute('data-c', String(idx));
-        c.onclick = function () { pickChip(parseInt(this.getAttribute('data-c'), 10)); };
-        return c;
+        var counts = {}, items = D.items || [], i;
+        for (i = 0; i < items.length; i++) {
+            if (items[i].sec !== S.tab) continue;
+            counts[items[i].g] = (counts[items[i].g] || 0) + 1;
+        }
+        var rows = [{ group: '', label: 'الكل', count: 0 }];
+        for (i = 0; i < cats.length; i++) rows.push({ group: cats[i].g, label: cats[i].label, count: counts[cats[i].g] || 0 });
+        for (i = 0; i < rows.length; i++) {
+            (function (idx) {
+                var r = rows[idx];
+                var row = el('div', 'ar-side-row' + (S.cat === r.group ? ' sel' : '') + (S.zone === 'chips' && idx === S.ci ? ' focus' : ''));
+                row.setAttribute('data-c', String(idx));
+                row.appendChild(el('span', 'ar-side-name', r.label));
+                if (r.group) row.appendChild(el('span', 'ar-side-count', String(r.count)));
+                row.onclick = function () { pickChip(idx); };
+                listBox.appendChild(row);
+            })(i);
+        }
     }
 
     function statusRender(title, sub) {
@@ -7412,7 +7559,7 @@
     function renderAll() {
         if (!root) return;
         paintTabs();
-        paintChips();
+        paintSide();
         renderBody();
     }
 
@@ -7667,7 +7814,7 @@
             renderAll();
             return;
         }
-        if (hasChips()) { S.zone = 'chips'; renderAll(); return; }
+        if (hasSide()) { S.zone = 'chips'; renderAll(); return; }
         if (listLength()) { S.zone = 'grid'; S.gi = 0; S.first = 0; renderAll(); }
     }
 
@@ -7679,7 +7826,7 @@
         if (S.tab === 'channels') ensureChannels();
         if (S.zone !== 'tabs') {
             if (S.tab === 'channels') S.zone = 'cats';
-            else S.zone = hasChips() ? 'chips' : 'grid';
+            else S.zone = hasSide() ? 'chips' : 'grid';
         }
         renderAll();
     }
@@ -7690,7 +7837,7 @@
         S.gi = 0; S.first = 0;
         renderAll();
     }
-    function hasChips() {
+    function hasSide() {
         return !!(D.items && S.tab !== 'channels' && categoriesFor(S.tab).length > 1);
     }
 
@@ -7709,10 +7856,12 @@
         if (S.zone === 'chips') {
             var cats = categoriesFor(S.tab);
             var max = cats.length; /* 0..max */
-            if (dir === 'left' && S.ci < max) { pickChip(S.ci + 1); }
-            else if (dir === 'right' && S.ci > 0) { pickChip(S.ci - 1); }
-            else if (dir === 'up') { S.zone = 'tabs'; S.ti = Math.max(0, tabsIndex()); renderAll(); }
-            else if (dir === 'down') {
+            if (dir === 'down' && S.ci < max) { pickChip(S.ci + 1); }
+            else if (dir === 'up') {
+                if (S.ci > 0) pickChip(S.ci - 1);
+                else { S.zone = 'tabs'; S.ti = Math.max(0, tabsIndex()); renderAll(); }
+            }
+            else if (dir === 'right') {
                 if (listLength()) { S.zone = 'grid'; S.gi = 0; S.first = 0; renderAll(); }
             }
             return;
@@ -7779,11 +7928,14 @@
             var len = listLength();
             if (!len) return;
             var c = S.gi % COLS;
-            if (dir === 'left') { if (c < COLS - 1 && S.gi + 1 < len) S.gi++; }
+            if (dir === 'left') {
+                if (c < COLS - 1 && S.gi + 1 < len) S.gi++;
+                else if (hasSide()) { S.zone = 'chips'; renderAll(); return; }
+            }
             else if (dir === 'right') { if (c > 0) S.gi--; }
             else if (dir === 'up') {
                 if (S.gi >= COLS) S.gi -= COLS;
-                else { S.zone = hasChips() ? 'chips' : 'tabs'; renderAll(); return; }
+                else { S.zone = 'tabs'; S.ti = tabsIndex(); renderAll(); return; }
             } else if (dir === 'down') { if (S.gi + COLS < len) S.gi += COLS; }
             var pf = S.first;
             ensureVisible();
@@ -7918,7 +8070,10 @@
         if (root.style.display === 'none') root.style.display = 'flex';
         visible = true;
         ensureData();
-        if (S.zone === 'tabs' && !D.backArmed) S.zone = (S.tab === 'channels') ? 'cats' : 'grid';
+        if (S.zone === 'tabs' && !D.backArmed) {
+            if (S.tab === 'channels') S.zone = 'cats';
+            else if (D.items) S.zone = hasSide() ? 'chips' : 'grid';
+        }
         if (S.tab === 'channels') ensureChannels();
         renderAll();
         armController();
@@ -8018,7 +8173,7 @@
         if (pv && pv.follow) {
             pv.follow('error', function () {
                 if (!PS.active || PS.ok) return;
-                if (Date.now() - PS.attemptAt < 1500) return;
+                if (Date.now() - PS.attemptAt < 600) return;
                 nextSource();
             });
             pv.follow('canplay', function () { if (PS.active) { PS.ok = true; clearTimeout(PS.timer); } });
