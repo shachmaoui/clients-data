@@ -6355,3 +6355,44 @@
         setTimeout(register, 4000);
     } catch (e) {}
 }();
+
+;
+/* ===== no_radio_ui.js no radio anywhere ===== */
+/*!
+ * No radio anywhere, home included.
+ * Every row, card, menu line and settings line whose label says radio is hidden,
+ * on the home screen and in every list, and kept hidden as the interface redraws.
+ */
+!function () {
+    'use strict';
+
+    if (!window.Lampa || window.__arNoRadio) return;
+    window.__arNoRadio = true;
+
+    var RE = /(^|[^a-z\u0430-\u044f])(radio|\u0440\u0430\u0434\u0438\u043e|\u0440\u0430\u0434\u0456\u043e|\u0440\u0430\u0434\u044b\u0451|\u0631\u0627\u062f\u064a\u0648|\u0625\u0630\u0627\u0639|\u0627\u0630\u0627\u0639|\u05e8\u05d3\u05d9\u05d5)/i;
+    var LABELS = '.card__title, .card__name, .menu__text, .items__item, .settings-param__name,'
+        + ' .extensions__item-name, .category-full__title, .info__title, .button__text';
+    var BOXES = '.card, .items__item, .menu__item, .settings-param, .extensions__item,'
+        + ' .category-full, .info, .button';
+
+    function sweep() {
+        var nodes;
+        try { nodes = document.querySelectorAll(LABELS); } catch (e) { return; }
+        for (var i = 0; i < nodes.length; i++) {
+            var node = nodes[i];
+            var text = (node.textContent || '').trim();
+            if (!text || !RE.test(text)) continue;
+            var box = node;
+            try { box = node.closest(BOXES) || node; } catch (e) { box = node; }
+            if (box && box.style.display !== 'none') box.style.display = 'none';
+        }
+    }
+
+    setInterval(sweep, 800);
+    try { document.addEventListener('DOMContentLoaded', sweep); } catch (e) {}
+    try {
+        window.Lampa.Listener.follow('app', function (e) {
+            if (e && (e.type === 'ready' || e.type === 'start')) setTimeout(sweep, 300);
+        });
+    } catch (e) {}
+}();
