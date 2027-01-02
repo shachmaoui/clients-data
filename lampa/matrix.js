@@ -11,25 +11,29 @@
     if (window.__MX_PLUGIN) return;
     window.__MX_PLUGIN = true;
 
-    var CAT_URLS = [
-        'https://raw.githubusercontent.com/shachmaoui/clients-data/main/lampa/matrix-cat.json',
-        'https://shachmaoui.github.io/clients-data/lampa/matrix-cat.json'
+    var CAT_BASE = [
+        'https://raw.githubusercontent.com/shachmaoui/clients-data/main/lampa/',
+        'https://shachmaoui.github.io/clients-data/lampa/'
     ];
+    var FILE_OF = { m: 'matrix-films.json', s: 'matrix-series.json', p: 'matrix-plays.json' };
+    var OLD_CAT = 'matrix-cat.json';
     var VOD_URL = 'https://raw.githubusercontent.com/shachmaoui/clients-data/main/lampa/extra-vod.json';
     var SITE_NAME = { akwam: 'أكوام', arabseed: 'عرب سيد', egybest: 'إيجي بست', wecima: 'وي سيما' };
     var CTRL = 'mx_ctl';
     var COLS = 3, ROWS = 2, PAGE = COLS * ROWS;
 
     var M = {
-        cat: null, loading: false, urlIdx: 0, error: '',
+        idx: null, kinds: {}, loading: {}, error: '',
         open: false, sec: 'films', q: '', results: null,
         gi: 0, zone: 'side', si: 0
     };
     var SIDE = [
-        { k: 'films', t: 'أفلام' },
-        { k: 'series', t: 'مسلسلات' },
-        { k: 'search', t: 'بحث' }
+        { k: 'films', f: 'm', t: 'أفلام' },
+        { k: 'series', f: 's', t: 'مسلسلات' },
+        { k: 'plays', f: 'p', t: 'مسرحيات' },
+        { k: 'search', f: '', t: 'بحث' }
     ];
+    function kindOf(sec) { return sec === 'series' ? 's' : (sec === 'plays' ? 'p' : 'm'); }
 
     var rootEl = null, sideEl = null, bodyEl = null, subEl = null;
     var VOD = null, PMAP = null, plLoading = false;
@@ -86,45 +90,93 @@
         }, fail || function () {}, ms);
     }
 
-    /* ---------- catalog ---------- */
-    function prepare(data) {
+    /* ---------- catalog (per-kind files; newest year first, site order inside a year) ---------- */
+    function yearOf(t) {
+        var m = String(t || '').match(/(?:^|[^\d])((?:19|20)\d{2})(?:[^\d]|$)/);
+        return m ? parseInt(m[1], 10) : 0;
+    }
+    function sortNewest(arr) {
+        var idx = [], i;
+        for (i = 0; i < arr.length; i++) idx.push(i);
+        idx.sort(function (a, b) {
+            var ya = yearOf(arr[a].y || arr[a].t), yb = yearOf(arr[b].y || arr[b].t);
+            if (ya !== yb) { if (!ya) return 1; if (!yb) return -1; return yb - ya; }
+            return a - b;
+        });
+        var out = [];
+        for (i = 0; i < idx.length; i++) out.push(arr[idx[i]]);
+        return out;
+    }
+    function prepare(data, kind) {
         var items = (data && data.items) || [], out = [], i;
         for (i = 0; i < items.length; i++) {
             var it = items[i];
             if (!it || !it.t) continue;
             out.push({
-                t: String(it.t), p: String(it.p || ''), l: String(it.l || ''),
-                y: String(it.y || ''), k: it.k === 's' ? 's' : 'm',
+                t: String(it.t), l: String(it.l || ''),
+                y: String(it.y || ''), k: it.k === 's' ? 's' : (it.k === 'p' ? 'p' : 'm'),
                 s: String(it.s || ''), u: String(it.u || '')
             });
         }
-        M.cat = { all: out, films: [], series: [], ts: (data && data.ts) || '' };
-        for (i = 0; i < out.length; i++) {
-            if (out[i].k === 's') M.cat.series.push(out[i]); else M.cat.films.push(out[i]);
-        }
-        diag('catalog ' + out.length + ' films=' + M.cat.films.length + ' series=' + M.cat.series.length);
+        out = sortNewest(out);
+        M.kinds[kind || 'm'] = out;
+        diag('catalog ' + (kind || 'm') + ' ' + out.length);
+        return out;
     }
-    function loadCatalog() {
-        if (M.loading || M.cat) return;
-        M.loading = true; M.error = ''; M.urlIdx = 0; render();
-        var idx = 0;
+    function loadIndex() {
+        if (M.idx) return;
+        for (var i = 0; i < CAT_BASE.length; i++) {
+            (function (base) {
+                getJSON(base + OLD_CAT + '?t=' + Date.now(), function (data) {
+                    if (data && data.counts) { M.idx = data; renderSide(); }
+                }, function () {}, 15000);
+            })(CAT_BASE[i]);
+        }
+    }
+    function loadKind(kind, cb) {
+        if (M.kinds[kind]) { if (cb) cb(M.kinds[kind]); return; }
+        if (M.loading[kind]) { setTimeout(function () { loadKind(kind, cb); }, 300); return; }
+        M.loading[kind] = true;
+        render();
+        var tries = [], i;
+        for (i = 0; i < CAT_BASE.length; i++) tries.push(CAT_BASE[i] + FILE_OF[kind] + '?t=' + Date.now());
+        for (i = 0; i < CAT_BASE.length; i++) tries.push(CAT_BASE[i] + OLD_CAT + '?t=' + Date.now());
+        var ti = 0;
         function next() {
-            if (idx >= CAT_URLS.length) {
-                M.loading = false;
+            if (ti >= tries.length) {
+                M.loading[kind] = false;
                 M.error = 'ما قدرناش نجيبو كتالوج Matrix — تحقق من الإنترنت ثم عاود';
                 render();
                 return;
             }
-            var u = CAT_URLS[idx++] + (CAT_URLS[idx - 1].indexOf('raw.githubusercontent') >= 0 ? '' : '?t=' + Date.now());
-            getJSON(u, function (data) {
-                try { prepare(data); } catch (e) { next(); return; }
-                M.loading = false;
-                if (!M.cat.all.length) M.error = 'الكتالوج خاوي';
-                listFor();
+            getJSON(tries[ti++], function (data) {
+                try {
+                    if (!data || !data.items) { next(); return; }
+                    if (!data.kind) {
+                        /* the old single catalog carries all kinds: keep only this one */
+                        var by = [], ii;
+                        for (ii = 0; ii < data.items.length; ii++) {
+                            var it = data.items[ii]; if (!it || !it.t) continue;
+                            var kk = it.k === 's' ? 's' : (it.k === 'p' ? 'p' : 'm');
+                            if (kk === kind) by.push(it);
+                        }
+                        prepare({ items: by }, kind);
+                    } else {
+                        prepare(data, kind);
+                    }
+                } catch (e) { next(); return; }
+                M.loading[kind] = false; M.error = '';
+                if (cb) cb(M.kinds[kind]);
                 render();
             }, function () { next(); }, 30000);
         }
         next();
+    }
+    function loadAll(cb) {
+        var done = 0, ks = ['m', 's', 'p'];
+        for (var i = 0; i < ks.length; i++) {
+            loadKind(ks[i], function () { done++; if (done === 3 && cb) cb(); });
+        }
     }
 
     /* ---------- list & search ---------- */
@@ -132,7 +184,11 @@
         var qn = nrm(q);
         M.q = trim(q);
         if (!qn) { M.results = null; return; }
-        var toks = qn.split(' '), all = (M.cat && M.cat.all) || [], out = [], i, j;
+        var toks = qn.split(' '), all = [], out = [], i, j, z, arr, ks = ['m', 's', 'p'];
+        for (z = 0; z < ks.length; z++) {
+            arr = M.kinds[ks[z]] || [];
+            for (i = 0; i < arr.length; i++) all.push(arr[i]);
+        }
         for (i = 0; i < all.length; i++) {
             var hay = nrm(all[i].t + ' ' + all[i].y);
             var ok = true;
@@ -140,19 +196,20 @@
                 if (toks[j] && hay.indexOf(toks[j]) < 0) { ok = false; break; }
             }
             if (ok) out.push(all[i]);
-            if (out.length >= 250) break;
+            if (out.length >= 300) break;
         }
         M.results = out;
     }
     function listFor() {
-        if (!M.cat) return [];
         if (M.q) return M.results || [];
-        return M.sec === 'series' ? M.cat.series : M.cat.films;
+        return M.kinds[kindOf(M.sec)] || [];
     }
-    function sideCount(k) {
-        if (k === 'films') return M.cat ? M.cat.films.length : 0;
-        if (k === 'series') return M.cat ? M.cat.series.length : 0;
-        return M.results ? M.results.length : 0;
+    function sideCount(sideKey) {
+        if (sideKey === 'search') return (M.results && M.results.length) || 0;
+        var f = sideKey === 'series' ? 's' : (sideKey === 'plays' ? 'p' : 'm');
+        if (M.kinds[f]) return M.kinds[f].length;
+        if (M.idx && M.idx.counts && typeof M.idx.counts[f] === 'number') return M.idx.counts[f];
+        return 0;
     }
 
     /* ---------- DOM ---------- */
@@ -244,20 +301,26 @@
     function renderBody() {
         if (!bodyEl) return;
         bodyEl.innerHTML = '';
-        if (M.loading && !M.cat) {
+        var kind = kindOf(M.sec);
+        if (!M.q && !M.kinds[kind]) {
             var st = el('div', 'mx-status');
-            st.appendChild(el('b', '', 'جار التحميل…'));
-            st.appendChild(el('span', '', 'Matrix'));
+            if (M.error) {
+                st.appendChild(el('b', '', M.error));
+            } else {
+                st.appendChild(el('b', '', 'جار التحميل…'));
+                st.appendChild(el('span', '', 'Matrix'));
+                loadKind(kind);
+            }
             bodyEl.appendChild(st);
             return;
         }
-        if (M.error && !M.cat) {
-            var st2 = el('div', 'mx-status');
-            st2.appendChild(el('b', '', M.error));
-            bodyEl.appendChild(st2);
+        if (M.q && (!M.kinds.m || !M.kinds.s || !M.kinds.p)) {
+            var stl = el('div', 'mx-status');
+            stl.appendChild(el('b', '', 'جار التحميل…'));
+            bodyEl.appendChild(stl);
+            loadAll(function () { if (M.q) { search(M.q); render(); } });
             return;
         }
-        if (!M.cat) { bodyEl.appendChild(el('div', 'mx-status', 'جار التحميل…')); return; }
         var list = listFor();
         if (!list.length) {
             var st3 = el('div', 'mx-status');
@@ -310,25 +373,26 @@
         renderBody();
         if (subEl) {
             if (M.q) subEl.textContent = 'نتائج «' + M.q + '»: ' + ((M.results && M.results.length) || 0);
-            else if (M.cat) subEl.textContent = 'أفلام ' + M.cat.films.length + ' · مسلسلات ' + M.cat.series.length;
+            else if (M.kinds[kindOf(M.sec)] || M.idx) subEl.textContent = SIDE[M.sec === 'series' ? 1 : (M.sec === 'plays' ? 2 : 0)].t + ' ' + sideCount(M.sec);
             else subEl.textContent = '';
         }
     }
 
     /* ---------- actions ---------- */
     function pickSide() {
-        if (!M.cat) { if (!M.loading) loadCatalog(); return; }
         var e = SIDE[M.si];
         if (!e) return;
         if (e.k === 'search') { openSearch(); return; }
         M.q = ''; M.results = null;
         M.sec = e.k;
+        if (!M.kinds[kindOf(e.k)]) { loadKind(kindOf(e.k)); render(); return; }
         var list = listFor();
         if (list.length) { M.zone = 'grid'; M.gi = 0; }
         render();
     }
     function openSearch() {
         var prev = M.q || '';
+        loadAll(function () { if (M.q) { search(M.q); render(); } });
         try {
             if (window.Lampa && Lampa.Input && Lampa.Input.edit) {
                 Lampa.Input.edit({ title: 'بحث في Matrix', value: prev, free: true, nosave: true }, function (val) {
@@ -466,10 +530,10 @@
                 if (c < COLS - 1 && M.gi + 1 < len) M.gi++;
             } else if (dir === 'left') {
                 if (c > 0) M.gi--;
-                else { M.zone = 'side'; M.si = M.q ? SIDE.length - 1 : (M.sec === 'series' ? 1 : 0); render(); return; }
+                else { M.zone = 'side'; M.si = M.q ? SIDE.length - 1 : (M.sec === 'series' ? 1 : (M.sec === 'plays' ? 2 : 0)); render(); return; }
             } else if (dir === 'up') {
                 if (M.gi >= COLS) M.gi -= COLS;
-                else { M.zone = 'side'; M.si = M.q ? SIDE.length - 1 : (M.sec === 'series' ? 1 : 0); render(); return; }
+                else { M.zone = 'side'; M.si = M.q ? SIDE.length - 1 : (M.sec === 'series' ? 1 : (M.sec === 'plays' ? 2 : 0)); render(); return; }
             } else if (dir === 'down') {
                 if (M.gi + COLS < len) M.gi += COLS;
             }
@@ -481,7 +545,7 @@
         activate();
     }
     function backKey() {
-        if (M.zone === 'grid') { M.zone = 'side'; M.si = M.q ? SIDE.length - 1 : (M.sec === 'series' ? 1 : 0); render(); return; }
+        if (M.zone === 'grid') { M.zone = 'side'; M.si = M.q ? SIDE.length - 1 : (M.sec === 'series' ? 1 : (M.sec === 'plays' ? 2 : 0)); render(); return; }
         closeMatrix();
     }
 
@@ -496,7 +560,8 @@
         M.si = M.q ? SIDE.length - 1 : (M.sec === 'series' ? 1 : 0);
         render();
         try { Lampa.Controller.toggle(CTRL); } catch (e) {}
-        if (!M.cat && !M.loading) loadCatalog();
+        loadIndex();
+        loadKind(kindOf(M.sec));
         diag('open');
     }
     function closeMatrix() {
@@ -614,7 +679,7 @@
         search: function (q) { search(q); render(); },
         list: listFor,
         state: function () { return M; },
-        items: function () { return (M.cat && M.cat.all) || []; },
+        items: function () { return (M.kinds.m || []).concat(M.kinds.s || [], M.kinds.p || []); },
         select: function (i) { M.zone = 'grid'; M.gi = i; render(); },
         play: playItem,
         move: move,
