@@ -32,6 +32,7 @@
  var AR_HOST = /ar\.bouleluc3\.workers\.dev/i; /* his Arabic playlist */
  var TITLE = 'ipTV';
  var MARK = 'saidtv-iptv';
+ var TOP_MARK = 'saidtv-4k';
  var KEEP_TOP = /(^|[^0-9a-z])4k([^0-9a-z]|$)/i; /* the 4K item stays first */
 
  var ICON = '<svg height="36" viewBox="0 0 38 36" fill="none" xmlns="http://www.w3.org/2000/svg">'
@@ -208,25 +209,39 @@
  }
 
  function cleanTop(list, home) {
-  var items = list.children('li'), top = null, node, next, i, guard = 0;
-  for (i = 0; i < items.length; i++) if (KEEP_TOP.test(norm(textOf(items[i])))) { top = items[i]; break; }
-  if (top && top.parentNode === list[0]) {
-   if (list[0].firstElementChild !== top) list.prepend(top);  /* the 4K item stays first */
-   if (!home || home.parentNode !== list[0]) return;
-   node = top.nextElementSibling;
-   while (node && node !== home && guard++ < 100) { next = node.nextElementSibling; $(node).remove(); node = next; }
-   return;
+  /* the 4K item: Lampa's own one wins, ours is only a stand-in */
+  var items = list.children('li'), tops = [], i, top = null, node, next, guard = 0;
+  for (i = 0; i < items.length; i++) if (KEEP_TOP.test(norm(textOf(items[i])))) tops.push(items[i]);
+  for (i = 0; i < tops.length; i++) {
+   if (!$(tops[i]).hasClass(TOP_MARK)) { top = tops[i]; break; }
   }
-  /* no 4K item: nothing at all above home */
+  if (!top && tops.length) top = tops[0];
+  if (!top) return;
+  for (i = 0; i < tops.length; i++) if (tops[i] !== top) $(tops[i]).remove();
+  if (list[0].firstElementChild !== top) list.prepend(top);
   if (!home || home.parentNode !== list[0]) return;
-  node = home.previousElementSibling;
-  while (node && guard++ < 100) { next = node.previousElementSibling; $(node).remove(); node = next; }
+  node = top.nextElementSibling;
+  while (node && node !== home && guard++ < 100) { next = node.nextElementSibling; $(node).remove(); node = next; }
+ }
+
+ var topMissingAt = 0;
+
+ function ensureTop(list) {
+  /* Lampa redraws the menu now and then; wait for the redraw to finish before
+     putting the 4K item back, so the two passes never fight */
+  if (findTopItem(list)) { topMissingAt = 0; return; }
+  var idx = findTopList();
+  if (idx < 0) { topMissingAt = 0; return; }
+  if (!topMissingAt) { topMissingAt = Date.now(); return; }
+  if (Date.now() - topMissingAt < 800) return;
+  list.prepend(buildTopItem(idx));
+  topMissingAt = 0;
  }
 
  function run() {
   try {
    var list = menuList();
-   if (!list) return false;
+   if (!list || list.children('li').length < 2) return false;
    dropCartoons(list, labels(CARTOONS));
    var home = findItem(list, labels(HOME));
    var series = findItem(list, labels(SERIES));
@@ -234,8 +249,7 @@
    var item = findPluginItem(list, title) || ensureItem(list);
    placeAfter(list, item, series || home);
    dropCopies(list, item, title);
-   var topIdx = findTopList();
-   if (topIdx >= 0 && !findTopItem(list)) list.prepend(buildTopItem(topIdx));
+   ensureTop(list);
    cleanTop(list, home);
    hideRows();
    return true;
@@ -282,23 +296,12 @@
   if (watching) return;
   watching = true;
   try {
-   var target = document.querySelector('.menu');
-   if (target && window.MutationObserver) {
+   if (window.MutationObserver) {
     var timer = null;
     new MutationObserver(function () {
      if (timer) return;
      timer = setTimeout(function () { timer = null; run(); }, 150);
-    }).observe(target, { childList: true, subtree: true });
-   }
-  } catch (e) {}
-  try {
-   var content = document.querySelector('.content') || document.body;
-   if (content && window.MutationObserver) {
-    var ctimer = null;
-    new MutationObserver(function () {
-     if (ctimer) return;
-     ctimer = setTimeout(function () { ctimer = null; hideRows(); }, 400);
-    }).observe(content, { childList: true, subtree: true });
+    }).observe(document.body, { childList: true, subtree: true });
    }
   } catch (e) {}
   try { setInterval(function () { run(); hideRows(); }, 5000); } catch (e) {}
