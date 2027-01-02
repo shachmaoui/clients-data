@@ -6761,6 +6761,23 @@
         build();
     }
 
+    var startupHandled = false;
+
+    /* Lampa must open on its own home: if the app comes up inside ipTV by itself,
+       step back once, with Lampa's own back, so nothing is forced. */
+    function leaveStartupIptv() {
+        if (startupHandled) return;
+        startupHandled = true;
+        try {
+            var active = Lampa.Activity.active && Lampa.Activity.active();
+            var comp = active && active.component;
+            if (comp && IPTV.indexOf(comp) >= 0 && Lampa.Activity.backward) {
+                close();
+                Lampa.Activity.backward();
+            }
+        } catch (e) {}
+    }
+
     function watch() {
         try {
             var active = Lampa.Activity.active && Lampa.Activity.active();
@@ -6784,5 +6801,6 @@
         });
     } catch (e) {}
 
+    try { setTimeout(leaveStartupIptv, 1500); } catch (e) {}
     setInterval(watch, 900);
 }();
