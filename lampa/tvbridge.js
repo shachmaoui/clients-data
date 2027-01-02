@@ -344,6 +344,11 @@
 
     /* ---------- command queue ---------- */
     var lastId = '';
+    /* the topic keeps the last 12 h of messages: the first answer after the app opens
+       only says where the queue is now. Nothing already on it is run, so opening the
+       app never starts a film by itself — only a command that arrives while it is open. */
+    var primed = false;
+    var seen = {};   /* ids already handled (or already there when the app opened) */
 
     function runCommand(cmd) {
         if (!cmd || typeof cmd !== 'object') return;
@@ -377,18 +382,31 @@
         try { x.open('GET', url, true); } catch (e) { return; }
         try { x.timeout = 20000; } catch (e2) { }
         x.onload = function () {
-            if (x.status < 200 || x.status >= 300 || !x.responseText) return;
-            var lines = String(x.responseText).split('\n'), i, ev;
+            if (x.status < 200 || x.status >= 300) return;
+            var lines = String(x.responseText || '').split('\n'), i, ev, got = [], last = '';
             for (i = 0; i < lines.length; i++) {
                 if (!trim(lines[i])) continue;
                 try { ev = JSON.parse(lines[i]); } catch (e3) { continue; }
-                if (ev && ev.id) lastId = ev.id;
-                if (ev && ev.event === 'message' && ev.message) {
+                if (ev && ev.id) { got.push(ev); last = ev.id; }
+            }
+            if (!primed) {
+                /* baseline only: remember what is already there, run none of it */
+                primed = true;
+                for (i = 0; i < got.length; i++) if (got[i].id) seen[got[i].id] = 1;
+                if (last) lastId = last;
+                return;
+            }
+            for (i = 0; i < got.length; i++) {
+                ev = got[i];
+                if (!ev || !ev.id || seen[ev.id]) continue;
+                seen[ev.id] = 1;
+                if (ev.event === 'message' && ev.message) {
                     var cmd = null;
                     try { cmd = JSON.parse(ev.message); } catch (e4) { cmd = null; }
                     if (cmd) runCommand(cmd);
                 }
             }
+            if (last) lastId = last;
         };
         try { x.send(); } catch (e5) { }
     }
@@ -397,6 +415,9 @@
         patchImage();
         patchRequests();
         patchActivity();
+        /* nothing plays on its own when the app opens: the old screen's «start last channel»
+           setting is kept off */
+        try { Lampa.Storage.set('my_iptv_ar2_autoplay_last', false); } catch (e0) { }
         withItems(function (list) { log('ready with', list.length, 'items'); });
         try { setInterval(pollQueue, QUEUE_MS); } catch (e) { }
         setTimeout(pollQueue, 4000);
