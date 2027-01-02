@@ -38,7 +38,7 @@
  var TITLE = 'ipTV';
  var MARK = 'saidtv-iptv';
  var TOP_MARK = 'saidtv-4k';
- var KEEP_TOP = /(^|[^0-9a-z])4k([^0-9a-z]|$)/i; /* the 4K item stays first */
+ var KEEP_TOP = /(^|[^0-9a-z])4k([^0-9a-z]|$)|4\u0643|\u0664\u0643/i; /* the 4K item stays first, also written with an Arabic kaf */
 
  var ICON = '<svg height="36" viewBox="0 0 38 36" fill="none" xmlns="http://www.w3.org/2000/svg">'
   + '<rect x="2" y="8" width="34" height="21" rx="3" stroke="currentColor" stroke-width="3"/>'
@@ -286,16 +286,39 @@
 
  var topMissingAt = 0;
 
+ var startedAt = Date.now();
+
  function ensureTop(list) {
-  /* Lampa redraws the menu now and then; wait for the redraw to finish before
-     putting the 4K item back, so the two passes never fight */
+  /* Lampa redraws the menu now and then; wait a moment for the redraw to finish
+     during the first seconds after start, then put the 4K item back at once */
   if (findTopItem(list)) { topMissingAt = 0; return; }
   var idx = findTopList();
   if (idx < 0) { topMissingAt = 0; return; }
   if (!topMissingAt) { topMissingAt = Date.now(); return; }
-  if (Date.now() - topMissingAt < 800) return;
+  var grace = (Date.now() - startedAt < 6000) ? 800 : 0;
+  if (Date.now() - topMissingAt < grace) return;
   list.prepend(buildTopItem(idx));
   topMissingAt = 0;
+ }
+
+ function mark(list) {
+  /* a value that survives in Lampa storage, so we can tell whether this file
+     runs on the device at all and what it saw */
+  try {
+   if (Date.now() - (mark.at || 0) < 10000) return;
+   mark.at = Date.now();
+   var items = list ? list.children('li') : $();
+   L().Storage.set('saidtv_menu_state', JSON.stringify({
+    t: Date.now(),
+    passes: (mark.n = (mark.n || 0) + 1),
+    items: items.length,
+    has4k: !!(list && findTopItem(list)),
+    topList: findTopList(),
+    hide: L().Storage.get(HIDE_KEY, '[]'),
+    sort: String(L().Storage.get(SORT_KEY, '[]')).slice(0, 200)
+   }));
+   log('state', 'items', items.length, 'has4k', !!(list && findTopItem(list)), 'topList', findTopList(), 'hide', JSON.stringify(L().Storage.get(HIDE_KEY, '[]')));
+  } catch (e) {}
  }
 
  function run() {
@@ -330,6 +353,7 @@
    hideByName(ROW_HIDE_NAMES);
    hideRowAfterWatch();
    hideRows();
+   mark(list);
    return true;
   } catch (e) { log('run failed', e && e.message); return false; }
  }
@@ -449,6 +473,17 @@
    setTimeout(boot, 500);
   })();
  }
+
+ /* heal the stored hide list as soon as storage is there, before Lampa builds
+    its menu, so a bad entry cannot hide the 4K item during this start */
+ (function early() {
+  var n = 0;
+  (function step() {
+   if (window.Lampa && Lampa.Storage) { healHide(); return; }
+   if (++n > 200) return;
+   setTimeout(step, 50);
+  })();
+ })();
 
  if (window.appready) start();
  else { try { L().Listener.follow('app', function (e) { if (e && e.type === 'ready') start(); }); } catch (e) { start(); } }
