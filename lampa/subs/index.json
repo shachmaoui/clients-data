@@ -7,6 +7,16 @@
       "id": "monsieur-et-madame-curie",
       "title": "Monsieur et Madame Curie",
       "srt": "lampa/subs/monsieur-et-madame-curie.ar.srt"
+    },
+    "https://archive.org/download/wphoto/War%20Photographer.mp4": {
+      "id": "wphoto",
+      "title": "War Photographer (2001)",
+      "srt": "lampa/subs/wphoto.ar.srt"
+    },
+    "https://archive.org/download/youtube-24R8JObNNQ4/Inside_North_Korea_Part_1_3-24R8JObNNQ4.mp4": {
+      "id": "youtube-24R8JObNNQ4",
+      "title": "Inside North Korea (Part 1/3)",
+      "srt": "lampa/subs/youtube-24R8JObNNQ4.ar.srt"
     }
   }
 }
