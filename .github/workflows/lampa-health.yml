@@ -14,15 +14,27 @@ jobs:
       - name: probe channels, keep the working ones
         run: |
           python3 - <<'PY'
-          import urllib.request, json, re, time, concurrent.futures as cf
+          import urllib.request, json, re, concurrent.futures as cf
           from datetime import datetime, timezone
 
           UA = 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36'
           PLAYLIST = 'https://ar.bouleluc3.workers.dev/big'
+          MAX_EXTRA = 150
 
           def get(url, timeout=25):
               req = urllib.request.Request(url, headers={'User-Agent': UA, 'Cache-Control': 'no-cache'})
               return urllib.request.urlopen(req, timeout=timeout).read()
+
+          def extinf(line):
+              comma = -1; inq = False
+              for k, ch in enumerate(line):
+                  if ch == '"': inq = not inq
+                  elif ch == ',' and not inq: comma = k; break
+              head = line[:comma] if comma >= 0 else line
+              name = line[comma + 1:].strip() if comma >= 0 else ''
+              g = re.search(r'group-title="([^"]*)"', head)
+              l = re.search(r'tvg-logo="([^"]*)"', head)
+              return name, (g.group(1) if g else ''), (l.group(1) if l else '')
 
           def parse_m3u(text):
               out = []; cur = None; sticky = ''
@@ -30,16 +42,8 @@ jobs:
                   line = line.strip()
                   if not line: continue
                   if line.startswith('#'):
-                      if line.upper().startswith('#EXTINF'):
-                          m = re.search(r'group-title="([^"]*)"', line)
-                          g = m.group(1) if m else ''
-                          l = re.search(r'tvg-logo="([^"]*)"', line)
-                          logo = l.group(1) if l else ''
-                          i = line.find(',')
-                          name = line[i + 1:].strip() if i >= 0 else ''
-                          cur = (name, g or sticky, logo)
-                      elif line.upper().startswith('#EXTGRP:'):
-                          sticky = line[8:].strip()
+                      if line.upper().startswith('#EXTINF'): cur = extinf(line)
+                      elif line.upper().startswith('#EXTGRP:'): sticky = line[8:].strip()
                       continue
                   if re.match(r'^https?://', line):
                       name, g, logo = cur if cur else ('', sticky, '')
@@ -81,18 +85,15 @@ jobs:
               futs = {ex.submit(probe, u): u for u in urls}
               for f in cf.as_completed(futs):
                   u = futs[f]
-                  try:
-                      ok = f.result()
-                  except Exception:
-                      ok = False
+                  try: ok = f.result()
+                  except Exception: ok = False
                   if ok: alive.add(u)
                   else: dead.append(u)
 
-          # daily-updated public sources (iptv-org builds these every day)
+          # daily-updated public lists: Morocco + Arabic-language channels only (iptv-org rebuilds them every day)
           EXTRA_SRCS = [
               ('https://iptv-org.github.io/iptv/countries/ma.m3u', '\u0627\u0644\u0645\u063A\u0631\u0628'),
-              ('https://iptv-org.github.io/iptv/categories/news.m3u', '\u0623\u062E\u0628\u0627\u0631'),
-              ('https://iptv-org.github.io/iptv/languages/ara.m3u', '\u0639\u0631\u0628\u064A\u0629\u0629'),
+              ('https://iptv-org.github.io/iptv/languages/ara.m3u', '\u0639\u0631\u0628\u064A\u0629'),
           ]
           have = set(norm(c['t']) for c in chans)
           extra_cand = []
@@ -104,9 +105,10 @@ jobs:
               for it in parse_m3u(txt):
                   k = norm(it['t'])
                   if not k or k in have: continue
-                  if re.search(r'radio|\u0631\u0627\u062F\u064A\u0648', it['t'] + ' ' + (it['g'] or ''), re.I): continue
+                  if re.search(r'radio|\u0631\u0627\u062F\u064A\u0648|like gecko|mozilla', it['t'], re.I): continue
                   have.add(k)
                   extra_cand.append({'t': it['t'], 'g': grp, 'l': it['l'], 'u': it['u']})
+                  if len(extra_cand) >= MAX_EXTRA * 3: break
           print('extra candidates', len(extra_cand))
           extra_alive = []
           if extra_cand:
@@ -117,6 +119,7 @@ jobs:
                           if f.result(): extra_alive.append(futs[f])
                       except Exception:
                           pass
+          extra_alive = extra_alive[:MAX_EXTRA]
 
           now = datetime.now(timezone.utc).strftime('%Y-%m-%dT%H:%M:%SZ')
           health = {'ts': now, 'playlist': PLAYLIST, 'channels': len(chans), 'urls': len(urls),
