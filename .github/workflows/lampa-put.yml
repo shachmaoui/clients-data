@@ -59,7 +59,7 @@ jobs:
           b64 = ''.join(parts).strip()
           raw = gzip.decompress(base64.b64decode(b64 + '=' * (-len(b64) % 4)))
           p = (os.environ.get('FILE') or 'lampa/matrix.js').strip()
-          assert re.match(r'^lampa/[A-Za-z0-9_.-]+$', p), 'bad path ' + p
+          assert re.match(r'^(lampa|\.github/workflows)/[A-Za-z0-9_.-]+$', p), 'bad path ' + p
           got = hashlib.sha256(raw).hexdigest()
           sha = (os.environ.get('SHA') or '').strip()
           if sha and not got.startswith(sha):
