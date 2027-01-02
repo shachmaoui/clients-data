@@ -6720,6 +6720,18 @@
     var CAT_BEIN = 'Bein Sport';
     var CAT_DOC = 'الوثائقيات';
     var CAT_FRANCE = 'فرنسا';
+    /* channels blocked for good: they never appear in any category */
+    var BLOCKED_CH = [/story ?chan+el/i, /storychanel/i, /ستوري ?شانل/, /ستوري ?تشينل/];
+    function isBlockedChannel(name) {
+        var k = chKeyOf(name);
+        if (!k) return false;
+        var i;
+        for (i = 0; i < BLOCKED_CH.length; i++) if (BLOCKED_CH[i].test(k)) return true;
+        var extra = [];
+        try { extra = JSON.parse(Lampa.Storage.get('ar_iptv_blocked', '[]') || '[]'); } catch (e) { extra = []; }
+        for (i = 0; i < extra.length; i++) if (chKeyOf(extra[i]) === k) return true;
+        return false;
+    }
 
     var COUNTRY = {
         MA: 'المغرب', DZ: 'الجزائر', TN: 'تونس', LY: 'ليبيا', EG: 'مصر', MR: 'موريتانيا',
@@ -6898,6 +6910,7 @@
         function add(raw) {
             var t = trim(raw && raw.t);
             if (!t) return;
+            if (isBlockedChannel(t)) return;
             var k = chKeyOf(t);
             var ch = byKey[k];
             if (!ch) {
