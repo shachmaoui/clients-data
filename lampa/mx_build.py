@@ -1,107 +1,125 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
-"""
-Matrix-style Arabic catalog builder for Said's Lampa.
-Scrapes Arabic movie/series sites and writes lampa/matrix-cat.json
-Sources (Kodi Matrix-style addon + CloudStream/Nuvio providers researched):
-  akwam, arabseed, faselhd, wecima, egydead, cimanow
-  + two largest extra libraries: egybeest, shahid4u
-Modes: probe (print HTML diagnostics), build (write catalog)
-"""
+"""Matrix-style Arabic catalog builder for Said's Lampa. Modes: probe / build."""
 import os, re, sys, json, time, gzip, html, urllib.parse, urllib.request, concurrent.futures as cf
 from datetime import datetime, timezone
 
-UA = 'Mozilla/5.0 (Linux; Android 13; SM-A037G) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Mobile Safari/537.36'
+UA = 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36'
 MODE = os.environ.get('MX_MODE', 'build')
 
-SOURCES = [
-    dict(id='akwam', ar='\u0623\u0643\u0648\u0627\u0645', bases=['https://akwam.ss', 'https://ak.sv'],
-         films=['/movies', '/movies?page={n}'], series=['/series', '/series?page={n}']),
-    dict(id='arabseed', ar='\u0639\u0631\u0628 \u0633\u064a\u062f', bases=['https://asd.bar', 'https://arabseed.show', 'https://k70.arabseed.ink'],
-         films=['/', '/library/?page={n}'], series=['/library/?page={n}']),
-    dict(id='faselhd', ar='\u0641\u0627\u0635\u0644', bases=['https://www.faselhd.center', 'https://faselhd.center'],
-         films=['/', '/movies/page/{n}', '/movies/page/{n}/'], series=['/', '/series/page/{n}', '/series/page/{n}/']),
-    dict(id='wecima', ar='\u0648\u064a \u0633\u064a\u0645\u0627', bases=['https://wecima.cx', 'https://mycima.business'],
-         films=['/', '/category/%D8%A3%D9%81%D9%84%D8%A7%D9%85/page/{n}/'], series=['/', '/category/%D9%85%D8%B3%D9%84%D8%B3%D9%84%D8%A7%D8%AA/page/{n}/']),
-    dict(id='egydead', ar='\u0625\u064a\u062c\u064a \u062f\u064a\u062f', bases=['https://egydead.space', 'https://egydead.ca'],
-         films=['/', '/category/movies/page/{n}/'], series=['/', '/category/series/page/{n}/']),
-    dict(id='cimanow', ar='\u0633\u064a\u0645\u0627 \u0646\u0627\u0648', bases=['https://cimanow.cc'],
-         films=['/', '/category/%d8%a7%d9%81%d9%84%d8%a7%d9%85-%d8%b9%d8%b1%d8%a8%d9%8a%d8%a9/page/{n}/'], series=['/']),
-    dict(id='egybeest', ar='\u0625\u064a\u062c\u064a \u0628\u0633\u062a', bases=['https://egybeest.com'],
-         films=['/', '/?page={n}'], series=['/', '/?page={n}']),
-    dict(id='shahid4u', ar='\u0634\u0627\u0647\u062f \u0641\u0648\u0631 \u064a\u0648', bases=['https://sheed4u.net', 'https://shahied-4u.net'],
-         films=['/', '/?page={n}'], series=['/', '/?page={n}']),
-]
+try:
+    from curl_cffi import requests as cffi_requests
+except Exception:
+    cffi_requests = None
 
 def get(url, timeout=20, headers=None, retries=1):
-    h = {'User-Agent': UA, 'Accept': 'text/html,application/xhtml+xml,*/*;q=0.8',
-         'Accept-Language': 'ar,en;q=0.8', 'Accept-Encoding': 'gzip'}
+    h = {'Accept-Language': 'ar,en;q=0.8'}
     if headers: h.update(headers)
-    last = None
+    last = (0, url, '')
     for _ in range(retries + 1):
         try:
-            req = urllib.request.Request(url, headers=h)
+            if cffi_requests is not None:
+                r = cffi_requests.get(url, headers=h, impersonate='chrome', timeout=timeout, allow_redirects=True)
+                return r.status_code, str(r.url), r.text
+            req = urllib.request.Request(url, headers=dict(h, **{'User-Agent': UA}))
             r = urllib.request.urlopen(req, timeout=timeout)
             data = r.read()
             if (r.headers.get('Content-Encoding') or '').lower() == 'gzip':
                 try: data = gzip.decompress(data)
                 except Exception: pass
             return r.status, r.geturl(), data.decode('utf-8', 'replace')
-        except urllib.error.HTTPError as e:
-            last = (e.code, url, '')
         except Exception as e:
-            last = (0, url, '')
+            code = getattr(e, 'status_code', getattr(e, 'code', 0)) or 0
+            last = (code or 0, url, '')
     return last
 
+def title_of(body):
+    m = re.search(r'<title[^>]*>(.*?)</title>', body, re.S | re.I)
+    return html.unescape(m.group(1).strip())[:90] if m else ''
+
+def prefixes(body, limit=12):
+    d = {}
+    for m in re.finditer(r'href=["\']([^"\']+)["\']', body):
+        p = urllib.parse.urlparse(m.group(1)).path
+        pre = '/'.join(p.split('/')[:2]) if p.startswith('/') else p[:24]
+        d[pre] = d.get(pre, 0) + 1
+    return sorted(d.items(), key=lambda x: -x[1])[:limit]
+
+def around(body, kw, span=420, start=0):
+    i = body.lower().find(kw.lower(), start)
+    if i < 0: return ''
+    return body[max(0, i - span // 2): i + span // 2].replace('\n', ' ').replace('\r', ' ')[:span]
+
+BASES = {
+    'akwam': ['https://akwam.ss', 'https://ak.sv'],
+    'arabseed': ['https://asd.bar', 'https://arabseed.show'],
+    'faselhd': ['https://www.faselhd.center'],
+    'wecima': ['https://mycima.business', 'https://wecima.cx'],
+    'egydead': ['https://egydead.ca', 'https://egydead.space'],
+    'cimanow': ['https://cimanow.cc', 'https://cimanow.net'],
+    'egybeest': ['https://egybeest.com', 'https://egybest.com'],
+    'shahid4u': ['https://sheed4u.net', 'https://shahied-4u.net', 'https://sshahed4u.net'],
+}
+
 def probe():
-    for s in SOURCES:
-        print('\n### SOURCE', s['id'], s['ar'])
-        base_ok = None
-        for b in s['bases']:
+    print('curl_cffi:', bool(cffi_requests))
+    for sid, bases in BASES.items():
+        print('\n### SOURCE', sid)
+        base = None
+        for b in bases:
             st, fin, body = get(b + '/', 15)
-            tt = ''
-            mt = re.search(r'<title[^>]*>(.*?)</title>', body, re.S | re.I)
-            if mt: tt = mt.group(1).strip()[:80]
-            print(' base', b, '->', st, 'len', len(body), 'title', tt)
-            if st == 200 and len(body) > 2000 and not base_ok: base_ok = b
-        if not base_ok:
+            print(' base', b, '->', st, 'len', len(body), 'final', fin, 'title', title_of(body))
+            if st == 200 and len(body) > 1500 and not base: base = b
+        if not base:
             print('  NO WORKING BASE'); continue
-        st, fin, body = get(base_ok + '/', 20)
-        paths = {}
-        for m in re.finditer(r'href=["\']([^"\']+)["\']', body):
-            u = m.group(1)
-            p = urllib.parse.urlparse(u).path
-            seg = '/' + (p.split('/')[1] if '/' in p else '') if p.startswith('/') else p[:20]
-            paths[seg] = paths.get(seg, 0) + 1
-        top = sorted(paths.items(), key=lambda x: -x[1])[:14]
-        print('  href prefixes:', top)
-        imgs = list(re.finditer(r'<img[^>]+>', body))[:4]
-        for im in imgs:
-            print('  IMG:', im.group(0)[:260].replace('\n', ' '))
-        for kw in ['poster', 'thumb', 'item', 'movie', 'film']:
-            i = body.lower().find(kw)
-            if i > 0:
-                seg = body[max(0, i - 200):i + 350].replace('\n', ' ').replace('\r', ' ')
-                print('  around[%s]: %s' % (kw, seg[:480]))
-                break
-        for kind in ('films', 'series'):
-            tmpl = s[kind][0]
-            if '{n}' in tmpl: tmpl = tmpl.replace('{n}', '2')
-            url = base_ok + tmpl
-            st2, fin2, body2 = get(url, 20)
-            print('  list', kind, tmpl, '->', st2, 'len', len(body2))
-            if st2 == 200 and len(body2) > 2000:
-                pcount = {}
-                for m in re.finditer(r'href=["\']([^"\']+)["\']', body2):
-                    p = urllib.parse.urlparse(m.group(1)).path
-                    pre = '/'.join(p.split('/')[:2])
-                    pcount[pre] = pcount.get(pre, 0) + 1
-                print('   list hrefs:', sorted(pcount.items(), key=lambda x: -x[1])[:10])
-                im = re.search(r'<img[^>]+>', body2)
-                if im: print('   list img sample:', im.group(0)[:220])
+        st, fin, body = get(base + '/', 25)
+        print('  prefixes:', prefixes(body))
+        if sid == 'akwam':
+            for u in ['/movies?page=2', '/series?page=2']:
+                st2, _, b2 = get(base + u, 20)
+                print('  ', u, '->', st2, len(b2), prefixes(b2, 6))
+                print('   sample:', around(b2, 'entry-box', 420))
+                print('   title sample:', around(b2, 'entry-title', 300))
+        elif sid == 'arabseed':
+            for u in ['/wp-json/wp/v2/posts?per_page=3&page=1', '/wp-json/wp/v2/categories?per_page=5', '/page/2/', '/?paged=2']:
+                st2, _, b2 = get(base + u, 20)
+                print('  ', u, '->', st2, len(b2), b2[:160].replace('\n', ' '))
+            print('   sample:', around(body, 'attachment-full', 400))
+        elif sid == 'faselhd':
+            for u in ['/movies', '/movies/page/2', '/series', '/series/page/2']:
+                st2, _, b2 = get(base + u, 20)
+                print('  ', u, '->', st2, len(b2), prefixes(b2, 6))
+                if st2 == 200 and len(b2) > 3000: print('   sample:', around(b2, 'poster', 360))
+        elif sid == 'wecima':
+            for u in ['/page/2/', '/movies', '/series', '/category/%D8%A3%D9%81%D9%84%D8%A7%D9%85']:
+                st2, _, b2 = get(base + u, 20)
+                print('  ', u, '->', st2, len(b2), prefixes(b2, 6))
+            print('   sample:', around(body, '--poster', 420))
+            cats = sorted(set(re.findall(r'href="[^"]*?(?:/category/|/genre/)([^"/]+)', body)))[:25]
+            print('   categories:', [urllib.parse.unquote(c) for c in cats])
+        elif sid == 'egydead':
+            print('   scripts:', re.findall(r'<script[^>]*src="([^"]+)"', body)[:6])
+            print('   api hits:', sorted(set(re.findall(r'["\'](/api/[^"\']{0,60}|https?://[^"\']+/api/[^"\']{0,60})', body)))[:12])
+            print('   sample:', around(body, 'poster', 300))
+            for u in ['/api/movies', '/api/v1/movies', '/movies', '/series']:
+                st2, _, b2 = get(base + u, 15)
+                print('  ', u, '->', st2, len(b2), b2[:120].replace('\n', ' '))
+        elif sid == 'cimanow':
+            print('  prefixes:', prefixes(body))
+            print('   sample:', around(body, 'poster', 400))
+            for u in ['/category/%d8%a7%d9%81%d9%84%d8%a7%d9%85', '/page/2/']:
+                st2, _, b2 = get(base + u, 20)
+                print('  ', u, '->', st2, len(b2), prefixes(b2, 6))
+        elif sid in ('egybeest', 'shahid4u'):
+            print('  prefixes:', prefixes(body))
+            print('   sample:', around(body, 'class="post', 400))
+            for u in ['/?page=2', '/page/2/']:
+                st2, _, b2 = get(base + u, 20)
+                print('  ', u, '->', st2, len(b2), prefixes(b2, 6))
+            m = re.search(r'<a[^>]+href="[^"]+/(film|movie|episode|series)[^"]*"[^>]*>', body)
+            if m: print('   anchor:', body[m.start():m.start() + 360].replace('\n', ' '))
 
 if MODE == 'probe':
     probe()
     sys.exit(0)
-
-print('build mode not implemented yet')
+print('build not ready')
