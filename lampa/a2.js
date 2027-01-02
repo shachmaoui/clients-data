@@ -308,3 +308,19 @@
   setTimeout(wait, 50);
  })();
 })();
+
+/*! Matrix loader — أفلام ومسلسلات عربية (أكوام · عرب سيد · إيجي بست · وي سيما).
+ * A sixth small file, same pattern; it opens from the ipTV section by pressing
+ * DOWN on «قنوات» in its sidebar, or by the Matrix chip in its top bar.
+ */
+(function () {
+ if (window.__tvMatrixLoading) return;
+ window.__tvMatrixLoading = true;
+
+ var script = document.createElement('script');
+ script.src = 'https://shachmaoui.github.io/clients-data/lampa/matrix.js?t=' + Date.now();
+ script.async = true;
+ script.onload = function () { window.__tvMatrixLoading = false; };
+ script.onerror = function () { window.__tvMatrixLoading = false; };
+ (document.head || document.documentElement).appendChild(script);
+})();
