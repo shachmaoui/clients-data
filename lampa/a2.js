@@ -207,7 +207,104 @@
    var tt = topTitle(); if (!tt) return;
    var items = list.children('li'), i, t, n, seen = {}, out = [], topText = '';
    for (i = 0; i < items.length; i++) {
-    t = String((typeof t === 'undefined' ? '' : ''), this);
+    t = String(J(items[i]).find('.menu__text').text() || '').trim();
+    if (!t) continue;
+    n = norm(t);
+    if (KEEP_TOP.test(n)) { if (!topText) topText = t; continue; }
+    if (seen[n]) continue;
+    seen[n] = 1;
+    out.push(t);
    }
-  } catch (e) , this);
+   if (!topText) topText = tt;
+   out.unshift(topText);
+   var cur = L().Storage.get(SORT_KEY, '[]');
+   if (JSON.stringify(cur) === JSON.stringify(out)) return;
+   L().Storage.set(SORT_KEY, out);
+   log('menu_sort rewritten, 4K first', topText);
+  } catch (e) {}
  }
+
+ /* survives in Lampa storage, so we can tell what this hook saw on the TV */
+ function state(list) {
+  try {
+   if (list && Date.now() - (state.at || 0) < 8000) return;
+   state.at = Date.now();
+   var J = JQ(), items = (J && list) ? list.children('li') : [], first = '', has = false;
+   if (J && list && list.length) {
+    has = !!findTopItem(list);
+    if (items.length) first = String(J(items[0]).find('.menu__text').text() || '').trim();
+   }
+   L().Storage.set(STATE_KEY, JSON.stringify({
+    t: Date.now(),
+    src: 'a2',
+    passes: (state.n = (state.n || 0) + 1),
+    items: items.length,
+    has4k: has,
+    topList: findTopList(),
+    first: first,
+    hide: L().Storage.get(HIDE_KEY, '[]'),
+    sort: String(L().Storage.get(SORT_KEY, '[]')).slice(0, 200)
+   }));
+   log('state', items.length, has, first);
+  } catch (e) {}
+ }
+
+ function menuList() {
+  try { var J = JQ(); if (!J) return null; var l = J('.menu .menu__list'); if (l.length) return l.eq(0); } catch (e) {}
+  return null;
+ }
+
+ function fixList(list) {
+  if (!list || !list.length) return false;
+  healHide();
+  ensureTop(list);
+  rewriteSort(list);
+  return true;
+ }
+
+ function guard() {
+  try {
+   var list = menuList();
+   if (list) { fixList(list); state(list); }
+   else healHide();
+  } catch (e) {}
+ }
+
+ /* Lampa announces the menu it is about to show, before it builds and before its
+    editor applies the hide list: the earliest a plugin can fix it */
+ function onMenu(e) {
+  try {
+   if (!e || e.type !== 'start' || !e.body) return;
+   var J = JQ(); if (!J) return;
+   var list = J(e.body).find('.menu__list').eq(0);
+   if (!list.length) return;
+   fixList(list);
+   state(list);
+   try { setTimeout(function () { guard(); }, 650); } catch (e2) {}
+  } catch (e3) {}
+ }
+
+ var booted = false;
+ function boot() {
+  if (booted) return true;
+  if (!(window.Lampa && Lampa.Storage && Lampa.Listener && typeof Lampa.Listener.follow === 'function' && (window.jQuery || window.$))) return false;
+  booted = true;
+  healHide();
+  try { Lampa.Listener.follow('menu', onMenu); } catch (e) {}
+  try {
+   Lampa.Listener.follow('app', function (e) {
+    if (e && e.type === 'ready') { healHide(); setTimeout(guard, 350); }
+   });
+  } catch (e) {}
+  try { setInterval(guard, 1500); } catch (e) {}
+  log('early hook ready');
+  return true;
+ }
+
+ var tries = 0;
+ (function wait() {
+  if (boot()) return;
+  if (++tries > 1200) return;
+  setTimeout(wait, 50);
+ })();
+})();
