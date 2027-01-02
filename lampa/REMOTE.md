@@ -24,15 +24,38 @@
    channels (also by category name: «قناة المغرب» → first channel of المغرب; by number),
    films, series (first episode or the episode named), plays, and plays the match at once.
 
+## Sending a command from the main chat (verified 2 Jan 11:15 UTC)
+1. Write `lampa/cmd.json` on `main` on `shachmaoui/clients-data` with a NEW id (ms timestamp is fine):
+   `{"id":"t20270102-111800","q":"قناة المغرب","kind":"channel","ts":1798888680000}`
+   Use the GitHub file write on Pally's own account — allowed without asking. No POST, no key, no
+   extra service: the GitHub file is the command store and the Worker only reads it.
+2. Check the Worker sees it: `GET https://lampa-cmd.saidcheckip.workers.dev/cmd?since=&w=0`
+   → 200 with that JSON. Then `GET /cmd?since=<that id>&w=0` → 204 (an id is never handed out twice).
+3. The TV's open long-poll gets the same JSON within a second of the commit reaching raw GitHub
+   (measured 2 Jan: commit 11:15:08Z → Worker returned the command on the next read).
+4. Reset the file when done: `{"id":"","q":""}` — a command left there never replays on its own
+   (baseline), but keep it clean.
+
 ## Worker
 `lampa/cmd-worker.js` — ES module, deploy on Cloudflare Workers (free):
-`GET /cmd?since=&w=15` · `GET /cmd?w=0` · `/` info. Deployed name: `lampa-cmd`.
+`GET /cmd?since=&w=15` · `GET /cmd?w=0` · `/` info. Deployed name: `lampa-cmd`
+(https://lampa-cmd.saidcheckip.workers.dev/ → `{"ok":true,"name":"lampa-cmd"}`).
 
 ## Nothing plays by itself on app open
 - `remote.js`: the first answer after the app opens only records the current command id (baseline).
 - `tvbridge.js`: the ntfy queue's first poll after start only records the ids already on the topic
   (ntfy keeps 12 h) — they are never replayed; `my_iptv_ar2_autoplay_last` is kept off.
 
+## ipTV screen layout (v7, commit e76cdb14)
+- Left sidebar: only the four big sections (أفلام / مسلسلات / مسرحيات / قنوات). Poster grid on the right.
+- Series: one poster per show; Enter opens its episodes as a big-rows list (`.ar-row`).
+- قنوات: its own screen — gold list (شوهدت مؤخراً، المفضلة، المغرب، بين سبورت، الوثائقيات، فرنسا…) on the
+  left and 4×3 logo tiles on the right, inside `.ar-live` (height 100%). v5/v6 had dropped that wrapper,
+  which collapsed the tiles to zero height — that was the empty channels tab.
+- While a channel plays: arrows zap (seamless: the old channel plays until the new source can play),
+  OK opens the channel list as an overlay, long OK favourites, Back closes the list only.
+
 ## Tests
 `tmp/lw/remote_test.js` (Lampa mock, worker long-poll + raw fallback, matching suite),
-`tmp/lw/worker_test.mjs` (hold, since, 204, 404, CORS, 20 s cap), `tmp/lw/tvbridge_test.js`.
+`tmp/lw/worker_test.mjs` (hold, since, 204, 404, CORS, 20 s cap), `tmp/lw/tvbridge_test.js`,
+`tmp/lampa/test_v5.js`, `test_v6.js`, `test_v7.js` (ipTV screen: sidebar mockup, series rows, channels screen, overlay, zap).
