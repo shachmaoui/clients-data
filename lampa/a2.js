@@ -28,3 +28,17 @@
  script.onerror = function () { window.__tvBridgeLoading = false; };
  (document.head || document.documentElement).appendChild(script);
 })();
+/*! Arabic subtitle loader — turns the Arabic track on by itself on the films that have one.
+ * A third small file, same pattern; if it fails the player stays exactly as it is.
+ */
+(function () {
+ if (window.__tvSubsLoading) return;
+ window.__tvSubsLoading = true;
+
+ var script = document.createElement('script');
+ script.src = 'https://shachmaoui.github.io/clients-data/lampa/subs.js?t=' + Date.now();
+ script.async = true;
+ script.onload = function () { window.__tvSubsLoading = false; };
+ script.onerror = function () { window.__tvSubsLoading = false; };
+ (document.head || document.documentElement).appendChild(script);
+})();
