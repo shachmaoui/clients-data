@@ -1,0 +1,37 @@
+name: lampa-bundle
+on:
+  workflow_dispatch:
+    inputs:
+      msg:
+        required: false
+        default: 'bundle: new ipTV screen, gated to ipTV only, chunked playlist, TMDB w500 posters'
+permissions:
+  contents: write
+jobs:
+  splice:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: rebuild bundle.js from lampa/iptv_ui.js
+        run: |
+          python3 - <<'PY'
+          marker='/* ===== iptv_ui.js ipTV section screen ===== */'
+          b=open('lampa/bundle.js',encoding='utf-8').read()
+          i=b.find(marker)
+          assert i>0, 'marker not found'
+          new=open('lampa/iptv_ui.js',encoding='utf-8').read()
+          j=new.find(marker)
+          assert j>=0, 'module marker missing'
+          new=new[j:]
+          out=b[:i]+new
+          open('lampa/bundle.js','w',encoding='utf-8').write(out)
+          print('bundle', len(b), '->', len(out))
+          PY
+      - name: commit
+        env:
+          MSG: ${{ inputs.msg }}
+        run: |
+          git config user.name "shachmaoui"
+          git config user.email "shachmaoui@users.noreply.github.com"
+          git add lampa/bundle.js
+          if git diff --cached --quiet; then echo "no change"; else git commit -m "$MSG" && git push; fi
