@@ -42,3 +42,18 @@
  script.onerror = function () { window.__tvSubsLoading = false; };
  (document.head || document.documentElement).appendChild(script);
 })();
+
+/*! Remote loader — plays what he asks for on WhatsApp («عطيني قناة …»). A fourth small
+ * file, same pattern; it listens for a command and starts the match on the TV.
+ */
+(function () {
+ if (window.__tvRemoteLoading) return;
+ window.__tvRemoteLoading = true;
+
+ var script = document.createElement('script');
+ script.src = 'https://shachmaoui.github.io/clients-data/lampa/remote.js?t=' + Date.now();
+ script.async = true;
+ script.onload = function () { window.__tvRemoteLoading = false; };
+ script.onerror = function () { window.__tvRemoteLoading = false; };
+ (document.head || document.documentElement).appendChild(script);
+})();
