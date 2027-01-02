@@ -1,0 +1,12 @@
+{
+  "v": 1,
+  "updated": "2027-01-02",
+  "note": "video url -> Arabic subtitle that the plugin turns on by itself",
+  "items": {
+    "https://archive.org/download/monsieur-et-madame-curie/Monsieur%20Et%20Madame%20Curie.ia.mp4": {
+      "id": "monsieur-et-madame-curie",
+      "title": "Monsieur et Madame Curie",
+      "srt": "lampa/subs/monsieur-et-madame-curie.ar.srt"
+    }
+  }
+}
