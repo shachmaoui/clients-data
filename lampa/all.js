@@ -6396,3 +6396,129 @@
         });
     } catch (e) {}
 }();
+
+;
+/* ===== ui_big_search.js big posters and search ===== */
+/*!
+ * Bigger posters and an obvious search.
+ * Cards get large covers with bigger titles, TMDB posters are requested at a
+ * large size, and a search icon sits in the header that opens Lampa's own
+ * search with the on-screen keyboard, looking titles up in Arabic.
+ */
+!function () {
+    'use strict';
+
+    if (!window.Lampa || window.__arBigCards) return;
+    window.__arBigCards = true;
+
+    /* --- 1. large covers --- */
+    function css() {
+        var style = document.getElementById('ar-big-cards');
+        if (style) return;
+        style = document.createElement('style');
+        style.id = 'ar-big-cards';
+        style.textContent = [
+            '.card{width:13.5vw !important;margin-right:0.9vw !important;}',
+            '.card__img{height:19.5vw !important;width:100% !important;object-fit:cover !important;}',
+            '.card__title{font-size:1.05em !important;line-height:1.3 !important;}',
+            '.card__age{font-size:0.85em !important;}',
+            '.category-full .card{width:13.5vw !important;}',
+            '.card-episode .card__imgbox .card__img{height:11vw !important;}'
+        ].join('\n');
+        document.head.appendChild(style);
+    }
+
+    /* --- 2. posters asked from TMDB at a large size --- */
+    function posters() {
+        try {
+            var size = String(Lampa.Storage.field('poster_size') || '');
+            var big = ['w500', 'w780', 'original'];
+            if (big.indexOf(size) < 0) Lampa.Storage.set('poster_size', 'w500');
+        } catch (e) {}
+    }
+
+    /* --- 3. Arabic titles and an obvious way into the search --- */
+    function language() {
+        try {
+            var lang = String(Lampa.Storage.field('language') || '');
+            var tmdb = String(Lampa.Storage.field('tmdb_lang') || '');
+            if ((lang === 'ar' || !lang) && tmdb !== 'ar') Lampa.Storage.set('tmdb_lang', 'ar');
+        } catch (e) {}
+    }
+
+    function searchIcon() {
+        try {
+            if (!Lampa.Head || !Lampa.Head.addIcon) return;
+            if (document.querySelector('.head__action-ar-search')) return;
+            var svg = '<svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2">'
+                + '<circle cx="10.5" cy="10.5" r="6.5"></circle><line x1="15.5" y1="15.5" x2="21" y2="21"></line></svg>';
+            var icon = Lampa.Head.addIcon(svg, function () {
+                try { Lampa.Search.open(); } catch (e) {
+                    try { Lampa.Controller.toggle('search'); } catch (e2) {}
+                }
+            });
+            if (icon && icon.addClass) icon.addClass('head__action-ar-search');
+            else if (icon && icon.classList) icon.classList.add('head__action-ar-search');
+        } catch (e) {}
+    }
+
+    function apply() { css(); posters(); language(); searchIcon(); }
+
+    apply();
+    try { document.addEventListener('DOMContentLoaded', apply); } catch (e) {}
+    try {
+        window.Lampa.Listener.follow('app', function (e) {
+            if (e && (e.type === 'ready' || e.type === 'start')) setTimeout(apply, 500);
+        });
+    } catch (e) {}
+    setInterval(searchIcon, 3000);
+}();
+
+;
+/* ===== ui_rows.js big rows for lists ===== */
+/*!
+ * Big rows everywhere: search results and category lists read as one row per
+ * item — a number, a large logo and a large name — sized for a TV seen from
+ * the sofa rather than a phone screen.
+ */
+!function () {
+    'use strict';
+
+    if (!window.Lampa || window.__arRows) return;
+    window.__arRows = true;
+
+    function css() {
+        if (document.getElementById('ar-big-rows')) return;
+        var style = document.createElement('style');
+        style.id = 'ar-big-rows';
+        style.textContent = [
+            '.category-full{counter-reset:arcard;}',
+            '.category-full .card,.search .card{display:flex !important;align-items:center !important;',
+            '  width:96vw !important;max-width:96vw !important;height:12.5vh !important;',
+            '  margin:0.5vh 0 !important;padding:0 1.2vw !important;',
+            '  background:rgba(255,255,255,0.07) !important;border-radius:0.4em !important;',
+            '  counter-increment:arcard;}',
+            '.category-full .card__view,.search .card__view{width:9vw !important;height:9.5vh !important;',
+            '  min-width:9vw !important;margin:0 1.4vw 0 0 !important;}',
+            '.category-full .card__img,.search .card__img{width:100% !important;height:100% !important;',
+            '  object-fit:contain !important;}',
+            '.category-full .card__title,.search .card__title{font-size:1.5em !important;font-weight:600 !important;',
+            '  line-height:1.2 !important;}',
+            '.category-full .card__title::before{content:counter(arcard) ".   ";color:rgba(255,255,255,0.55);}',
+            '.category-full .card__age,.search .card__age{font-size:1em !important;}',
+            '.category-full .card__dscr,.search .card__dscr{font-size:1.05em !important;}',
+            '/* the same row shape inside the iptv channel list */',
+            '.tvp .tvp-list .tvp-item{min-height:11vh !important;}',
+            '.tvp .tvp-list .tvp-item__name{font-size:1.35em !important;}'
+        ].join('\n');
+        document.head.appendChild(style);
+    }
+
+    css();
+    try { document.addEventListener('DOMContentLoaded', css); } catch (e) {}
+    try {
+        window.Lampa.Listener.follow('app', function (e) {
+            if (e && (e.type === 'ready' || e.type === 'start')) setTimeout(css, 400);
+        });
+    } catch (e) {}
+}();
