@@ -507,7 +507,8 @@
     /* ---------- data ---------- */
     var D = {
         items: null, loading: false, error: '', prog: 0, list: [], listKey: '',
-        chCatalog: null, chMap: {}, chGroups: null, chStage: 0, chProg: 0
+        chCatalog: null, chMap: {}, chGroups: null, chStage: 0, chProg: 0,
+        dead: null, extra: null, healthStage: 0, chRaw: null
     };
     var S = {
         tab: 'films', cat: '', zone: 'tabs', ti: 0, ci: 0, gi: 0, first: 0,
@@ -525,6 +526,8 @@
     var TCOLS = 4, TROWS = 3, CAT_ROWS = 6, CHIP_ROWS = 6;
     var RECENT_MAX = 30, FAV_MAX = 200;
     var K_RECENT = 'ar_iptv_recents_v1', K_FAV = 'ar_iptv_favs_v1';
+    var HEALTH_URL = 'https://raw.githubusercontent.com/shachmaoui/clients-data/main/lampa/channels-health.json';
+    var EXTRA_URL = 'https://raw.githubusercontent.com/shachmaoui/clients-data/main/lampa/extra-channels.json';
 
     var catCache = {};
     function categoriesFor(tab) {
@@ -655,9 +658,57 @@
         return out;
     }
 
+    /* the daily probe (lampa-health workflow): dead source urls + extra working channels */
+    function loadHealthFiles() {
+        if (D.healthStage !== 0) return;
+        D.healthStage = 1;
+        var pending = 2;
+        function one() {
+            pending--;
+            if (pending > 0) return;
+            D.healthStage = 2;
+            if (D.chRaw) finalizeChannels(D.chRaw[0], D.chRaw[1]);
+        }
+        fetchText(HEALTH_URL, function (t) {
+            try {
+                var j = JSON.parse(t);
+                if (j && j.dead && j.dead.length) D.dead = j.dead;
+            } catch (e) {}
+            one();
+        }, one, 15000);
+        fetchText(EXTRA_URL, function (t) {
+            try {
+                var j = JSON.parse(t);
+                if (j && j.items && j.items.length) D.extra = j.items;
+            } catch (e) {}
+            one();
+        }, one, 15000);
+    }
+
     function finalizeChannels(extraRaw, baseRaw) {
-        var cat = composeChannels(extraRaw, baseRaw);
-        var map = {}, i;
+        D.chRaw = [extraRaw, baseRaw];
+        loadHealthFiles();
+        var allExtra = (extraRaw || []).slice();
+        if (D.extra && D.extra.length) allExtra = allExtra.concat(D.extra);
+        var cat = composeChannels(allExtra, baseRaw);
+        var map = {}, i, j;
+        if (D.dead && D.dead.length) {
+            var deadMap = {};
+            for (i = 0; i < D.dead.length; i++) deadMap[D.dead[i]] = 1;
+            var alive = [];
+            for (i = 0; i < cat.length; i++) {
+                var ch = cat[i];
+                if (ch.src && ch.src.length) {
+                    var keep = [];
+                    for (j = 0; j < ch.src.length; j++) if (!deadMap[ch.src[j]]) keep.push(ch.src[j]);
+                    if (!keep.length) continue;      /* every source probed dead → hidden */
+                    ch.src = keep;
+                }
+                ch.num = alive.length + 1;
+                alive.push(ch);
+            }
+            if (alive.length) cat = alive;          /* never empty the list on a bad probe */
+        }
         for (i = 0; i < cat.length; i++) map[cat[i].k] = cat[i];
         D.chCatalog = cat;
         D.chMap = map;
