@@ -6812,6 +6812,36 @@
         } catch (e) {}
     }
 
+    var homeForced = false;
+
+    /* Lampa must open on its own home. If the app comes up inside ipTV, replace it
+       with Lampa's own home activity once; if the home does not paint, put the
+       previous screen back so he is never left blank. */
+    function forceHome() {
+        if (homeForced) return;
+        try {
+            var active = Lampa.Activity.active && Lampa.Activity.active();
+            if (!active || !active.component || IPTV.indexOf(active.component) < 0) return;
+            homeForced = true;
+            var previous = { component: active.component, url: active.url, title: active.title, page: active.page, id: active.id };
+            var home = {
+                component: 'main',
+                url: '',
+                page: 1,
+                title: (Lampa.Lang && Lampa.Lang.translate) ? Lampa.Lang.translate('title_main') : ''
+            };
+            var done = false;
+            try { if (Lampa.Activity.replace) { Lampa.Activity.replace(home); done = true; } } catch (e) { done = false; }
+            if (!done) { try { Lampa.Activity.push(home); done = true; } catch (e) { done = false; } }
+            setTimeout(function () {
+                try {
+                    var now = Lampa.Activity.active && Lampa.Activity.active();
+                    if (now && now.component && IPTV.indexOf(now.component) >= 0) Lampa.Activity.push(previous);
+                } catch (e) {}
+            }, 2500);
+        } catch (e) {}
+    }
+
     function watch() {
         try {
             var active = Lampa.Activity.active && Lampa.Activity.active();
@@ -6845,5 +6875,6 @@
         });
     } catch (e) {}
 
+    try { setTimeout(forceHome, 900); } catch (e) {}
     setInterval(watch, 900);
 }();
