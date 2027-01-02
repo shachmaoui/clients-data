@@ -521,7 +521,7 @@
         { key: 'channels', title: 'قنوات' }
     ];
     var COLS = 3, GRID_ROWS = 2, LIST_ROWS = 7;
-    var TCOLS = 4, TROWS = 3, CAT_ROWS = 8;
+    var TCOLS = 4, TROWS = 3, CAT_ROWS = 6, CHIP_ROWS = 6;
     var RECENT_MAX = 30, FAV_MAX = 200;
     var K_RECENT = 'ar_iptv_recents_v1', K_FAV = 'ar_iptv_favs_v1';
 
@@ -561,6 +561,11 @@
     }
 
     function catLists(redraw) {
+        if (S.cat && D.items) {
+            var ccl = categoriesFor(S.tab), ci2, okCat = false;
+            for (ci2 = 0; ci2 < ccl.length; ci2++) if (ccl[ci2].g === S.cat) { okCat = true; break; }
+            if (!okCat) { S.cat = ''; S.ci = 0; }
+        }
         var key = S.tab + '|' + S.cat + '|' + (D.items ? D.items.length : 0);
         if (key === D.listKey && D.list) return;
         D.listKey = key;
@@ -591,7 +596,7 @@
                 if (!items.length) D.error = 'القائمة خاوية';
                 catCache = {};
                 catLists(false);
-                if (visible && S.zone === 'tabs' && !D.backArmed) S.zone = hasSide() ? 'chips' : 'grid';
+                if (visible && S.zone === 'tabs' && !D.backArmed) S.zone = (S.tab === 'channels') ? 'cats' : 'chips';
                 renderAll();
             }, function (p) {
                 D.prog = p;
@@ -841,12 +846,83 @@
         clearTimeout(PS.timer);
         notify('القناة ما خداماش');
     }
+    /* ---------- seamless zap: preload the next channel in a hidden video ----------
+       The current channel keeps playing while the new source loads; the moment it can
+       play (canplay), the player switches to it. A source that fails is skipped
+       silently and the next one is tried; if none of them work the old channel stays. */
+    var PLD = { v: null, timer: null, token: 0 };
+
+    function stopPreload() {
+        clearTimeout(PLD.timer); PLD.timer = null;
+        var v = PLD.v; PLD.v = null;
+        if (v) {
+            try { v.oncanplay = null; v.onloadeddata = null; v.onerror = null; v.src = ''; if (v.load) v.load(); } catch (e) {}
+            try { if (v.parentNode) v.parentNode.removeChild(v); } catch (e2) {}
+        }
+    }
+
+    function preloadChannel(ch, info, onAllFailed) {
+        info = (info === undefined ? null : info);
+        PLD.token++;
+        var token = PLD.token;
+        stopPreload();
+        if (!ch || !ch.src || !ch.src.length) return;
+        var idx = 0;
+
+        function finish() {
+            if (token !== PLD.token) return;
+            stopPreload();
+            PS.ch = ch;
+            PS.srcIdx = Math.max(0, idx - 1);
+            PS.active = true;
+            addRecent(ch);
+            openSource();
+            if (info && typeof info === 'object') showChannelInfo(ch);
+        }
+        function trySource() {
+            if (token !== PLD.token) return;
+            stopPreload();
+            if (idx >= ch.src.length) { notify('القناة ما خداماش'); if (typeof onAllFailed === 'function') onAllFailed(); return; }
+            var url = ch.src[idx++];
+            var v = null, done = false;
+            try { v = document.createElement('video'); } catch (e) {}
+            if (!v) { finish(); return; }
+            PLD.v = v;
+            function good() { if (done || token !== PLD.token) return; done = true; finish(); }
+            function bad() { if (done || token !== PLD.token) return; done = true; stopPreload(); trySource(); }
+            try {
+                v.muted = true;
+                v.preload = 'auto';
+                try { v.setAttribute('playsinline', ''); } catch (e0) {}
+                v.style.cssText = 'position:absolute;left:-20px;top:-20px;width:2px;height:2px;opacity:0;pointer-events:none;';
+                try { document.body.appendChild(v); } catch (e1) {}
+                v.oncanplay = good;
+                v.onloadeddata = good;
+                v.onerror = bad;
+                v.src = url;
+                try { if (v.load) v.load(); } catch (e2) {}
+                PLD.timer = setTimeout(function () { if (!done && token === PLD.token) bad(); }, 4500);
+            } catch (e3) { bad(); }
+        }
+        trySource();
+    }
+
     function zap(dir) {
         if (!PS.active || !PS.list.length) return;
+        var oldPos = PS.pos, oldCh = PS.ch, oldPayload = PS.payload;
         PS.pos = ((PS.pos + dir) % PS.list.length + PS.list.length) % PS.list.length;
         PS.dir = dir;
-        startChannel();
-        showChannelInfo(PS.ch);
+        var ch = PS.list[PS.pos];
+        PS.ch = ch;
+        PS.payload = { name: ch.t, title: ch.t, url: (ch.src && ch.src[0]) || '', group: ch.g, logo: ch.l, iptv: true, tv: true };
+        /* the name and number on the player's panel change at once */
+        syncChannelPanel(dir);
+        showChannelInfo(ch);
+        /* the old channel keeps playing until the new source can play; nothing works → stay */
+        preloadChannel(ch, null, function () {
+            PS.pos = oldPos; PS.ch = oldCh; PS.payload = oldPayload;
+            try { syncChannelPanel(0); } catch (e0) {}
+        });
     }
     function showChannelInfo(ch) {
         if (!ch) return;
@@ -859,6 +935,8 @@
         notify(on ? 'أُضيف إلى المفضلة' : 'أُزيل من المفضلة');
     }
     function endPlayback() {
+        PLD.token++;
+        stopPreload();
         if (!PS.active) return;
         PS.active = false; PS.open = false;
         clearTimeout(PS.timer);
@@ -877,21 +955,22 @@
             '#ar-iptv{position:fixed;top:0;left:0;right:0;bottom:0;z-index:2147483000;background:#0a0f1d;color:#fff;',
             '  direction:rtl;font-family:Tahoma,Arial,"Segoe UI",sans-serif;display:flex;flex-direction:column;font-size:1.8vh;}',
             '#ar-iptv *{box-sizing:border-box;}',
-            '#ar-iptv .ar-top{display:flex;align-items:center;height:11vh;padding:0 1.6vw;flex:none;}',
+            '#ar-iptv .ar-top{display:flex;align-items:center;height:7vh;padding:0 1.6vw;flex:none;}',
             '#ar-iptv .ar-tabs{display:flex;flex:1;align-items:center;height:100%;justify-content:flex-start;}',
             '#ar-iptv .ar-brand{font-size:1.3em;font-weight:700;color:#93a6c8;white-space:nowrap;margin-right:1vw;flex:none;}',
             '#ar-iptv .ar-brand i{display:inline-block;width:1.9vh;height:1.9vh;border-radius:.4vh;background:#3b82f6;',
             '  vertical-align:middle;margin-left:.5vw;}',
-            '#ar-iptv .ar-tab{font-size:2.15em;font-weight:700;padding:1.2vh 2.1vw;margin-left:1vw;border-radius:999px;background:#131c33;',
-            '  border:4px solid transparent;white-space:nowrap;cursor:pointer;line-height:1.2;}',
-            '#ar-iptv .ar-tab.on{background:#1d3a8f;border-color:#4c7dff;}',
-            '#ar-iptv .ar-tab.focus{border-color:#fff;background:#2c4fc0;box-shadow:0 0 0 4px rgba(76,125,255,.55);}',
+            '#ar-iptv .ar-sec-row{display:flex;align-items:center;height:8.6vh;margin-bottom:.7vh;padding:0 1vw;font-size:2.05em;font-weight:800;',
+            '  border-radius:.55em;background:#1a2540;border:3px solid transparent;white-space:nowrap;cursor:pointer;color:#e7edf9;line-height:1.2;}',
+            '#ar-iptv .ar-sec-row.on{background:#1d3a8f;border-color:#4c7dff;color:#fff;}',
+            '#ar-iptv .ar-sec-row.focus{border-color:#fff;background:#2c4fc0;box-shadow:0 0 0 4px rgba(76,125,255,.55);}',
+            '#ar-iptv .ar-sep{height:2px;background:rgba(150,170,210,.25);margin:.4vh .6vw .8vh;flex:none;}',
             '#ar-iptv .ar-main{flex:1;min-height:0;display:flex;direction:ltr;}',
-            '#ar-iptv .ar-side{width:25vw;flex:none;display:flex;flex-direction:column;direction:rtl;padding:0 .4vw 1vh .3vw;overflow:hidden;}',
+            '#ar-iptv .ar-side{width:26vw;flex:none;display:flex;flex-direction:column;direction:rtl;padding:0 .4vw 0 .3vw;overflow:hidden;}',
             '#ar-iptv .ar-side-title{font-size:1.85em;font-weight:700;padding:.1vh .9vw .9vh;flex:none;color:#fff;}',
             '#ar-iptv .ar-side-list{flex:1;overflow:hidden;}',
-            '#ar-iptv .ar-side-row{display:flex;align-items:center;justify-content:space-between;height:8.6vh;margin-bottom:.9vh;',
-            '  padding:0 1vw;font-size:1.85em;font-weight:700;border-radius:.55em;background:#121a2d;border:3px solid transparent;',
+            '#ar-iptv .ar-side-row{display:flex;align-items:center;justify-content:space-between;height:7.1vh;margin-bottom:.55vh;',
+            '  padding:0 1vw;font-size:1.6em;font-weight:700;border-radius:.55em;background:#121a2d;border:3px solid transparent;',
             '  white-space:nowrap;cursor:pointer;color:#c8d2e8;line-height:1.2;}',
             '#ar-iptv .ar-side-row.sel{background:#16233f;color:#fff;}',
             '#ar-iptv .ar-side-row.focus{border-color:#fff;color:#fff;background:#1d3a8f;box-shadow:0 0 0 4px rgba(76,125,255,.55);}',
@@ -900,7 +979,7 @@
             '#ar-iptv .ar-side-row.focus .ar-side-count{color:#dbe6ff;}',
             '#ar-iptv .ar-body{flex:1;min-width:0;overflow:hidden;padding:0.4vh .8vw 1vh .8vw;position:relative;}',
             '#ar-iptv .ar-grid{display:flex;flex-wrap:wrap;align-content:flex-start;width:100%;}',
-            '#ar-iptv .ar-card{width:23vw;margin:0 .6vw 2vh .6vw;cursor:pointer;}',
+            '#ar-iptv .ar-card{width:22.6vw;margin:0 .55vw 2vh .55vw;cursor:pointer;}',
             '#ar-iptv .ar-poster{position:relative;width:100%;height:29vh;border-radius:1em;overflow:hidden;',
             '  background:#111a2c;border:4px solid transparent;}',
             '#ar-iptv .ar-poster img{position:absolute;top:0;left:0;width:100%;height:100%;object-fit:cover;display:block;}',
@@ -930,8 +1009,8 @@
             '#ar-iptv .ar-cats{width:30vw;flex:none;display:flex;flex-direction:column;direction:rtl;overflow:hidden;padding:0 .5vw;}',
             '#ar-iptv .ar-cats-title{font-size:1.9em;font-weight:700;padding:.1vh .9vw 1vh;flex:none;color:#fff;}',
             '#ar-iptv .ar-cats-list{flex:1;overflow:hidden;}',
-            '#ar-iptv .ar-cat-row{display:flex;align-items:center;justify-content:space-between;height:9.4vh;padding:0 1vw;',
-            '  font-size:1.8em;font-weight:700;color:#ffcf40;border-bottom:1px solid rgba(255,207,64,.22);border-radius:.5em;cursor:pointer;line-height:1.2;}',
+            '#ar-iptv .ar-cat-row{display:flex;align-items:center;justify-content:space-between;height:7.1vh;margin-bottom:.5vh;padding:0 1vw;',
+            '  font-size:1.55em;font-weight:700;color:#ffcf40;border-bottom:1px solid rgba(255,207,64,.22);border-radius:.5em;cursor:pointer;line-height:1.2;}',
             '#ar-iptv .ar-cat-row.sel{background:#2a2210;}',
             '#ar-iptv .ar-cat-row.focus{background:#3d3113;border:3px solid #fff;}',
             '#ar-iptv .ar-cat-name{flex:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-weight:700;color:#ffcf40;}',
@@ -940,7 +1019,7 @@
             '#ar-iptv .ar-cat-row.focus .ar-cat-count{color:#ffe28a;}',
             '#ar-iptv .ar-chans{flex:1;min-width:0;direction:rtl;overflow:hidden;display:flex;flex-direction:column;padding-right:.8vw;}',
             '#ar-iptv .ar-tiles{display:flex;flex-wrap:wrap;align-content:flex-start;flex:1;overflow:hidden;}',
-            '#ar-iptv .ar-tile{width:15.6vw;margin:0 .55vw 1.3vh;background:#111a2d;border:4px solid transparent;border-radius:.9em;',
+            '#ar-iptv .ar-tile{width:16.4vw;margin:0 .55vw 1.3vh;background:#111a2d;border:4px solid transparent;border-radius:.9em;',
             '  padding:.7vh .45vw .5vh;cursor:pointer;position:relative;flex:none;}',
             '#ar-iptv .ar-tile.focus{border-color:#fff;background:#1b2c58;box-shadow:0 0 0 4px #3b82f6;}',
             '#ar-iptv .ar-tilelogo{position:relative;width:100%;height:20.5vh;background:#0b1425;border-radius:.5em;overflow:hidden;',
@@ -966,8 +1045,6 @@
         injectStyle();
         root = el('div'); root.id = 'ar-iptv';
         var top = el('div', 'ar-top');
-        tabsBox = el('div', 'ar-tabs');
-        top.appendChild(tabsBox);
         var brand = el('div', 'ar-brand'); brand.innerHTML = '<i></i>سعيد تيفي';
         top.appendChild(brand);
         root.appendChild(top);
@@ -978,45 +1055,84 @@
         main.appendChild(bodyBox);
         root.appendChild(main);
         document.body.appendChild(root);
-        paintTabs();
     }
 
-    function paintTabs() {
-        if (!tabsBox) return;
-        tabsBox.innerHTML = '';
-        for (var i = 0; i < TABS.length; i++) {
-            var t = el('div', 'ar-tab' + (TABS[i].key === S.tab ? ' on' : '') + (S.zone === 'tabs' && i === S.ti ? ' focus' : ''), TABS[i].title);
-            t.setAttribute('data-t', String(i));
-            t.onclick = function () { var n = parseInt(this.getAttribute('data-t'), 10); pickTab(n); };
-            tabsBox.appendChild(t);
+    function paintTabs() {}
+
+    /* the left sidebar: the four sections on top (big), then the category list of the
+       chosen section (or the channel list: watched/favourites/categories) */
+    function sideFilterRows() {
+        var cats = categoriesFor(S.tab);
+        var counts = {}, total = 0, items = D.items || [], i;
+        for (i = 0; i < items.length; i++) {
+            if (items[i].sec !== S.tab) continue;
+            counts[items[i].g] = (counts[items[i].g] || 0) + 1;
+            total++;
         }
+        var rows = [{ group: '', label: 'الكل', count: total }];
+        for (i = 0; i < cats.length; i++) rows.push({ group: cats[i].g, label: cats[i].label, count: counts[cats[i].g] || 0 });
+        return rows;
     }
 
     function paintSide() {
         if (!sideBox) return;
         sideBox.innerHTML = '';
-        if (!D.items || S.tab === 'channels' || !hasSide()) { sideBox.style.display = 'none'; return; }
         sideBox.style.display = 'flex';
-        sideBox.appendChild(el('div', 'ar-side-title', 'التصنيفات'));
-        var listBox = el('div', 'ar-side-list');
-        sideBox.appendChild(listBox);
-        var cats = categoriesFor(S.tab);
-        var counts = {}, items = D.items || [], i;
-        for (i = 0; i < items.length; i++) {
-            if (items[i].sec !== S.tab) continue;
-            counts[items[i].g] = (counts[items[i].g] || 0) + 1;
+        var i;
+        for (i = 0; i < TABS.length; i++) {
+            (function (idx) {
+                var row = el('div', 'ar-sec-row' + (TABS[idx].key === S.tab ? ' on' : '') + (S.zone === 'tabs' && idx === S.ti ? ' focus' : ''), TABS[idx].title);
+                row.setAttribute('data-t', String(idx));
+                row.onclick = function () {
+                    pickTab(idx);
+                    S.zone = (TABS[idx].key === 'channels') ? 'cats' : 'chips';
+                    renderAll();
+                };
+                sideBox.appendChild(row);
+            })(i);
         }
-        var rows = [{ group: '', label: 'الكل', count: 0 }];
-        for (i = 0; i < cats.length; i++) rows.push({ group: cats[i].g, label: cats[i].label, count: counts[cats[i].g] || 0 });
-        for (i = 0; i < rows.length; i++) {
+        sideBox.appendChild(el('div', 'ar-sep'));
+        if (!D.items) return;
+        if (S.tab === 'channels') {
+            if (!D.chCatalog) return;
+            var entries = sideEntries();
+            if (S.selIdx < 0 || S.selIdx >= entries.length) S.selIdx = entries.length > 2 ? 2 : 0;
+            if (S.cfirst > S.selIdx) S.cfirst = S.selIdx;
+            if (S.selIdx >= S.cfirst + CAT_ROWS) S.cfirst = S.selIdx - CAT_ROWS + 1;
+            if (S.cfirst < 0) S.cfirst = 0;
+            var endC = Math.min(entries.length, S.cfirst + CAT_ROWS);
+            for (i = S.cfirst; i < endC; i++) {
+                (function (idx) {
+                    var e = entries[idx];
+                    var row = el('div', 'ar-cat-row' + (idx === S.selIdx ? ' sel' : '') + (S.zone === 'cats' && idx === S.selIdx ? ' focus' : ''));
+                    row.setAttribute('data-c', String(idx));
+                    row.appendChild(el('span', 'ar-cat-name', e.label));
+                    row.appendChild(el('span', 'ar-cat-count', String(e.count)));
+                    row.onclick = function () {
+                        if (S.selIdx !== idx) { S.selIdx = idx; S.gi = 0; S.tfirst = 0; S.tileKey = ''; }
+                        S.zone = 'tiles';
+                        renderAll();
+                    };
+                    sideBox.appendChild(row);
+                })(i);
+            }
+            return;
+        }
+        var rows = sideFilterRows();
+        if (S.ci < 0 || S.ci >= rows.length) S.ci = 0;
+        if (S.cfirst > S.ci) S.cfirst = S.ci;
+        if (S.ci >= S.cfirst + CHIP_ROWS) S.cfirst = S.ci - CHIP_ROWS + 1;
+        if (S.cfirst < 0) S.cfirst = 0;
+        var endF = Math.min(rows.length, S.cfirst + CHIP_ROWS);
+        for (i = S.cfirst; i < endF; i++) {
             (function (idx) {
                 var r = rows[idx];
                 var row = el('div', 'ar-side-row' + (S.cat === r.group ? ' sel' : '') + (S.zone === 'chips' && idx === S.ci ? ' focus' : ''));
                 row.setAttribute('data-c', String(idx));
                 row.appendChild(el('span', 'ar-side-name', r.label));
-                if (r.group) row.appendChild(el('span', 'ar-side-count', String(r.count)));
+                row.appendChild(el('span', 'ar-side-count', String(r.count)));
                 row.onclick = function () { pickChip(idx); };
-                listBox.appendChild(row);
+                sideBox.appendChild(row);
             })(i);
         }
     }
@@ -1064,15 +1180,8 @@
     /* ---------- channels tab rendering ---------- */
     function renderLive() {
         bodyBox.innerHTML = '';
-        var wrap = el('div', 'ar-live');
-        var cats = el('div', 'ar-cats');
-        cats.appendChild(el('div', 'ar-cats-title', 'القنوات'));
-        var listBox = el('div', 'ar-cats-list');
-        cats.appendChild(listBox);
-        wrap.appendChild(cats);
         var chans = el('div', 'ar-chans');
-        wrap.appendChild(chans);
-        bodyBox.appendChild(wrap);
+        bodyBox.appendChild(chans);
 
         if (!D.chCatalog) {
             ensureChannels();
@@ -1088,26 +1197,6 @@
 
         var entries = sideEntries();
         if (S.selIdx < 0 || S.selIdx >= entries.length) S.selIdx = entries.length > 2 ? 2 : 0;
-        if (S.cfirst > S.selIdx) S.cfirst = S.selIdx;
-        if (S.selIdx >= S.cfirst + CAT_ROWS) S.cfirst = S.selIdx - CAT_ROWS + 1;
-        if (S.cfirst < 0) S.cfirst = 0;
-        var endC = Math.min(entries.length, S.cfirst + CAT_ROWS);
-        for (var i = S.cfirst; i < endC; i++) {
-            (function (idx) {
-                var e = entries[idx];
-                var row = el('div', 'ar-cat-row' + (idx === S.selIdx ? ' sel' : '') + (S.zone === 'cats' && idx === S.selIdx ? ' focus' : ''));
-                row.setAttribute('data-c', String(idx));
-                row.appendChild(el('span', 'ar-cat-name', e.label));
-                row.appendChild(el('span', 'ar-cat-count', String(e.count)));
-                row.onclick = function () {
-                    if (S.selIdx !== idx) { S.selIdx = idx; S.gi = 0; S.tfirst = 0; S.tileKey = ''; }
-                    S.zone = 'tiles';
-                    renderAll();
-                };
-                listBox.appendChild(row);
-            })(i);
-        }
-
         var tiles = refreshTiles();
         if (!tiles.length) {
             var e2 = entries[S.selIdx];
@@ -1116,7 +1205,7 @@
             else if (e2 && e2.type === 'recent') msgB = 'ما شاهدتش حتى قناة بعد';
             var msg = el('div', 'ar-msg');
             msg.appendChild(el('b', '', msgB));
-            msg.appendChild(el('span', '', 'ضغطة طويلة على OK فقناة: زيدها للمفضلة'));
+            msg.appendChild(el('span', '', 'ضغطة طويلة على زر التشغيل فقناة: زيدها للمفضلة'));
             chans.appendChild(msg);
             return;
         }
@@ -1157,7 +1246,7 @@
             })(k);
         }
         chans.appendChild(grid);
-        chans.appendChild(el('div', 'ar-live-hint', 'OK: تشغيل · مطول OK: المفضلة · ◄►▲▼: تنقل'));
+        chans.appendChild(el('div', 'ar-live-hint', 'زر التشغيل: يشغّل · ضغطة طويلة: المفضلة · الأسهم: تنقل'));
     }
 
     function applyTileFocus() {
@@ -1280,16 +1369,17 @@
     }
 
     function enterFromTabs() {
+        var n = (S.ti >= 0 && S.ti < TABS.length) ? S.ti : tabsIndex();
+        if (TABS[n].key !== S.tab) pickTab(n);
+        S.ti = tabsIndex();
         if (S.tab === 'channels') {
             if (!D.chCatalog) { S.pendingCats = true; ensureChannels(); renderAll(); return; }
-            var entries = sideEntries();
-            if (S.selIdx < 0 || S.selIdx >= entries.length) S.selIdx = entries.length > 2 ? 2 : 0;
             S.zone = 'cats';
             renderAll();
             return;
         }
-        if (hasSide()) { S.zone = 'chips'; renderAll(); return; }
-        if (listLength()) { S.zone = 'grid'; S.gi = 0; S.first = 0; renderAll(); }
+        S.zone = 'chips';
+        renderAll();
     }
 
     function pickTab(n) {
@@ -1297,11 +1387,8 @@
         S.ti = n; S.tab = TABS[n].key;
         S.cat = ''; S.ci = 0; S.gi = 0; S.first = 0; S.view = 'grid'; S.eps = null;
         S.tfirst = 0; S.tileKey = '';
-        if (S.tab === 'channels') ensureChannels();
-        if (S.zone !== 'tabs') {
-            if (S.tab === 'channels') S.zone = 'cats';
-            else S.zone = hasSide() ? 'chips' : 'grid';
-        }
+        if (S.tab === 'channels') { ensureChannels(); S.selIdx = -1; S.cfirst = 0; }
+        if (S.zone !== 'tabs') S.zone = (S.tab === 'channels') ? 'cats' : 'chips';
         renderAll();
     }
     function pickChip(n) {
@@ -1312,7 +1399,7 @@
         renderAll();
     }
     function hasSide() {
-        return !!(D.items && S.tab !== 'channels' && categoriesFor(S.tab).length > 1);
+        return !!D.items;
     }
 
     function move(dir) {
@@ -1322,18 +1409,19 @@
         if (!D.items) return;
 
         if (S.zone === 'tabs') {
-            if (dir === 'left') pickTab((S.ti + 1) % TABS.length);
-            else if (dir === 'right') pickTab((S.ti + TABS.length - 1) % TABS.length);
-            else if (dir === 'down') enterFromTabs();
+            /* the four sections sit one under another in the left sidebar */
+            if (S.ti < 0 || S.ti >= TABS.length) S.ti = tabsIndex();
+            if (dir === 'down') { S.ti = (S.ti + 1) % TABS.length; renderAll(); }
+            else if (dir === 'up') { S.ti = (S.ti + TABS.length - 1) % TABS.length; renderAll(); }
+            else if (dir === 'right') { enterFromTabs(); }
             return;
         }
         if (S.zone === 'chips') {
-            var cats = categoriesFor(S.tab);
-            var max = cats.length; /* 0..max */
-            if (dir === 'down' && S.ci < max) { pickChip(S.ci + 1); }
+            var maxF = sideFilterRows().length - 1;
+            if (dir === 'down' && S.ci < maxF) { pickChip(S.ci + 1); }
             else if (dir === 'up') {
                 if (S.ci > 0) pickChip(S.ci - 1);
-                else { S.zone = 'tabs'; S.ti = Math.max(0, tabsIndex()); renderAll(); }
+                else { S.zone = 'tabs'; S.ti = tabsIndex(); renderAll(); }
             }
             else if (dir === 'right') {
                 if (listLength()) { S.zone = 'grid'; S.gi = 0; S.first = 0; renderAll(); }
@@ -1377,7 +1465,7 @@
                 if (col > 0) S.gi--;
             } else if (dir === 'up') {
                 if (S.gi >= TCOLS) S.gi -= TCOLS;
-                else { S.zone = 'tabs'; S.ti = tabsIndex(); renderAll(); return; }
+                else { S.zone = 'cats'; renderAll(); return; }
             } else if (dir === 'down') {
                 if (S.gi + TCOLS < n) S.gi += TCOLS;
             }
@@ -1404,12 +1492,12 @@
             var c = S.gi % COLS;
             if (dir === 'left') {
                 if (c < COLS - 1 && S.gi + 1 < len) S.gi++;
-                else if (hasSide()) { S.zone = 'chips'; renderAll(); return; }
+                else { S.zone = 'chips'; renderAll(); return; }
             }
             else if (dir === 'right') { if (c > 0) S.gi--; }
             else if (dir === 'up') {
                 if (S.gi >= COLS) S.gi -= COLS;
-                else { S.zone = 'tabs'; S.ti = tabsIndex(); renderAll(); return; }
+                else { S.zone = 'chips'; renderAll(); return; }
             } else if (dir === 'down') { if (S.gi + COLS < len) S.gi += COLS; }
             var pf = S.first;
             ensureVisible();
@@ -1497,10 +1585,8 @@
             S.view = 'grid'; S.zone = 'grid'; S.eps = null; S.gi = S.epsBack || 0; S.first = Math.floor(S.gi / COLS); renderAll();
             return;
         }
-        if (S.zone === 'chips' || S.zone === 'grid' || S.zone === 'list') {
-            S.zone = 'tabs'; S.ti = tabsIndex(); renderAll();
-            return;
-        }
+        if (S.zone === 'grid' || S.zone === 'list') { S.zone = 'chips'; renderAll(); return; }
+        if (S.zone === 'chips') { S.zone = 'tabs'; S.ti = tabsIndex(); renderAll(); return; }
         D.backArmed = true;
         hideOverlay();
         try { if (Lampa.Activity.backward) Lampa.Activity.backward(); } catch (e) {}
@@ -1546,7 +1632,7 @@
         ensureData();
         if (S.zone === 'tabs' && !D.backArmed) {
             if (S.tab === 'channels') S.zone = 'cats';
-            else if (D.items) S.zone = hasSide() ? 'chips' : 'grid';
+            else if (D.items) S.zone = 'chips';
         }
         if (S.tab === 'channels') ensureChannels();
         renderAll();
