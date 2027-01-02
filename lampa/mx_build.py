@@ -82,6 +82,38 @@ def fix_media(u, base):
     if u.startswith('data:'): return ''
     return urllib.parse.urljoin(base, u)
 
+def parallel_get(urls, workers=6, timeout=20):
+    out = [None] * len(urls)
+    def one(i):
+        try:
+            st, fin, b = get(urls[i], timeout)
+            out[i] = (st, fin, b)
+        except Exception:
+            out[i] = (0, urls[i], '')
+    with cf.ThreadPoolExecutor(max_workers=workers) as ex:
+        list(ex.map(one, range(len(urls))))
+    return out
+
+def crawl_pages(base, tpl, max_pages, kind, workers=6):
+    got = []
+    page = 1
+    while page <= max_pages:
+        batch = list(range(page, min(max_pages, page + workers - 1) + 1))
+        urls = [base + (tpl % n) for n in batch]
+        res = parallel_get(urls, workers, 20)
+        stop = False
+        for n, (st, _, b) in zip(batch, res):
+            if st != 200 or len(b) < 1500:
+                stop = True; break
+            its = parse_akwam(b, base, kind)
+            if not its:
+                stop = True; break
+            got.extend(its)
+            if n <= 2 or n % 20 == 0: print('akwam', kind, 'page', n, len(its))
+        if stop: break
+        page = batch[-1] + 1
+    return got
+
 # ---------- parsers ----------
 def parse_akwam(body, base, kind):
     out = []
@@ -294,15 +326,7 @@ def build():
     if st == 200 and len(body) > 1500:
         got = []
         for kind, tpl, pages in [('m', '/movies?page=%d', 300), ('s', '/series?page=%d', 200), ('p', '/shows?section=45&page=%d', 80)]:
-            empty = 0
-            for p in range(1, pages + 1):
-                u = base + (tpl % p if tpl.endswith('=%d') else tpl)
-                st2, _, b2 = get(u, 20)
-                if st2 != 200 or len(b2) < 1500: break
-                its = parse_akwam(b2, base, kind)
-                if not its: break
-                got.extend(its)
-                if p <= 3 or p % 20 == 0: print('akwam', kind, 'page', p, len(its))
+            got.extend(crawl_pages(base, tpl, pages, kind))
         add_items(sid, got, 9000)
         akwam_items = [x for x in all_items if x.get('s') == 'akwam']
     else:
@@ -311,33 +335,66 @@ def build():
     # direct streams: akwam watch pages need the page url which is not kept in the compact catalog
     stats['akwam_streams'] = 0
 
-    # ----- arabseed: category-driven WP REST crawl -----
+    # ----- arabseed: category-driven WP REST crawl (small fields + batched media lookup) -----
     base, sid = 'https://asd.bar', 'arabseed'
     cats = [
-        (34461, 'p', 200), (1220, 's', 2600), (29832, 's', 2500), (2, 's', 1800), (189, 's', 500), (8754, 's', 40),
+        (34461, 'p', 300), (1220, 's', 2600), (29832, 's', 2500), (2, 's', 1800), (189, 's', 500), (8754, 's', 40),
         (261, 's', 2300), (297, 's', 2600), (2660, 's', 1000),
         (1625, 'm', 300), (395, 'm', 1000), (1827, 'm', 150), (2062, 'm', 250), (15018, 'm', 30), (41159, 'm', 30),
         (42, 's', 2600), (14, 's', 2200), (65, 's', 1600)
     ]
     st, fin, body = get(base + '/', 15)
     if st == 200 and len(body) > 1500:
-        got = []
+        rows = []
         def one_cat(cid, kind, cap):
             out = []
             pages = (cap + 99) // 100
             for pg in range(1, pages + 1):
-                u = base + '/wp-json/wp/v2/posts?per_page=100&page=%d&_embed=1&categories=%d' % (pg, cid)
+                u = base + '/wp-json/wp/v2/posts?per_page=100&page=%d&_fields=link,title,featured_media&categories=%d' % (pg, cid)
                 st2, _, b2 = get(u, 30)
                 if st2 != 200 or not b2: break
                 try: arr = json.loads(b2)
                 except Exception: break
                 if not isinstance(arr, list) or not arr: break
-                out.extend(parse_wp_api(arr, base, kind))
+                for it in arr:
+                    link = it.get('link') or ''
+                    tt = it.get('title', {})
+                    title = tt.get('rendered', '') if isinstance(tt, dict) else str(tt or '')
+                    if link and title:
+                        out.append((kind, link, title, it.get('featured_media') or 0))
                 if len(arr) < 100: break
-            print('arabseed cat', cid, kind, 'got', len(out))
             return out
-        for cid, kind, cap in cats:
-            got.extend(one_cat(cid, kind, cap))
+        with cf.ThreadPoolExecutor(max_workers=4) as ex:
+            futs = {ex.submit(one_cat, cid, kind, cap): cid for cid, kind, cap in cats}
+            for fut in cf.as_completed(futs):
+                try: rows.extend(fut.result())
+                except Exception as e: print('arabseed cat fail', futs[fut], e)
+        print('arabseed rows', len(rows))
+        fm_ids = sorted(set(r[3] for r in rows if r[3]))
+        media_map = {}
+        for i in range(0, len(fm_ids), 100):
+            batch = fm_ids[i:i + 100]
+            u = base + '/wp-json/wp/v2/media?include=' + ','.join(str(x) for x in batch) + '&per_page=100&_fields=id,source_url'
+            st2, _, b2 = get(u, 30)
+            if st2 == 200 and b2:
+                try:
+                    for m in json.loads(b2):
+                        media_map[m.get('id')] = m.get('source_url') or ''
+                except Exception:
+                    pass
+        print('arabseed media', len(media_map))
+        got = []
+        for kind, link, title, fm in rows:
+            t2 = clean_title(title)
+            if not t2: continue
+            t2 = strip_type_word(t2, kind)
+            if kind == 's':
+                t3 = re.sub(r'\s*(الموسم\s*\S+(\s*\S+)?|الحلقة\s*\d+|الحلقه\s*\d+).*$', '', t2).strip()
+                if len(t3) >= 2: t2 = t3
+            if kind == 'p':
+                t3 = re.sub(r'\s*(الموسم\s*\S+|الحلقة\s*\d+).*$', '', t2).strip()
+                if len(t3) >= 2: t2 = t3
+            got.append({'t': t2, 'l': media_map.get(fm, ''), 'y': year_of(title), 'k': kind})
         add_items(sid, got, 24000)
     else:
         stats[sid] = 'home %s' % st; print(sid, stats[sid])
@@ -348,23 +405,27 @@ def build():
     if st == 200 and len(body) > 3000:
         root = fin if fin.endswith('/') else fin.rsplit('/', 1)[0] + '/'
         got = []
-        for kind, base_path, pages in [('m', 'movies', 120), ('s', 'series', 80)]:
-            for p in range(1, pages + 1):
-                if p == 1:
-                    urls = [urllib.parse.urljoin(root, base_path)]
-                else:
-                    urls = [urllib.parse.urljoin(root, '%s/page/%d/' % (base_path, p)),
-                            urllib.parse.urljoin(root, '%s?page=%d' % (base_path, p))]
-                its = []
-                for u in urls:
-                    st2, _, b2 = get(u, 15)
-                    if st2 == 200 and len(b2) > 3000:
-                        its = parse_generic(b2, root, kind)
-                        if its: break
-                if not its: break
-                got.extend(its)
-                if p <= 2 or p % 20 == 0: print('egybest', kind, 'page', p, len(its))
-        add_items(sid, got, 2500)
+        for kind, base_path, pages in [('m', 'movies', 150), ('s', 'series', 100)]:
+            page = 1
+            while page <= pages:
+                batch = list(range(page, min(pages, page + 5) + 1))
+                urls = []
+                for n in batch:
+                    if n == 1: urls.append(urllib.parse.urljoin(root, base_path))
+                    else: urls.append(urllib.parse.urljoin(root, '%s/page/%d/' % (base_path, n)))
+                res = parallel_get(urls, 6, 15)
+                stop = False
+                for n, (st2, _, b2) in zip(batch, res):
+                    if st2 != 200 or len(b2) <= 3000:
+                        stop = True; break
+                    its = parse_generic(b2, root, kind)
+                    if not its:
+                        stop = True; break
+                    got.extend(its)
+                    if n <= 2 or n % 20 == 0: print('egybest', kind, 'page', n, len(its))
+                if stop: break
+                page = batch[-1] + 1
+        add_items(sid, got, 3000)
     else:
         stats[sid] = 'home %s' % st; print(sid, stats[sid])
 
@@ -388,7 +449,7 @@ def build():
     t0 = time.time()
     before = len(all_items)
     print('poster check on', before, 'items...')
-    kept, dropped = filter_adult(all_items, workers=10)
+    kept, dropped = filter_adult(all_items, workers=12)
     all_items = kept
     stats['nsfw_dropped'] = dropped
     print('poster filter: removed', dropped, 'kept', len(all_items), 'in', round(time.time() - t0, 1), 's')
