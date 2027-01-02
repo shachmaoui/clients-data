@@ -1,0 +1,79 @@
+name: lampa-apply
+on:
+  workflow_dispatch:
+    inputs:
+      a:
+        required: false
+        default: ''
+      b:
+        required: false
+        default: ''
+      c:
+        required: false
+        default: ''
+      msg:
+        required: false
+        default: 'lampa: patch iptv_ui.js + rebuild bundle'
+permissions:
+  contents: write
+jobs:
+  apply:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: apply patch, splice bundle, commit
+        env:
+          A: ${{ inputs.a }}
+          B: ${{ inputs.b }}
+          C: ${{ inputs.c }}
+          MSG: ${{ inputs.msg }}
+        run: |
+          python3 - <<'PY'
+          import base64, gzip, re, os, traceback
+          ok = False
+          try:
+              b64 = (os.environ.get('A','') + os.environ.get('B','') + os.environ.get('C','')).strip()
+              raw = base64.b64decode(b64 + '=' * (-len(b64) % 4))
+              patch = gzip.decompress(raw).decode('utf-8')
+              src = open('lampa/iptv_ui.js', encoding='utf-8').read().split('\n')
+              lines = patch.split('\n')
+              res = []; src_idx = 0; i = 0; hunks = 0
+              while i < len(lines):
+                  l = lines[i]
+                  if not l.startswith('@@'):
+                      i += 1; continue
+                  m = re.match(r'^@@ -(\d+)(?:,\d+)? \+\d+(?:,\d+)? @@', l)
+                  a = int(m.group(1)) - 1
+                  res.extend(src[src_idx:a]); src_idx = a; i += 1; hunks += 1
+                  while i < len(lines) and not lines[i].startswith('@@') and not lines[i].startswith('--- '):
+                      ln = lines[i]
+                      if ln.startswith(' '):
+                          if src[src_idx] != ln[1:]: raise Exception('ctx mismatch near src line %d: %r vs %r' % (src_idx, src[src_idx][:80], ln[1:81]))
+                          res.append(src[src_idx]); src_idx += 1
+                      elif ln.startswith('-'):
+                          if src[src_idx] != ln[1:]: raise Exception('del mismatch near src line %d: %r vs %r' % (src_idx, src[src_idx][:80], ln[1:81]))
+                          src_idx += 1
+                      elif ln.startswith('+'):
+                          res.append(ln[1:])
+                      i += 1
+              res.extend(src[src_idx:])
+              new = '\n'.join(res)
+              open('lampa/iptv_ui.js', 'w', encoding='utf-8').write(new)
+              marker = '/* ===== iptv_ui.js ipTV section screen ===== */'
+              bb = open('lampa/bundle.js', encoding='utf-8').read()
+              k = bb.find(marker); assert k > 0, 'marker not found in bundle'
+              j = new.find(marker); assert j >= 0, 'module marker missing'
+              out = bb[:k] + new[j:]
+              open('lampa/bundle.js', 'w', encoding='utf-8').write(out)
+              result = 'OK hunks=%d iptv_ui=%d bundle %d -> %d' % (hunks, len(new), len(bb), len(out))
+              ok = True
+          except Exception:
+              result = traceback.format_exc()[-6000:]
+          open('lampa/patch-result.txt', 'w', encoding='utf-8').write(result + '\n')
+          print(result)
+          if not ok:
+              raise SystemExit(1)
+          PY
+          git config user.name "shachmaoui"
+          git config user.email "shachmaoui@users.noreply.github.com"
+          if [ -f lampa/patch-result.txt ] && grep -q '^OK ' lampa/patch-result.txt; then rm -f lampa/patch-result.txt; git add lampa/iptv_ui.js lampa/bundle.js; git commit -m "$MSG"; git push; else git add lampa/patch-result.txt; git commit -m "lampa-apply: failure trace" || true; git push || true; exit 1; fi
