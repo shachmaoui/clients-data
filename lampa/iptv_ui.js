@@ -6,6 +6,10 @@
  * never fires the plugin's blocking playlist parse: the list is loaded here in
  * small chunks, so the interface stays responsive on the TV.
  * Posters: TMDB w500, with the item's tvg-logo only when TMDB has none.
+ * Channels tab: Lampa Live Channels style — category list on the left with
+ * counts, Recently viewed + Favourites on top, big logo tiles on the right
+ * numbered like a channel line-up, merged duplicates with automatic source
+ * fallback, and next/previous zapping while a channel plays.
  */
 !function () {
     'use strict';
@@ -17,6 +21,7 @@
     var PRE = 'my_iptv_ar2_';
     var IPTV = [COMP];
     var CTRL = 'ar_iptv';
+    var PLY = 'ar_iptv_play';
 
     /* Lampa restores the last activity it was on. If that was the ipTV section,
        forget it, so the app starts on Lampa's own home. */
@@ -88,6 +93,7 @@
     }
     function trim(s) { return String(s === undefined || s === null ? '' : s).replace(/^\s+|\s+$/g, ''); }
     function pad2(n) { n = String(n); return n.length < 2 ? '0' + n : n; }
+    function notify(t) { try { if (Lampa.Noty && Lampa.Noty.show) Lampa.Noty.show(String(t)); } catch (e) {} }
 
     /* ---------- playlist picking and chunked parsing ---------- */
     function playlistUrl() {
@@ -140,7 +146,7 @@
     }
 
     function parsePlaylist(text, done, progress) {
-        var lines = String(text || '').split(/\r?\n/);
+        var lines = String(text || '').replace(/^\uFEFF/, '').split(/\r?\n/);
         var n = lines.length, i = 0, cur = null, group = '', items = [];
         var CHUNK = 400;
         function step() {
@@ -171,16 +177,117 @@
         step();
     }
 
-    function fetchText(url, ok, fail) {
+    function fetchText(url, ok, fail, timeoutMs) {
         var x = null, done = false;
         function fin(good, t) { if (done) return; done = true; if (good) ok(t); else fail(); }
         try { x = new XMLHttpRequest(); } catch (e) { fin(false); return; }
         try { x.open('GET', url + (url.indexOf('?') < 0 ? '?' : '&') + 'v=' + Math.floor(Date.now() / 600000), true); } catch (e2) { fin(false); return; }
-        try { x.timeout = 30000; } catch (e3) {}
+        try { x.timeout = timeoutMs || 30000; } catch (e3) {}
         x.onload = function () { if (x.status >= 200 && x.status < 300 && x.responseText) fin(true, x.responseText); else fin(false); };
         x.onerror = function () { fin(false); };
         x.ontimeout = function () { fin(false); };
         try { x.send(); } catch (e4) { fin(false); }
+    }
+
+    /* ---------- channel catalogue: merge duplicates, keep all sources ---------- */
+    var PREFIX_GROUP = {
+        MA: 'المغرب', FR: 'فرنسا', AR: 'عربية', EN: 'الإنجليزية', US: 'أمريكا', UK: 'بريطانيا',
+        DE: 'ألمانيا', ES: 'إسبانيا', IT: 'إيطاليا', TR: 'تركيا', BE: 'بلجيكا', NL: 'هولندا',
+        CA: 'كندا', PT: 'البرتغال', OSN: 'OSN', MBC: 'MBC', BEIN: 'beIN'
+    };
+
+    function groupName(rawGroup, title) {
+        var g = trim(rawGroup);
+        if (g) return g;
+        var m = String(title || '').match(/^\s*([A-Za-z]{2,5})\s*\|/);
+        if (m) {
+            var c = m[1].toUpperCase();
+            return PREFIX_GROUP[c] || c;
+        }
+        return 'أخرى';
+    }
+    function chKeyOf(name) {
+        return trim(String(name || '')).toLowerCase().replace(/\s+/g, ' ');
+    }
+
+    /* parse a channels-only / full playlist for the channels tab, chunked */
+    function parseChannelList(text, done, progress) {
+        var lines = String(text || '').replace(/^\uFEFF/, '').split(/\r?\n/);
+        var n = lines.length, i = 0, cur = null, sticky = '', out = [];
+        var CHUNK = 600;
+        function step() {
+            var end = i + CHUNK;
+            if (end > n) end = n;
+            for (; i < end; i++) {
+                var line = trim(lines[i]);
+                if (!line) continue;
+                if (line.charAt(0) === '#') {
+                    if (/^#EXTINF/i.test(line)) cur = parseExtinf(line);
+                    else if (/^#EXTGRP:/i.test(line)) sticky = trim(line.slice(8));
+                    continue;
+                }
+                if (/^https?:\/\//i.test(line)) {
+                    var it = cur || { t: '', g: sticky, l: '' };
+                    var g = trim(it.g || sticky || '');
+                    var title = trim(it.t);
+                    cur = null;
+                    if (!title) continue;
+                    if (/\/(movie|series)\//i.test(line)) continue;                 /* VOD, not a channel */
+                    if (/(^|\s)[Ss]\d{1,2}\s*[Ee]\d{1,3}(\s|$)/.test(title)) continue;
+                    if (/(radio|راديو|رادیو)/i.test(g + ' ' + title)) continue;
+                    out.push({ t: title, g: groupName(g, title), l: it.l || '', u: line });
+                }
+            }
+            if (progress) progress(n ? Math.round(i / n * 100) : 100);
+            if (i < n) setTimeout(step, 1);
+            else done(out);
+        }
+        step();
+    }
+
+    function liveListUrls() {
+        var raw = null, out = [], i;
+        try { raw = Lampa.Storage.get('iptv_playlist_custom', '[]'); } catch (e) {}
+        if (typeof raw === 'string') { try { raw = JSON.parse(raw || '[]'); } catch (e2) { raw = []; } }
+        if (!raw || !raw.length) return out;
+        for (i = 0; i < raw.length; i++) {
+            var it = raw[i];
+            var u = it && (it.url || '');
+            if (!it) continue;
+            if (/^sunic-iptv-/.test(String(it.id || ''))) continue;   /* open catalogs (Russian/Uzbek/free) aren't his line */
+            if (/^https?:\/\/./i.test(String(u || '')) && out.indexOf(String(u)) < 0) out.push(String(u));
+        }
+        return out;
+    }
+
+    function composeChannels(extraRaw, baseRaw) {
+        var byKey = {}, out = [], i;
+        function add(raw) {
+            var t = trim(raw && raw.t);
+            if (!t) return;
+            var k = chKeyOf(t);
+            var ch = byKey[k];
+            if (!ch) {
+                ch = { k: k, t: t, g: groupName(raw.g, t), l: raw.l || '', src: [], num: 0 };
+                byKey[k] = ch;
+                out.push(ch);
+            }
+            if (!ch.l && raw.l) ch.l = raw.l;
+            if (raw.u && ch.src.indexOf(raw.u) < 0) ch.src.push(raw.u);
+        }
+        for (i = 0; i < extraRaw.length; i++) add(extraRaw[i]);
+        for (i = 0; i < baseRaw.length; i++) add(baseRaw[i]);
+        for (i = 0; i < out.length; i++) out[i].num = i + 1;
+        return out;
+    }
+    function groupsFromCatalog(cat) {
+        var seen = {}, list = [], i;
+        for (i = 0; i < cat.length; i++) {
+            var g = cat[i].g;
+            if (!seen[g]) { seen[g] = { g: g, count: 0 }; list.push(seen[g]); }
+            seen[g].count++;
+        }
+        return list;
     }
 
     /* ---------- posters: TMDB w500 first, tvg-logo only as fallback ---------- */
@@ -305,9 +412,14 @@
 
     /* ---------- data ---------- */
     var D = {
-        items: null, loading: false, error: '', prog: 0, list: [], listKey: ''
+        items: null, loading: false, error: '', prog: 0, list: [], listKey: '',
+        chCatalog: null, chMap: {}, chGroups: null, chStage: 0, chProg: 0
     };
-    var S = { tab: 'films', cat: '', zone: 'tabs', ti: 0, ci: 0, gi: 0, first: 0, view: 'grid', eps: null, epsTitle: '', epsBack: 0 };
+    var S = {
+        tab: 'films', cat: '', zone: 'tabs', ti: 0, ci: 0, gi: 0, first: 0,
+        view: 'grid', eps: null, epsTitle: '', epsBack: 0,
+        selIdx: -1, cfirst: 0, tfirst: 0, tiles: [], tileKey: '', pendingCats: false
+    };
     var TABS = [
         { key: 'films', title: 'أفلام' },
         { key: 'series', title: 'مسلسلات' },
@@ -315,35 +427,9 @@
         { key: 'channels', title: 'قنوات' }
     ];
     var COLS = 4, GRID_ROWS = 2, LIST_ROWS = 7;
-
-    function ensureData() {
-        if (D.items || D.loading) { renderAll(); return; }
-        var url = playlistUrl();
-        if (!url) {
-            D.error = 'ما كايناش قائمة' + '\n' + 'زيد قائمة من الإعدادات ثم عاود';
-            renderAll();
-            return;
-        }
-        D.loading = true; D.prog = 0; D.error = '';
-        renderAll();
-        fetchText(url, function (text) {
-            parsePlaylist(text, function (items) {
-                D.items = items;
-                D.loading = false;
-                if (!items.length) D.error = 'القائمة خاوية';
-                catLists(false);
-                renderAll();
-            }, function (p) {
-                D.prog = p;
-                var st = document.getElementById('ar-iptv-prog');
-                if (st) st.textContent = p + '%';
-            });
-        }, function () {
-            D.loading = false;
-            D.error = 'ما قدرناش نجيبو القائمة' + '\n' + 'تحقق من الإنترنت ثم عاود';
-            renderAll();
-        });
-    }
+    var TCOLS = 4, TROWS = 3, CAT_ROWS = 9;
+    var RECENT_MAX = 30, FAV_MAX = 200;
+    var K_RECENT = 'ar_iptv_recents_v1', K_FAV = 'ar_iptv_favs_v1';
 
     var catCache = {};
     function categoriesFor(tab) {
@@ -394,6 +480,267 @@
         D.list = (S.tab === 'series') ? groupShows(out) : out;
     }
 
+    function ensureData() {
+        if (D.items || D.loading) { renderAll(); return; }
+        var url = playlistUrl();
+        if (!url) {
+            D.error = 'ما كايناش قائمة' + '\n' + 'زيد قائمة من الإعدادات ثم عاود';
+            renderAll();
+            return;
+        }
+        D.loading = true; D.prog = 0; D.error = '';
+        renderAll();
+        fetchText(url, function (text) {
+            parsePlaylist(text, function (items) {
+                D.items = items;
+                D.loading = false;
+                if (!items.length) D.error = 'القائمة خاوية';
+                catCache = {};
+                catLists(false);
+                renderAll();
+            }, function (p) {
+                D.prog = p;
+                var st = document.getElementById('ar-iptv-prog');
+                if (st) st.textContent = p + '%';
+            });
+        }, function () {
+            D.loading = false;
+            D.error = 'ما قدرناش نجيبو القائمة' + '\n' + 'تحقق من الإنترنت ثم عاود';
+            renderAll();
+        });
+    }
+
+    /* ---------- channels: recently viewed / favourites ---------- */
+    function storeList(key) {
+        var v = null, out = [], i;
+        try { v = Lampa.Storage.get(key, '[]'); } catch (e) {}
+        if (typeof v === 'string') { try { v = JSON.parse(v || '[]'); } catch (e2) { v = []; } }
+        if (!v || typeof v.length !== 'number') return out;
+        for (i = 0; i < v.length; i++) if (typeof v[i] === 'string' && v[i]) out.push(v[i]);
+        return out;
+    }
+    function storeListSet(key, arr) {
+        try { Lampa.Storage.set(key, JSON.stringify(arr)); } catch (e) {}
+    }
+    function recents() { return storeList(K_RECENT); }
+    function favs() { return storeList(K_FAV); }
+    function isFav(ch) { return !!ch && favs().indexOf(ch.k) >= 0; }
+    function addRecent(ch) {
+        if (!ch || !ch.k) return;
+        var r = recents(), i;
+        for (i = r.length - 1; i >= 0; i--) if (r[i] === ch.k) r.splice(i, 1);
+        r.unshift(ch.k);
+        storeListSet(K_RECENT, r.slice(0, RECENT_MAX));
+    }
+    function toggleFav(ch) {
+        if (!ch || !ch.k) return false;
+        var f = favs(), at = f.indexOf(ch.k), added = at < 0;
+        if (at >= 0) f.splice(at, 1); else f.unshift(ch.k);
+        storeListSet(K_FAV, f.slice(0, FAV_MAX));
+        return added;
+    }
+    function channelByKey(k) {
+        return D.chMap && D.chMap[k] ? D.chMap[k] : null;
+    }
+
+    /* ---------- channels: load the same playlist Live Channels uses ---------- */
+    function channelBaseRaw() {
+        var out = [], items = D.items || [], i;
+        for (i = 0; i < items.length; i++) {
+            var it = items[i];
+            if (it.sec !== 'channels') continue;
+            out.push({ t: it.t, g: it.g, l: it.l, u: it.u });
+        }
+        return out;
+    }
+
+    function finalizeChannels(extraRaw, baseRaw) {
+        var cat = composeChannels(extraRaw, baseRaw);
+        var map = {}, i;
+        for (i = 0; i < cat.length; i++) map[cat[i].k] = cat[i];
+        D.chCatalog = cat;
+        D.chMap = map;
+        D.chGroups = groupsFromCatalog(cat);
+        D.chStage = 2;
+        D.chProg = 100;
+        S.tileKey = '';
+        if (S.selIdx >= 2 + D.chGroups.length) S.selIdx = D.chGroups.length ? 2 : 0;
+        if (S.pendingCats && S.tab === 'channels' && S.zone === 'tabs' && D.chGroups.length) S.zone = 'cats';
+        S.pendingCats = false;
+        if (visible) renderAll();
+    }
+
+    function ensureChannels() {
+        if (D.chStage === 2 || D.chStage === 1) return;
+        if (!D.items) return;
+        var base = channelBaseRaw();
+        var lists = liveListUrls();
+        if (!lists.length) { finalizeChannels([], base); return; }
+        D.chStage = 1; D.chProg = 0;
+        var extras = [], li = 0;
+        function nextList() {
+            if (li >= lists.length) { finalizeChannels(extras, base); return; }
+            var url = lists[li++];
+            fetchText(url, function (text) {
+                parseChannelList(text, function (list) {
+                    if (list && list.length) extras = extras.concat(list);
+                    nextList();
+                }, function (p) {
+                    D.chProg = p;
+                    var st = document.getElementById('ar-iptv-chprog');
+                    if (st) st.textContent = p + '%';
+                });
+            }, function () { nextList(); }, 60000);
+        }
+        nextList();
+    }
+
+    function sideEntries() {
+        var out = [
+            { type: 'recent', label: 'شوهدت مؤخراً', count: recents().length },
+            { type: 'fav', label: 'المفضلة', count: favs().length }
+        ];
+        var groups = D.chGroups || [], i;
+        for (i = 0; i < groups.length; i++) {
+            out.push({ type: 'group', g: groups[i].g, label: groups[i].g, count: groups[i].count });
+        }
+        return out;
+    }
+
+    function refreshTiles() {
+        var entries = sideEntries();
+        if (S.selIdx < 0 || S.selIdx >= entries.length) S.selIdx = entries.length > 2 ? 2 : 0;
+        var e = entries[S.selIdx];
+        var key = e.type + ':' + (e.g || '') + '|' + (D.chCatalog ? D.chCatalog.length : 0) + '|' + recents().join(',') + '|' + favs().join(',');
+        if (S.tileKey === key && S.tiles) return S.tiles;
+        S.tileKey = key;
+        var out = [], i, ch;
+        if (!D.chCatalog || !e) { S.tiles = out; return out; }
+        if (e.type === 'group') {
+            for (i = 0; i < D.chCatalog.length; i++) if (D.chCatalog[i].g === e.g) out.push(D.chCatalog[i]);
+        } else {
+            var keys = e.type === 'fav' ? favs() : recents();
+            for (i = 0; i < keys.length && out.length < 120; i++) {
+                ch = channelByKey(keys[i]);
+                if (ch) out.push(ch);
+            }
+        }
+        if (S.gi >= out.length) S.gi = 0;
+        if (S.gi < 0) S.gi = 0;
+        S.tiles = out;
+        return out;
+    }
+
+    /* ---------- channel playback: zapping + invisible source fallback ---------- */
+    var PS = {
+        active: false, open: false, list: [], pos: 0, ch: null,
+        srcIdx: 0, timer: null, ok: false, attemptAt: 0, payload: null
+    };
+
+    function playTileAt(idx) {
+        var list = S.tiles || [];
+        var ch = list[idx];
+        if (!ch) return;
+        PS.list = list.slice();
+        PS.pos = idx;
+        startChannel();
+    }
+    function startChannel() {
+        if (!PS.list.length) return;
+        PS.pos = ((PS.pos % PS.list.length) + PS.list.length) % PS.list.length;
+        PS.ch = PS.list[PS.pos];
+        PS.srcIdx = 0;
+        addRecent(PS.ch);
+        PS.active = true;
+        openSource();
+    }
+    function channelPayload(ch, url) {
+        return { name: ch.t, title: ch.t, url: url, group: ch.g, logo: ch.l, iptv: true, tv: true };
+    }
+    function playerOpened() {
+        try { return !!(Lampa.Player && Lampa.Player.opened && Lampa.Player.opened()); } catch (e) { return PS.open; }
+    }
+    function openSource() {
+        var ch = PS.ch;
+        if (!ch) return;
+        var url = ch.src && ch.src[PS.srcIdx];
+        if (!url) { failChannel(); return; }
+        PS.payload = channelPayload(ch, url);
+        PS.attemptAt = Date.now();
+        PS.ok = false;
+        var already = PS.open || playerOpened();
+        if (already) {
+            PS.open = true;
+            if (Lampa.PlayerIPTV && Lampa.PlayerIPTV.listener) {
+                try { Lampa.PlayerIPTV.listener.send('play', { channel: PS.payload, position: 0 }); } catch (e) {}
+            } else if (Lampa.Player && Lampa.Player.play) {
+                try { Lampa.Player.play(PS.payload); } catch (e1) {}
+            }
+        } else {
+            try {
+                if (Lampa.Player && Lampa.Player.iptv) {
+                    PS.open = true;
+                    Lampa.Player.iptv({
+                        title: ch.t, url: url, position: 0, total: 1, iptv: true, tv: true, launch_player: 'inner',
+                        onGetChannel: function () { return PS.payload; },
+                        onGetProgram: function () {},
+                        onPlay: function () {}
+                    });
+                } else if (Lampa.Player && Lampa.Player.play) {
+                    PS.open = true;
+                    Lampa.Player.play(PS.payload);
+                }
+            } catch (e) { PS.open = false; }
+        }
+        try {
+            if (Lampa.Controller && Lampa.Controller.enabled) {
+                var n = Lampa.Controller.enabled().name;
+                if (n !== PLY && Lampa.Controller.toggle) Lampa.Controller.toggle(PLY);
+            }
+        } catch (e2) {}
+        armAttempt();
+    }
+    function armAttempt() {
+        clearTimeout(PS.timer);
+        PS.timer = setTimeout(function () {
+            if (!PS.active || PS.ok) return;
+            nextSource();
+        }, 9000);
+    }
+    function nextSource() {
+        var ch = PS.ch;
+        if (!ch || !ch.src || PS.srcIdx + 1 >= ch.src.length) { failChannel(); return; }
+        PS.srcIdx++;
+        openSource();
+    }
+    function failChannel() {
+        clearTimeout(PS.timer);
+        notify('القناة ما خداماش');
+    }
+    function zap(dir) {
+        if (!PS.active || !PS.list.length) return;
+        PS.pos = ((PS.pos + dir) % PS.list.length + PS.list.length) % PS.list.length;
+        startChannel();
+        showChannelInfo(PS.ch);
+    }
+    function showChannelInfo(ch) {
+        if (!ch) return;
+        notify((ch.num ? ch.num + ' · ' : '') + ch.t);
+    }
+    function toggleFavCurrent(ch) {
+        if (!ch) return;
+        var on = toggleFav(ch);
+        S.tileKey = '';
+        notify(on ? 'أُضيف إلى المفضلة' : 'أُزيل من المفضلة');
+    }
+    function endPlayback() {
+        if (!PS.active) return;
+        PS.active = false; PS.open = false;
+        clearTimeout(PS.timer);
+        S.tileKey = '';
+        if (visible) { renderAll(); armController(); }
+    }
+
     /* ---------- DOM ---------- */
     var root = null, tabsBox = null, chipsBox = null, bodyBox = null, visible = false;
 
@@ -405,15 +752,15 @@
             '#ar-iptv{position:fixed;top:0;left:0;right:0;bottom:0;z-index:2147483000;background:#0a0f1d;color:#fff;',
             '  direction:rtl;font-family:Tahoma,Arial,"Segoe UI",sans-serif;display:flex;flex-direction:column;font-size:1.8vh;}',
             '#ar-iptv *{box-sizing:border-box;}',
-            '#ar-iptv .ar-top{display:flex;align-items:center;height:10vh;padding:0 2vw;flex:none;}',
-            '#ar-iptv .ar-brand{font-size:2em;font-weight:700;margin-left:2.4vw;white-space:nowrap;}',
-            '#ar-iptv .ar-brand i{display:inline-block;width:2.4vh;height:2.4vh;border-radius:.5vh;background:#3b82f6;',
-            '  vertical-align:middle;margin-left:.7vw;}',
-            '#ar-iptv .ar-tabs{display:flex;flex:1;align-items:center;height:100%;}',
-            '#ar-iptv .ar-tab{font-size:1.7em;padding:1.1vh 2.2vw;margin-left:1vw;border-radius:999px;background:#131c33;',
-            '  border:3px solid transparent;white-space:nowrap;cursor:pointer;line-height:1.2;}',
+            '#ar-iptv .ar-top{display:flex;align-items:center;height:11vh;padding:0 1.6vw;flex:none;}',
+            '#ar-iptv .ar-tabs{display:flex;flex:1;align-items:center;height:100%;justify-content:flex-start;}',
+            '#ar-iptv .ar-brand{font-size:1.3em;font-weight:700;color:#93a6c8;white-space:nowrap;margin-right:1vw;flex:none;}',
+            '#ar-iptv .ar-brand i{display:inline-block;width:1.9vh;height:1.9vh;border-radius:.4vh;background:#3b82f6;',
+            '  vertical-align:middle;margin-left:.5vw;}',
+            '#ar-iptv .ar-tab{font-size:2.15em;font-weight:700;padding:1.2vh 2.1vw;margin-left:1vw;border-radius:999px;background:#131c33;',
+            '  border:4px solid transparent;white-space:nowrap;cursor:pointer;line-height:1.2;}',
             '#ar-iptv .ar-tab.on{background:#1d3a8f;border-color:#4c7dff;}',
-            '#ar-iptv .ar-tab.focus{border-color:#fff;background:#2c4fc0;}',
+            '#ar-iptv .ar-tab.focus{border-color:#fff;background:#2c4fc0;box-shadow:0 0 0 4px rgba(76,125,255,.55);}',
             '#ar-iptv .ar-chips{display:flex;align-items:center;height:8.5vh;padding:0 2vw;flex:none;overflow:hidden;}',
             '#ar-iptv .ar-chip{font-size:1.3em;padding:1vh 1.9vw;margin-left:1vw;border-radius:999px;background:#121a2d;',
             '  border:3px solid transparent;white-space:nowrap;cursor:pointer;color:#c8d2e8;line-height:1.2;}',
@@ -445,7 +792,39 @@
             '#ar-iptv .ar-status{position:absolute;top:0;left:0;right:0;bottom:0;display:flex;flex-direction:column;',
             '  align-items:center;justify-content:center;font-size:1.9em;color:#c5d0e6;text-align:center;line-height:1.7;}',
             '#ar-iptv .ar-status b{font-size:1.35em;color:#fff;font-weight:700;}',
-            '#ar-iptv .ar-status span{font-size:.72em;color:#8b9bbd;margin-top:1.4vh;}'
+            '#ar-iptv .ar-status span{font-size:.72em;color:#8b9bbd;margin-top:1.4vh;}',
+            /* channels tab: Live Channels style */
+            '#ar-iptv .ar-live{display:flex;direction:ltr;height:100%;min-height:0;}',
+            '#ar-iptv .ar-cats{width:27vw;flex:none;display:flex;flex-direction:column;direction:rtl;overflow:hidden;padding:0 .5vw;}',
+            '#ar-iptv .ar-cats-title{font-size:1.9em;font-weight:700;padding:.2vh .9vw 1.1vh;flex:none;color:#fff;}',
+            '#ar-iptv .ar-cats-list{flex:1;overflow:hidden;}',
+            '#ar-iptv .ar-cat-row{display:flex;align-items:center;justify-content:space-between;height:8.4vh;padding:0 1vw;',
+            '  font-size:1.45em;border-bottom:1px solid rgba(150,170,210,.16);border-radius:.5em;cursor:pointer;}',
+            '#ar-iptv .ar-cat-row.sel{background:#16233f;}',
+            '#ar-iptv .ar-cat-row.focus{background:#1d3a8f;border:3px solid #fff;}',
+            '#ar-iptv .ar-cat-name{flex:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-weight:700;}',
+            '#ar-iptv .ar-cat-count{flex:none;font-size:.85em;font-weight:600;color:#9db0d4;margin-right:.8vw;}',
+            '#ar-iptv .ar-cat-row.focus .ar-cat-count{color:#dbe6ff;}',
+            '#ar-iptv .ar-chans{flex:1;min-width:0;direction:rtl;overflow:hidden;display:flex;flex-direction:column;padding-right:.8vw;}',
+            '#ar-iptv .ar-tiles{display:flex;flex-wrap:wrap;align-content:flex-start;flex:1;overflow:hidden;}',
+            '#ar-iptv .ar-tile{width:15.6vw;margin:0 .55vw 1.3vh;background:#111a2d;border:4px solid transparent;border-radius:.9em;',
+            '  padding:.7vh .45vw .5vh;cursor:pointer;position:relative;flex:none;}',
+            '#ar-iptv .ar-tile.focus{border-color:#fff;background:#1b2c58;box-shadow:0 0 0 4px #3b82f6;}',
+            '#ar-iptv .ar-tilelogo{position:relative;width:100%;height:20.5vh;background:#0b1425;border-radius:.5em;overflow:hidden;',
+            '  display:flex;align-items:center;justify-content:center;}',
+            '#ar-iptv .ar-tilelogo img{position:absolute;top:0;left:0;width:100%;height:100%;object-fit:contain;display:block;}',
+            '#ar-iptv .ar-tileletter{font-size:3.2em;font-weight:700;color:rgba(255,255,255,.32);}',
+            '#ar-iptv .ar-tileletterdiv{position:absolute;top:0;left:0;right:0;bottom:0;display:flex;align-items:center;justify-content:center;}',
+            '#ar-iptv .ar-tilenum{position:absolute;top:.6vh;right:.45vw;z-index:2;background:rgba(0,0,0,.65);color:#fff;',
+            '  font-size:1.02em;font-weight:700;padding:.15vh .55vw;border-radius:.4em;line-height:1.3;}',
+            '#ar-iptv .ar-tilefav{position:absolute;top:.4vh;left:.4vw;z-index:2;color:#ffd24a;font-size:1.35em;text-shadow:0 1px 3px #000;}',
+            '#ar-iptv .ar-tilename{font-size:1.22em;font-weight:700;text-align:center;margin-top:.6vh;white-space:nowrap;',
+            '  overflow:hidden;text-overflow:ellipsis;}',
+            '#ar-iptv .ar-live-hint{flex:none;font-size:1em;color:#7f91b3;text-align:center;padding:.3vh 0 .2vh;}',
+            '#ar-iptv .ar-msg{display:flex;flex-direction:column;align-items:center;justify-content:center;flex:1;',
+            '  font-size:1.8em;color:#c5d0e6;text-align:center;line-height:1.8;}',
+            '#ar-iptv .ar-msg b{font-size:1.2em;color:#fff;font-weight:700;}',
+            '#ar-iptv .ar-msg span{font-size:.65em;color:#8b9bbd;margin-top:1.2vh;}'
         ].join('\n');
         document.head.appendChild(s);
     }
@@ -454,10 +833,10 @@
         injectStyle();
         root = el('div'); root.id = 'ar-iptv';
         var top = el('div', 'ar-top');
-        var brand = el('div', 'ar-brand'); brand.innerHTML = '<i></i>سعيد تيفي';
-        top.appendChild(brand);
         tabsBox = el('div', 'ar-tabs');
         top.appendChild(tabsBox);
+        var brand = el('div', 'ar-brand'); brand.innerHTML = '<i></i>سعيد تيفي';
+        top.appendChild(brand);
         root.appendChild(top);
         chipsBox = el('div', 'ar-chips');
         root.appendChild(chipsBox);
@@ -481,7 +860,7 @@
     function paintChips() {
         if (!chipsBox) return;
         chipsBox.innerHTML = '';
-        if (!D.items) return;
+        if (!D.items || S.tab === 'channels') { chipsBox.style.display = 'none'; return; }
         var cats = categoriesFor(S.tab);
         if (cats.length <= 1) { chipsBox.style.display = 'none'; return; }
         chipsBox.style.display = 'flex';
@@ -511,21 +890,19 @@
         renderBody();
     }
 
-    function visibleCount() {
-        return (S.tab === 'channels' || S.view === 'eps') ? LIST_ROWS : COLS * GRID_ROWS;
-    }
-
     function renderBody() {
         if (!bodyBox) return;
-        if (D.loading) {
+        if (D.loading && !D.items) {
             statusRender('جار التحميل…', '');
             var st = bodyBox.querySelector('.ar-status');
             var sp = el('span', '', ''); sp.id = 'ar-iptv-prog'; sp.textContent = D.prog + '%';
             st.appendChild(sp);
             return;
         }
-        if (D.error) { statusRender(D.error.split('\n')[0], D.error.split('\n')[1] || ''); return; }
+        if (D.error && !D.items) { statusRender(D.error.split('\n')[0], D.error.split('\n')[1] || ''); return; }
         if (!D.items) { statusRender('جار التحميل…', ''); return; }
+
+        if (S.tab === 'channels') { renderLive(); return; }
 
         if (S.view === 'eps') {
             renderList(S.eps || [], S.first);
@@ -534,8 +911,117 @@
         catLists();
         var list = D.list || [];
         if (!list.length) { statusRender('ما كاين حتى شيء هنا', 'جرّب تصنيف آخر'); return; }
-        if (S.tab === 'channels') renderList(list, S.first);
-        else renderGrid(list, S.first);
+        renderGrid(list, S.first);
+    }
+
+    /* ---------- channels tab rendering ---------- */
+    function renderLive() {
+        bodyBox.innerHTML = '';
+        var wrap = el('div', 'ar-live');
+        var cats = el('div', 'ar-cats');
+        cats.appendChild(el('div', 'ar-cats-title', 'القنوات'));
+        var listBox = el('div', 'ar-cats-list');
+        cats.appendChild(listBox);
+        wrap.appendChild(cats);
+        var chans = el('div', 'ar-chans');
+        wrap.appendChild(chans);
+        bodyBox.appendChild(wrap);
+
+        if (!D.chCatalog) {
+            ensureChannels();
+            var st = el('div', 'ar-msg');
+            st.appendChild(el('b', '', 'جار تحميل القنوات…'));
+            var sp = el('span', '', '');
+            sp.id = 'ar-iptv-chprog';
+            sp.textContent = (D.chProg || 0) + '%';
+            st.appendChild(sp);
+            chans.appendChild(st);
+            return;
+        }
+
+        var entries = sideEntries();
+        if (S.selIdx < 0 || S.selIdx >= entries.length) S.selIdx = entries.length > 2 ? 2 : 0;
+        if (S.cfirst > S.selIdx) S.cfirst = S.selIdx;
+        if (S.selIdx >= S.cfirst + CAT_ROWS) S.cfirst = S.selIdx - CAT_ROWS + 1;
+        if (S.cfirst < 0) S.cfirst = 0;
+        var endC = Math.min(entries.length, S.cfirst + CAT_ROWS);
+        for (var i = S.cfirst; i < endC; i++) {
+            (function (idx) {
+                var e = entries[idx];
+                var row = el('div', 'ar-cat-row' + (idx === S.selIdx ? ' sel' : '') + (S.zone === 'cats' && idx === S.selIdx ? ' focus' : ''));
+                row.setAttribute('data-c', String(idx));
+                row.appendChild(el('span', 'ar-cat-name', e.label));
+                row.appendChild(el('span', 'ar-cat-count', String(e.count)));
+                row.onclick = function () {
+                    if (S.selIdx !== idx) { S.selIdx = idx; S.gi = 0; S.tfirst = 0; S.tileKey = ''; }
+                    S.zone = 'tiles';
+                    renderAll();
+                };
+                listBox.appendChild(row);
+            })(i);
+        }
+
+        var tiles = refreshTiles();
+        if (!tiles.length) {
+            var e2 = entries[S.selIdx];
+            var msgB = 'ما كاين حتى قناة هنا';
+            if (e2 && e2.type === 'fav') msgB = 'ما كاين حتى قناة فالمفضلة';
+            else if (e2 && e2.type === 'recent') msgB = 'ما شاهدتش حتى قناة بعد';
+            var msg = el('div', 'ar-msg');
+            msg.appendChild(el('b', '', msgB));
+            msg.appendChild(el('span', '', 'ضغطة طويلة على OK فقناة: زيدها للمفضلة'));
+            chans.appendChild(msg);
+            return;
+        }
+
+        var rowG = Math.floor(S.gi / TCOLS);
+        if (rowG < S.tfirst) S.tfirst = rowG;
+        if (rowG > S.tfirst + TROWS - 1) S.tfirst = rowG - (TROWS - 1);
+        if (S.tfirst < 0) S.tfirst = 0;
+
+        var grid = el('div', 'ar-tiles');
+        var start = S.tfirst * TCOLS;
+        var endT = Math.min(tiles.length, start + TCOLS * TROWS);
+        for (var k = start; k < endT; k++) {
+            (function (idx) {
+                var ch = tiles[idx];
+                var tile = el('div', 'ar-tile' + (S.zone === 'tiles' && idx === S.gi ? ' focus' : ''));
+                tile.setAttribute('data-i', String(idx));
+                var box = el('div', 'ar-tilelogo');
+                var letterDiv = el('div', 'ar-tileletterdiv');
+                var letter = el('div', 'ar-tileletter', firstLetter(ch.t));
+                letter.style.background = letterColor(ch.t);
+                letterDiv.appendChild(letter);
+                box.appendChild(letterDiv);
+                if (ch.l) {
+                    var img = document.createElement('img');
+                    img.alt = '';
+                    img.onload = function () { letterDiv.style.display = 'none'; };
+                    img.onerror = function () { img.style.display = 'none'; letterDiv.style.display = 'flex'; };
+                    img.src = ch.l;
+                    box.appendChild(img);
+                }
+                tile.appendChild(box);
+                tile.appendChild(el('div', 'ar-tilenum', String(ch.num)));
+                if (isFav(ch)) tile.appendChild(el('div', 'ar-tilefav', '★'));
+                tile.appendChild(el('div', 'ar-tilename', ch.t));
+                tile.onclick = function () { S.gi = idx; S.zone = 'tiles'; playTileAt(idx); };
+                grid.appendChild(tile);
+            })(k);
+        }
+        chans.appendChild(grid);
+        chans.appendChild(el('div', 'ar-live-hint', 'OK: تشغيل · مطول OK: المفضلة · ◄►▲▼: تنقل'));
+    }
+
+    function applyTileFocus() {
+        try {
+            var tiles = bodyBox.querySelectorAll('.ar-tile');
+            for (var i = 0; i < tiles.length; i++) {
+                var idx = parseInt(tiles[i].getAttribute('data-i'), 10);
+                if (idx === S.gi && S.zone === 'tiles') tiles[i].classList.add('focus');
+                else tiles[i].classList.remove('focus');
+            }
+        } catch (e) {}
     }
 
     function applyGridFocus() {
@@ -565,7 +1051,7 @@
         for (var i = start; i < end; i++) {
             (function (idx) {
                 var it = list[idx];
-                var card = el('div', 'ar-card' + (idx === S.gi ? ' focus' : ''));
+                var card = el('div', 'ar-card' + (S.zone === 'grid' && idx === S.gi ? ' focus' : ''));
                 card.setAttribute('data-i', String(idx));
                 var p = el('div', 'ar-poster');
                 var letter = el('div', 'ar-letter', firstLetter(it.t));
@@ -581,7 +1067,7 @@
                 else meta = (S.tab === 'plays' ? 'مسرحية' : (S.tab === 'series' ? 'مسلسل' : 'فيلم')) + ' · ' + shortCat(it.g);
                 card.appendChild(el('div', 'ar-meta', meta));
                 paintPoster(it, img, letter);
-                card.onclick = function () { S.gi = idx; activate(); };
+                card.onclick = function () { S.gi = idx; S.zone = 'grid'; activate(); };
                 grid.appendChild(card);
             })(i);
         }
@@ -596,7 +1082,7 @@
         for (var i = start; i < end; i++) {
             (function (idx) {
                 var it = list[idx];
-                var row = el('div', 'ar-row' + (idx === S.gi ? ' focus' : ''));
+                var row = el('div', 'ar-row' + (idx === S.gi && (S.zone === 'list' || S.view === 'eps') ? ' focus' : ''));
                 row.setAttribute('data-i', String(idx));
                 row.appendChild(el('div', 'ar-num', String(idx + 1)));
                 var lg = el('div', 'ar-logo');
@@ -623,29 +1109,52 @@
         bodyBox.appendChild(box);
     }
 
-    /* ---------- focus movement ---------- */
-    function ensureVisible() {
-        if (S.tab === 'channels' || S.view === 'eps') {
-            var r = Math.floor(S.gi / LIST_ROWS);
-            if (S.gi < S.first * LIST_ROWS) S.first = r;
-            else if (S.gi >= (S.first + 1) * LIST_ROWS) S.first = r;
-        } else {
-            var row = Math.floor(S.gi / COLS);
-            if (row < S.first) S.first = row;
-            else if (row > S.first + (GRID_ROWS - 1)) S.first = row - (GRID_ROWS - 1);
-        }
+    /* ---------- focus movement (RTL: physical left = forward) ---------- */
+    function listScroll() {
+        var r = Math.floor(S.gi / LIST_ROWS);
+        if (S.gi < S.first * LIST_ROWS) S.first = r;
+        else if (S.gi >= (S.first + 1) * LIST_ROWS) S.first = r;
     }
-
+    function tileScroll() {
+        var r = Math.floor(S.gi / TCOLS);
+        if (r < S.tfirst) S.tfirst = r;
+        else if (r > S.tfirst + TROWS - 1) S.tfirst = r - (TROWS - 1);
+        if (S.tfirst < 0) S.tfirst = 0;
+    }
+    function ensureVisible() {
+        var row = Math.floor(S.gi / COLS);
+        if (row < S.first) S.first = row;
+        else if (row > S.first + (GRID_ROWS - 1)) S.first = row - (GRID_ROWS - 1);
+    }
     function listLength() {
         if (S.view === 'eps') return (S.eps || []).length;
         catLists();
         return (D.list || []).length;
     }
 
+    function enterFromTabs() {
+        if (S.tab === 'channels') {
+            if (!D.chCatalog) { S.pendingCats = true; ensureChannels(); renderAll(); return; }
+            var entries = sideEntries();
+            if (S.selIdx < 0 || S.selIdx >= entries.length) S.selIdx = entries.length > 2 ? 2 : 0;
+            S.zone = 'cats';
+            renderAll();
+            return;
+        }
+        if (hasChips()) { S.zone = 'chips'; renderAll(); return; }
+        if (listLength()) { S.zone = 'grid'; S.gi = 0; S.first = 0; renderAll(); }
+    }
+
     function pickTab(n) {
         if (n < 0 || n >= TABS.length) return;
         S.ti = n; S.tab = TABS[n].key;
         S.cat = ''; S.ci = 0; S.gi = 0; S.first = 0; S.view = 'grid'; S.eps = null;
+        S.tfirst = 0; S.tileKey = '';
+        if (S.tab === 'channels') ensureChannels();
+        if (S.zone !== 'tabs') {
+            if (S.tab === 'channels') S.zone = 'cats';
+            else S.zone = hasChips() ? 'chips' : 'grid';
+        }
         renderAll();
     }
     function pickChip(n) {
@@ -656,20 +1165,19 @@
         renderAll();
     }
     function hasChips() {
-        return D.items && categoriesFor(S.tab).length > 1;
+        return !!(D.items && S.tab !== 'channels' && categoriesFor(S.tab).length > 1);
     }
 
     function move(dir) {
         /* dir: 'left' | 'right' | 'up' | 'down' (physical directions; RTL: left = forward) */
-        if (D.loading || D.error || !D.items) return;
-        var len = listLength();
+        if (D.loading && !D.items) return;
+        if (D.error && !D.items) return;
+        if (!D.items) return;
+
         if (S.zone === 'tabs') {
             if (dir === 'left') pickTab((S.ti + 1) % TABS.length);
             else if (dir === 'right') pickTab((S.ti + TABS.length - 1) % TABS.length);
-            else if (dir === 'down') {
-                if (hasChips()) { S.zone = 'chips'; renderAll(); }
-                else if (len) { S.zone = 'grid'; S.gi = 0; S.first = 0; renderAll(); }
-            }
+            else if (dir === 'down') enterFromTabs();
             return;
         }
         if (S.zone === 'chips') {
@@ -679,33 +1187,83 @@
             else if (dir === 'right' && S.ci > 0) { pickChip(S.ci - 1); }
             else if (dir === 'up') { S.zone = 'tabs'; S.ti = Math.max(0, tabsIndex()); renderAll(); }
             else if (dir === 'down') {
-                if (len) { S.zone = 'grid'; S.gi = 0; S.first = 0; renderAll(); }
+                if (listLength()) { S.zone = 'grid'; S.gi = 0; S.first = 0; renderAll(); }
             }
             return;
         }
-        /* grid / list */
-        if (!len) return;
-        var rowsVisible = (S.tab === 'channels' || S.view === 'eps') ? LIST_ROWS : COLS;
-        if (S.tab === 'channels' || S.view === 'eps') {
-            if (dir === 'left') { if (S.gi < len - 1) S.gi++; }
-            else if (dir === 'right') { if (S.gi > 0) S.gi--; }
-            else if (dir === 'up') {
-                if (S.gi >= LIST_ROWS) { S.gi -= LIST_ROWS; }
-                else if (S.zone === 'grid') { S.zone = hasChips() ? 'chips' : 'tabs'; S.ci = S.ci || 0; }
+        if (S.zone === 'cats') {
+            if (!D.chCatalog) return;
+            var entries = sideEntries();
+            if (dir === 'up') {
+                if (S.selIdx > 0) {
+                    S.selIdx--; S.gi = 0; S.tfirst = 0; S.tileKey = '';
+                    if (S.selIdx < S.cfirst) S.cfirst = S.selIdx;
+                    renderAll();
+                } else { S.zone = 'tabs'; renderAll(); }
+            } else if (dir === 'down') {
+                if (S.selIdx < entries.length - 1) {
+                    S.selIdx++; S.gi = 0; S.tfirst = 0; S.tileKey = '';
+                    if (S.selIdx >= S.cfirst + CAT_ROWS) S.cfirst = S.selIdx - CAT_ROWS + 1;
+                    renderAll();
+                }
+            } else if (dir === 'right') {
+                var tl = refreshTiles();
+                if (tl.length) {
+                    S.zone = 'tiles';
+                    if (S.gi < 0 || S.gi >= tl.length) S.gi = 0;
+                    renderAll();
+                }
             }
-            else if (dir === 'down') { if (S.gi + LIST_ROWS < len) S.gi += LIST_ROWS; }
-        } else {
-            if (dir === 'left') { if (S.gi < len - 1) S.gi++; }
-            else if (dir === 'right') { if (S.gi > 0) S.gi--; }
+            return;
+        }
+        if (S.zone === 'tiles') {
+            var tl2 = refreshTiles();
+            var n = tl2.length;
+            if (!n) return;
+            var col = S.gi % TCOLS;
+            if (dir === 'left') {
+                if (col < TCOLS - 1 && S.gi + 1 < n) S.gi++;
+                else { S.zone = 'cats'; renderAll(); return; }
+            } else if (dir === 'right') {
+                if (col > 0) S.gi--;
+            } else if (dir === 'up') {
+                if (S.gi >= TCOLS) S.gi -= TCOLS;
+                else { S.zone = 'tabs'; S.ti = tabsIndex(); renderAll(); return; }
+            } else if (dir === 'down') {
+                if (S.gi + TCOLS < n) S.gi += TCOLS;
+            }
+            var pt = S.tfirst;
+            tileScroll();
+            if (pt !== S.tfirst) renderAll(); else applyTileFocus();
+            return;
+        }
+        if (S.zone === 'list') {
+            var lenE = listLength();
+            if (!lenE) return;
+            if (dir === 'up') { if (S.gi > 0) S.gi--; }
+            else if (dir === 'down') { if (S.gi < lenE - 1) S.gi++; }
+            else if (dir === 'left') { S.gi = Math.min(lenE - 1, S.gi + LIST_ROWS); }
+            else if (dir === 'right') { S.gi = Math.max(0, S.gi - LIST_ROWS); }
+            var pl = S.first;
+            listScroll();
+            if (pl !== S.first) renderAll(); else applyListFocus();
+            return;
+        }
+        if (S.zone === 'grid') {
+            var len = listLength();
+            if (!len) return;
+            var c = S.gi % COLS;
+            if (dir === 'left') { if (c < COLS - 1 && S.gi + 1 < len) S.gi++; }
+            else if (dir === 'right') { if (c > 0) S.gi--; }
             else if (dir === 'up') {
                 if (S.gi >= COLS) S.gi -= COLS;
-                else if (S.zone === 'grid') { S.zone = hasChips() ? 'chips' : 'tabs'; }
-            }
-            else if (dir === 'down') { if (S.gi + COLS < len) S.gi += COLS; }
+                else { S.zone = hasChips() ? 'chips' : 'tabs'; renderAll(); return; }
+            } else if (dir === 'down') { if (S.gi + COLS < len) S.gi += COLS; }
+            var pf = S.first;
+            ensureVisible();
+            if (pf !== S.first) renderAll(); else applyGridFocus();
+            return;
         }
-        var prevFirst = S.first;
-        ensureVisible();
-        if (prevFirst !== S.first) renderAll(); else if (S.tab === 'channels' || S.view === 'eps') applyListFocus(); else applyGridFocus();
     }
 
     function tabsIndex() {
@@ -717,6 +1275,7 @@
     function playItem(it) {
         try {
             if (!it || !it.u) return;
+            PS.active = false; PS.open = false; clearTimeout(PS.timer);
             var data = { title: it.t || '', url: it.u };
             if (it.sec === 'channels' || /\.m3u8(\?|$)/i.test(it.u)) { data.iptv = true; data.tv = true; }
             if (window.Lampa.Player && Lampa.Player.play) Lampa.Player.play(data);
@@ -736,7 +1295,7 @@
         if (!it) return;
         if (it.kind === 'show') {
             S.epsBack = S.gi;
-            S.eps = it.eps; S.epsTitle = it.t; S.view = 'eps';
+            S.eps = it.eps; S.epsTitle = it.t; S.view = 'eps'; S.zone = 'list';
             S.gi = 0; S.first = 0;
             renderAll();
             return;
@@ -745,22 +1304,48 @@
     }
 
     function okKey() {
-        if (S.zone === 'tabs') {
-            S.zone = 'grid'; S.gi = 0; S.first = 0; renderAll(); return;
-        }
+        if (S.zone === 'tabs') { enterFromTabs(); return; }
         if (S.zone === 'chips') {
-            S.zone = 'grid'; S.gi = 0; S.first = 0; renderAll(); return;
+            if (listLength()) { S.zone = 'grid'; S.gi = 0; S.first = 0; renderAll(); }
+            return;
         }
+        if (S.zone === 'cats') {
+            var tl = refreshTiles();
+            if (tl.length) {
+                S.zone = 'tiles';
+                if (S.gi < 0 || S.gi >= tl.length) S.gi = 0;
+                renderAll();
+            }
+            return;
+        }
+        if (S.zone === 'tiles') { playTileAt(S.gi); return; }
         activate();
     }
 
-    function backKey() {
-        if (S.view === 'eps') {
-            S.view = 'grid'; S.eps = null; S.gi = S.epsBack || 0; S.first = Math.floor(S.gi / COLS); renderAll();
+    function longKey() {
+        if (S.tab === 'channels' && S.zone === 'tiles') {
+            var tl = refreshTiles();
+            toggleFavCurrent(tl[S.gi]);
+            renderAll();
             return;
         }
-        if (S.zone === 'chips' || S.zone === 'grid') {
-            /* first back: to tabs; second back: leave ipTV */
+        okKey();
+    }
+
+    function backKey() {
+        if (S.tab === 'channels') {
+            if (S.zone === 'tiles') { S.zone = 'cats'; renderAll(); return; }
+            if (S.zone === 'cats') { S.zone = 'tabs'; S.ti = tabsIndex(); renderAll(); return; }
+            D.backArmed = true;
+            hideOverlay();
+            try { if (Lampa.Activity.backward) Lampa.Activity.backward(); } catch (e) {}
+            return;
+        }
+        if (S.view === 'eps') {
+            S.view = 'grid'; S.zone = 'grid'; S.eps = null; S.gi = S.epsBack || 0; S.first = Math.floor(S.gi / COLS); renderAll();
+            return;
+        }
+        if (S.zone === 'chips' || S.zone === 'grid' || S.zone === 'list') {
             S.zone = 'tabs'; S.ti = tabsIndex(); renderAll();
             return;
         }
@@ -769,7 +1354,7 @@
         try { if (Lampa.Activity.backward) Lampa.Activity.backward(); } catch (e) {}
     }
 
-    /* ---------- visibility & controller ---------- */
+    /* ---------- visibility & controllers ---------- */
     function activeComponent() {
         try {
             var a = Lampa.Activity.active ? Lampa.Activity.active() : null;
@@ -790,7 +1375,7 @@
         } catch (e3) {}
         try {
             var n = Lampa.Controller && Lampa.Controller.enabled ? Lampa.Controller.enabled().name : '';
-            if (n && n !== CTRL && n !== 'content') {
+            if (n && n !== CTRL && n !== 'content' && n !== PLY) {
                 if (/settings|input|select|search|keyboard|menu|head/.test(n)) return true;
             }
         } catch (e4) {}
@@ -807,7 +1392,8 @@
         if (root.style.display === 'none') root.style.display = 'flex';
         visible = true;
         ensureData();
-        if (S.zone === 'tabs' && !D.backArmed) S.zone = 'grid';
+        if (S.zone === 'tabs' && !D.backArmed) S.zone = (S.tab === 'channels') ? 'cats' : 'grid';
+        if (S.tab === 'channels') ensureChannels();
         renderAll();
         armController();
     }
@@ -829,12 +1415,29 @@
                     up: function () { move('up'); },
                     down: function () { move('down'); },
                     enter: function () { okKey(); },
-                    long: function () { okKey(); },
+                    long: function () { longKey(); },
                     back: function () { backKey(); }
                 });
             }
+            if (!window.__arIptvPlayCtrl) {
+                window.__arIptvPlayCtrl = true;
+                Lampa.Controller.add(PLY, {
+                    invisible: true,
+                    toggle: function () {},
+                    up: function () { zap(-1); },
+                    down: function () { zap(1); },
+                    left: function () {},
+                    right: function () {},
+                    enter: function () { showChannelInfo(PS.ch); },
+                    long: function () { toggleFavCurrent(PS.ch); },
+                    back: function () {
+                        try { Lampa.Player.close(); } catch (e) {}
+                        setTimeout(function () { if (PS.active && !playerOpened()) endPlayback(); }, 350);
+                    }
+                });
+            }
             var n = Lampa.Controller.enabled ? Lampa.Controller.enabled().name : '';
-            if (n !== CTRL) Lampa.Controller.toggle(CTRL, true);
+            if (n !== CTRL && !PS.active) Lampa.Controller.toggle(CTRL, true);
         } catch (e) {}
     }
 
@@ -847,7 +1450,7 @@
                     /* keep our controller on top unless a layer just took it */
                     try {
                         var n = Lampa.Controller.enabled().name;
-                        if (n === 'content' && activeComponent() === COMP) Lampa.Controller.toggle(CTRL, true);
+                        if (n === 'content' && activeComponent() === COMP && !PS.active) Lampa.Controller.toggle(CTRL, true);
                     } catch (e1) {}
                 }
             } else if (visible) {
@@ -855,6 +1458,53 @@
             }
         } catch (e2) {}
     }
+
+    /* ---------- channel player hooks: controller, zapping keys, source fallback ---------- */
+    try {
+        if (Lampa.Controller && Lampa.Controller.listener && Lampa.Controller.listener.follow) {
+            Lampa.Controller.listener.follow('toggle', function (e) {
+                if (!PS.active || !e) return;
+                var n = e.name || '';
+                if (n === PLY || n === CTRL) return;
+                if (/^player(_tv|_panel|_rewind|_footer|_info|_loading)?$/.test(n)) {
+                    try { Lampa.Controller.toggle(PLY); } catch (er) {}
+                }
+            });
+        }
+    } catch (eC) {}
+
+    try {
+        if (Lampa.Keypad && Lampa.Keypad.listener && Lampa.Keypad.listener.follow) {
+            Lampa.Keypad.listener.follow('keydown', function (e) {
+                if (!PS.active || !e) return;
+                var n = '';
+                try { n = Lampa.Controller.enabled().name || ''; } catch (er) {}
+                if (n !== PLY) return;
+                var c = e.code;
+                if (c === 427 || c === 33 || c === 5 || c === 68) zap(1);          /* CH+ */
+                else if (c === 428 || c === 34 || c === 4 || c === 65) zap(-1);    /* CH- */
+            });
+        }
+    } catch (eK) {}
+
+    try {
+        var pv = Lampa.PlayerVideo && Lampa.PlayerVideo.listener;
+        if (pv && pv.follow) {
+            pv.follow('error', function () {
+                if (!PS.active || PS.ok) return;
+                if (Date.now() - PS.attemptAt < 1500) return;
+                nextSource();
+            });
+            pv.follow('canplay', function () { if (PS.active) { PS.ok = true; clearTimeout(PS.timer); } });
+            pv.follow('play', function () { if (PS.active) { PS.ok = true; clearTimeout(PS.timer); } });
+        }
+    } catch (eV) {}
+
+    try {
+        if (Lampa.Player && Lampa.Player.listener && Lampa.Player.listener.follow) {
+            Lampa.Player.listener.follow('destroy', function () { endPlayback(); });
+        }
+    } catch (eD) {}
 
     /* ---------- wiring ---------- */
     try { patchComponent(); } catch (e) {}
