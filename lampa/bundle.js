@@ -6537,6 +6537,20 @@
     window.__arIptvUi = true;
 
     var IPTV = ['my_iptv_ar2', 'iptv'];
+
+    /* Lampa restores the last activity it was on. If that was the ipTV section,
+       forget it, so the app starts on Lampa's own home. */
+    function forgetIptvStart() {
+        try {
+            var raw = Lampa.Storage.get('activity', 'false');
+            var saved = (typeof raw === 'string') ? JSON.parse(raw || 'false') : raw;
+            if (saved && saved.component && IPTV.indexOf(saved.component) >= 0) {
+                Lampa.Storage.set('activity', 'false');
+            }
+        } catch (e) {}
+    }
+
+    forgetIptvStart();
     var SECTIONS = [
         { key: 'films', title: 'أفلام' },
         { key: 'series', title: 'مسلسلات' },
@@ -6757,7 +6771,10 @@
     }
 
     function open() {
-        if (root) return;
+        if (root) {
+            try { document.body.appendChild(root); } catch (e) {}
+            return;
+        }
         build();
     }
 
@@ -6771,9 +6788,26 @@
         try {
             var active = Lampa.Activity.active && Lampa.Activity.active();
             var comp = active && active.component;
-            if (comp && IPTV.indexOf(comp) >= 0 && Lampa.Activity.backward) {
+            if (comp && IPTV.indexOf(comp) >= 0) {
                 close();
-                Lampa.Activity.backward();
+                var landed = false;
+                try {
+                    Lampa.Activity.replace({ component: 'main', url: '', page: 1, title: Lampa.Lang && Lampa.Lang.translate ? Lampa.Lang.translate('title_main') : '' });
+                    landed = true;
+                } catch (e) { landed = false; }
+                if (!landed) {
+                    try { if (Lampa.Activity.backward) Lampa.Activity.backward(); } catch (e) {}
+                }
+                /* guard: if the home did not paint, put the section back the way it was */
+                setTimeout(function () {
+                    try {
+                        var now = Lampa.Activity.active && Lampa.Activity.active();
+                        if (!now || !now.component) {
+                            var raw = Lampa.Storage.get('activity', 'false');
+                            if (raw && raw !== 'false') Lampa.Storage.set('activity', raw);
+                        }
+                    } catch (e) {}
+                }, 2500);
             }
         } catch (e) {}
     }
@@ -6782,7 +6816,17 @@
         try {
             var active = Lampa.Activity.active && Lampa.Activity.active();
             var comp = active && active.component;
-            var inIptv = (comp && IPTV.indexOf(comp) >= 0) || !!document.querySelector('.tvp');
+            var inIptv = !!(comp && IPTV.indexOf(comp) >= 0);
+            if (!inIptv) {
+                try {
+                    var box = document.querySelector('.tvp');
+                    if (box) {
+                        var r = box.getBoundingClientRect();
+                        var cs = window.getComputedStyle(box);
+                        inIptv = r.height > 10 && r.width > 10 && cs.display !== 'none' && cs.visibility !== 'hidden' && cs.opacity !== '0';
+                    }
+                } catch (e) {}
+            }
             if (inIptv) { if (!root) open(); }
             else if (root) close();
         } catch (e) {}
@@ -6801,6 +6845,5 @@
         });
     } catch (e) {}
 
-    try { setTimeout(leaveStartupIptv, 1500); } catch (e) {}
     setInterval(watch, 900);
 }();
