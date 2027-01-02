@@ -530,6 +530,56 @@
         return s ? s.charAt(0) : '?';
     }
 
+    /* ---------- release year & popularity (newest first, then older; more popular first) ---------- */
+    var RELIG_RE = /(فتوى|فتاوى|خطب[ةه]?|نبي الرحمة|السيرة النبوية|رجال حول الرسول|عليه السلام|دعاء|أدعية|ادعية|قرآن|قران|مصحف|تلاوة|تلاوات|تراويح|تهجد|ترتيل|مرتل|مجود|خاشع|خاشعة|مواعظ|موعظة|بكاء|أناشيد|اناشيد|نشيد|إسلامي|اسلامي|عظات|قداس|إنجيل|انجيل|رهبان|كنيسة|الشيخ|شيخ|علماء|داعية|دعاة|محاضرة|محاضرات|ندوة|تفسير|سيرة|فقه|زكاة|الصلاة|صلاة|الحرم|النبوي|المكي|جزء عم|حزب|سورة|رمضان|quran|koran|fatwa|fatawa|sermon|khutba|sheikh|sheik|dawah|salaf|sunnah|hadith|tafsir|mosque|islamic|nasheed|anasheed|tajweed|ramadan|tarawih|taraweeh|prayer|doaa|preacher|muezzin)/i;
+    function yearOf(s) {
+        var t = String(s || '');
+        var m = t.match(/(?:^|[^\d])((?:19|20)\d{2})(?:[^\d]|$)/);
+        if (m) return parseInt(m[1], 10);
+        var ar = t.replace(/[\u0660-\u0669]/g, function (d) { return String(d.charCodeAt(0) - 0x0660); });
+        m = ar.match(/(?:^|[^\d])((?:19|20)\d{2})(?:[^\d]|$)/);
+        return m ? parseInt(m[1], 10) : 0;
+    }
+    function folderYear(u) {
+        var f = folderKey(u);
+        var m = String(f || '').match(/(?:^|[^0-9])((?:19|20)\d{2})(?:[^0-9]|$)/g) || [];
+        var best = 0, i, n;
+        for (i = 0; i < m.length; i++) {
+            n = parseInt(String(m[i]).replace(/[^0-9]/g, ''), 10);
+            if (n > best && n <= 2030) best = n;
+        }
+        return best;
+    }
+    function itemYear(it) {
+        if (!it) return 0;
+        if (it.y) { var n = parseInt(it.y, 10); if (n > 1800 && n < 2100) return n; }
+        return yearOf(it.t);
+    }
+    function itemPop(it) {
+        if (!it) return 0;
+        if (typeof it.d === 'number') return it.d;
+        if (it.pop) return it.pop;
+        return 0;
+    }
+    function sortByNewest(list) {
+        var idx = [], i;
+        for (i = 0; i < (list || []).length; i++) idx.push(i);
+        idx.sort(function (a, b) {
+            var ya = itemYear(list[a]), yb = itemYear(list[b]);
+            if (ya !== yb) {
+                if (!ya) return 1;
+                if (!yb) return -1;
+                return yb - ya;
+            }
+            var pa = itemPop(list[a]), pb = itemPop(list[b]);
+            if (pa !== pb) return pb - pa;
+            return a - b;
+        });
+        var out = [];
+        for (i = 0; i < idx.length; i++) out.push(list[idx[i]]);
+        return out;
+    }
+
     /* ---------- data ---------- */
     var D = {
         items: null, loading: false, error: '', prog: 0, list: [], listKey: '',
@@ -616,13 +666,17 @@
             if (!sh.l && it.l) sh.l = it.l;
             var sn = info ? info.s : 0, en = info ? info.e : 0;
             var label = (sn > 0 && en > 0) ? ('الموسم ' + sn + ' · الحلقة ' + en) : (en > 0 ? ('الحلقة ' + en) : t);
-            sh.eps.push({ t: t, u: it.u, l: it.l || '', sec: 'series', g: it.g, s: sn, e: en, ep: label });
+            sh.eps.push({ t: t, u: it.u, l: it.l || '', sec: 'series', g: it.g, s: sn, e: en, ep: label, y: it.y || '', d: it.d || 0 });
         }
         for (i = 0; i < out.length; i++) {
             out[i].eps.sort(function (a, b) { return (a.s - b.s) || (a.e - b.e); });
+            var shy = yearOf(out[i].t) || (out[i].eps.length ? folderYear(out[i].eps[0].u) : 0) || (out[i].eps.length ? (parseInt(out[i].eps[0].y, 10) || yearOf(out[i].eps[0].t)) : 0);
+            out[i].y = shy ? String(shy) : '';
+            var pmax = 0, ei, dd;
+            for (ei = 0; ei < out[i].eps.length; ei++) { dd = out[i].eps[ei].d || 0; if (dd > pmax) pmax = dd; }
+            out[i].d = pmax;
         }
-        out.sort(function (a, b) { return String(a.t).localeCompare(String(b.t), 'ar'); });
-        return out;
+        return sortByNewest(out);
     }
 
     function catLists(redraw) {
@@ -639,9 +693,10 @@
             var it = items[i];
             if (it.sec !== S.tab) continue;
             if (S.cat && it.g !== S.cat) continue;
+            if (S.tab === 'films' && RELIG_RE.test(it.t)) continue;   /* fatwas, prayers and Quran clips are not films */
             out.push(it);
         }
-        D.list = (S.tab === 'series') ? groupShows(out) : out;
+        D.list = (S.tab === 'series') ? groupShows(out) : sortByNewest(out);
     }
 
     /* extra Arabic/Moroccan films, series and plays (daily archive.org probe): working only */
@@ -656,7 +711,9 @@
                 for (i = 0; i < list.length; i++) {
                     var it = list[i];
                     if (!it || !it.u || !it.t) continue;
-                    add.push({ t: String(it.t), u: String(it.u), g: it.g || 'أخرى', l: it.l || '', sec: it.sec || 'films' });
+                    var sec0 = it.sec || 'films';
+                    if (sec0 === 'films' && RELIG_RE.test(it.t)) continue;
+                    add.push({ t: String(it.t), u: String(it.u), g: it.g || 'أخرى', l: it.l || '', sec: sec0, y: it.y ? String(it.y) : '', d: (typeof it.d === 'number' ? it.d : 0) });
                 }
                 if (add.length && D.items && D.items.length) {
                     D.items = add.concat(D.items);      /* the new finds come first */
@@ -880,10 +937,21 @@
         for (var i = 0; i < CH_PRIORITY.length; i++) if (CH_PRIORITY[i].test(k)) return 300 + i;
         return 1000 + idx;
     }
-    function sortByImportance(list) {
+    /* documentaries: Arabic-speaking first, then Arabic-subtitled/dubbed, then foreign */
+    var DOC_AR_SUB = /(مترجم|مدبلج|subtitled|dubbed|arabic ?sub|sub ?arab)/i;
+    var DOC_AR_SPK = /(al jazeera|al arabiya|alarabiya|al hadath|sky news arab|bbc arabic|dw arabic|france ?24 arab|trt arab|al mayadeen|al ekhbariya|asharq|al ghad|nat ?geo \w* ?(abu dhabi|arabic)|national geographic \w* ?(abu dhabi|arabic)|abu dhabi)/i;
+    function docRank(ch) {
+        var s = String((ch && ch.t) || '');
+        if (/[\u0600-\u06FF]/.test(s)) return 0;            /* Arabic name: Arabic-speaking channel */
+        if (DOC_AR_SUB.test(s)) return 1;                    /* foreign channel with Arabic subtitles / dubbing */
+        if (DOC_AR_SPK.test(s)) return 0;
+        return 2;                                            /* foreign */
+    }
+    function sortByImportance(list, group) {
+        var docs = /وثائق/.test(String(group || ''));
         var pairs = [], i;
-        for (i = 0; i < list.length; i++) pairs.push({ ch: list[i], i: i, r: chOrderRank(list[i], i) });
-        pairs.sort(function (a, b) { return (a.r - b.r) || (a.i - b.i); });
+        for (i = 0; i < list.length; i++) pairs.push({ ch: list[i], i: i, r: chOrderRank(list[i], i), dr: docs ? docRank(list[i]) : 0 });
+        pairs.sort(function (a, b) { return (a.dr - b.dr) || (a.r - b.r) || (a.i - b.i); });
         var out = [];
         for (i = 0; i < pairs.length; i++) out.push(pairs[i].ch);
         return out;
@@ -900,7 +968,7 @@
         if (!D.chCatalog || !e) { S.tiles = out; return out; }
         if (e.type === 'group') {
             for (i = 0; i < D.chCatalog.length; i++) if (D.chCatalog[i].g === e.g) out.push(D.chCatalog[i]);
-            out = sortByImportance(out);
+            out = sortByImportance(out, e.g);
         } else {
             var keys = e.type === 'fav' ? favs() : recents();
             for (i = 0; i < keys.length && out.length < 120; i++) {
