@@ -1,0 +1,169 @@
+name: lampa-vod
+on:
+  schedule:
+    - cron: '40 4 * * *'
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  vod:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - name: fetch Arabic films, series and plays from archive.org (huge public library), probe, keep working
+        run: |
+          python3 - <<'PY'
+          import urllib.request, urllib.parse, json, re, concurrent.futures as cf
+          from datetime import datetime, timezone
+
+          UA = 'Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36'
+          MAX_EACH = 120          # items kept per section after probing
+          ROWS = 220              # archive search rows per query
+
+          def get(url, timeout=25, headers=None):
+              h = {'User-Agent': UA, 'Cache-Control': 'no-cache'}
+              if headers: h.update(headers)
+              req = urllib.request.Request(url, headers=h)
+              return urllib.request.urlopen(req, timeout=timeout).read()
+
+          def norm(s):
+              s = re.sub(r'[\u064B-\u065F\u0670\u0640]', '', s or '')
+              s = re.sub(r'[\u0623\u0625\u0622]', '\u0627', s)
+              s = s.replace('\u0649', '\u064A').replace('\u0629', '\u0647').lower()
+              return re.sub(r'[^0-9a-z\u0621-\u063A\u0641-\u064A]+', ' ', s).strip()
+
+          def clean_title(t, sid):
+              t = re.sub(r'\s+', ' ', str(t or '')).strip()
+              if not t: t = str(sid or '').replace('_', ' ').strip()
+              t = re.sub(r'\.(mp4|mkv|avi|webm|mov)$', '', t, flags=re.I)
+              return t[:120]
+
+          # titles already in his playlist: skip duplicates
+          have = set()
+          try:
+              big = get('https://ar.bouleluc3.workers.dev/big').decode('utf-8', 'replace')
+              for line in big.splitlines():
+                  if line.startswith('#EXTINF'):
+                      i = line.rfind(',')
+                      if i > 0: have.add(norm(line[i + 1:]))
+          except Exception as e:
+              print('big fetch failed', e)
+
+          QUERIES = [
+              ('films', '\u0623\u0641\u0644\u0627\u0645 \u0639\u0631\u0628\u064A\u0629', 'mediatype:movies AND (language:(Arabic) OR language:(ara)) AND (subject:film OR subject:movies OR subject:cinema OR subject:افلام OR subject:أفلام)'),
+              ('films', '\u0623\u0641\u0644\u0627\u0645 \u0645\u063A\u0631\u0628\u064A\u0629', 'mediatype:movies AND (subject:Moroccan OR subject:Morocco OR subject:مغربي OR subject:مغربية)'),
+              ('plays', '\u0645\u0633\u0631\u062D\u064A\u0627\u062A \u0639\u0631\u0628\u064A\u0629', 'mediatype:movies AND (subject:مسرحية OR subject:مسرحيات OR subject:theater OR subject:theatre OR title:مسرحية)'),
+              ('series', '\u0645\u0633\u0644\u0633\u0644\u0627\u062A \u0639\u0631\u0628\u064A\u0629', 'mediatype:movies AND (subject:مسلسل OR subject:مسلسلات OR title:مسلسل)'),
+          ]
+
+          def search(q):
+              url = ('https://archive.org/advancedsearch.php?q=' + urllib.parse.quote(q)
+                     + '&fl[]=identifier&fl[]=title&fl[]=downloads&sort[]=downloads+desc&rows=%d&page=1&output=json' % ROWS)
+              try:
+                  data = json.loads(get(url, 40).decode('utf-8', 'replace'))
+                  return [d for d in ((data.get('response') or {}).get('docs') or []) if d.get('identifier')]
+              except Exception as e:
+                  print('search failed', q[:40], e); return []
+
+          def meta(sid):
+              try:
+                  return json.loads(get('https://archive.org/metadata/' + urllib.parse.quote(sid), 25).decode('utf-8', 'replace'))
+              except Exception:
+                  return None
+
+          def probe(u):
+              try:
+                  r = urllib.request.urlopen(urllib.request.Request(u, headers={'User-Agent': UA, 'Range': 'bytes=0-2047'}), timeout=12)
+                  if r.status not in (200, 206): return False
+                  b = r.read(600).lower()
+                  if b'<html' in b or b'<!doctype' in b: return False
+                  ct = (r.headers.get('Content-Type') or '').lower()
+                  return not ct.startswith('text/html')
+              except Exception:
+                  return False
+
+          items = []   # {sec, g, id, t, files[]}
+          seen = set()
+          for sec, grp, q in QUERIES:
+              docs = search(q)
+              print(sec, grp, 'search', len(docs))
+              for d in docs:
+                  sid = d['identifier']
+                  if sid in seen: continue
+                  seen.add(sid)
+                  md = meta(sid)
+                  if not md: continue
+                  files = [f for f in (md.get('files') or []) if re.search(r'\.(mp4|m4v|webm)$', str(f.get('name','')), re.I)]
+                  if not files: continue
+                  t = clean_title((md.get('metadata') or {}).get('title') or d.get('title') or '', sid)
+                  if not t: continue
+                  base = 'https://archive.org/download/' + sid + '/'
+                  fl = []
+                  for f in files:
+                      name = str(f.get('name'))
+                      sz = f.get('size')
+                      try:
+                          if sz is not None and int(sz) < 400000: continue
+                      except Exception: pass
+                      fl.append({'u': base + urllib.parse.quote(name), 'n': name})
+                  if not fl: continue
+                  if sec == 'series' and len(fl) > 120: fl = fl[:120]
+                  elif sec != 'series': fl = fl[:1]
+                  items.append({'sec': sec, 'g': grp, 'id': sid, 't': t, 'files': fl})
+                  if len([x for x in items if x['sec'] == sec]) >= MAX_EACH * 2: break
+
+          # probe every file (parallel), keep only what answers
+          def check(job):
+              it, f = job
+              return (it, f, probe(f['u']))
+
+          jobs = []
+          for it in items:
+              for f in it['files']: jobs.append((it, f))
+          print('files to probe', len(jobs))
+          good = {}
+          with cf.ThreadPoolExecutor(max_workers=28) as ex:
+              for it, f, ok in ex.map(lambda j: check(j), jobs):
+                  if ok: good.setdefault(it['id'], []).append(f)
+
+          out = []
+          counts = {'films': 0, 'plays': 0, 'series': 0}
+          for it in items:
+              if counts.get(it['sec'], 99) >= MAX_EACH: continue
+              okf = good.get(it['id']); 
+              if not okf: continue
+              logo = 'https://archive.org/services/img/' + it['id']
+              if it['sec'] == 'series':
+                  ranked = sorted(okf, key=lambda f: (re.sub(r'\D+', '', f['n']) or '0').zfill(4))
+                  for idx, f in enumerate(ranked[:60], 1):
+                      tt = it['t'] + ' S01 E' + str(idx).zfill(2)
+                      if norm(tt) in have: continue
+                      out.append({'t': tt, 'g': it['g'], 'sec': 'series', 'u': f['u'], 'l': logo})
+                      counts['series'] += 1
+              else:
+                  f = okf[0]
+                  tt = it['t']
+                  if norm(tt) in have: continue
+                  out.append({'t': tt, 'g': it['g'], 'sec': it['sec'], 'u': f['u'], 'l': logo})
+                  counts[it['sec']] += 1
+
+          now = datetime.now(timezone.utc).strftime('%Y-%m-%dT%H:%M:%SZ')
+          payload = {'ts': now, 'counts': counts, 'items': out}
+          open('lampa/extra-vod.json', 'w', encoding='utf-8').write(json.dumps(payload, ensure_ascii=False))
+          print('kept', counts, 'total', len(out))
+          PY
+      - name: commit
+        run: |
+          git config user.name "shachmaoui"
+          git config user.email "shachmaoui@users.noreply.github.com"
+          git add lampa/extra-vod.json
+          git diff --cached --quiet && { echo 'no change'; exit 0; }
+          git commit -m "lampa: extra Arabic/Moroccan films, plays and series from archive.org (probed, working only)"
+          for i in 1 2 3 4 5 6; do
+            if git push origin HEAD:main; then exit 0; fi
+            sleep 3
+            git fetch origin main --quiet || true
+            git rebase origin/main || { git rebase --abort || true; break; }
+          done
+          exit 1
