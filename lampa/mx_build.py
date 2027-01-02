@@ -96,22 +96,25 @@ def parallel_get(urls, workers=6, timeout=20):
 
 def crawl_pages(base, tpl, max_pages, kind, workers=6):
     got = []
-    page = 1
-    while page <= max_pages:
-        batch = list(range(page, min(max_pages, page + workers - 1) + 1))
-        urls = [base + (tpl % n) for n in batch]
-        res = parallel_get(urls, workers, 20)
-        stop = False
-        for n, (st, _, b) in zip(batch, res):
-            if st != 200 or len(b) < 1500:
-                stop = True; break
-            its = parse_akwam(b, base, kind)
-            if not its:
-                stop = True; break
-            got.extend(its)
-            if n <= 2 or n % 20 == 0: print('akwam', kind, 'page', n, len(its))
-        if stop: break
-        page = batch[-1] + 1
+    fails = 0
+    for n in range(1, max_pages + 1):
+        st, fin, b = 0, '', ''
+        for attempt in range(2):
+            st, fin, b = get(base + (tpl % n), 25)
+            if st == 200 and len(b) >= 1500:
+                break
+            time.sleep(1.5)
+        its = parse_akwam(b, base, kind) if st == 200 and len(b) >= 1500 else []
+        if not its:
+            fails += 1
+            if fails >= 3:
+                print('akwam', kind, 'stop at page', n, 'status', st)
+                break
+            continue
+        fails = 0
+        got.extend(its)
+        if n <= 2 or n % 20 == 0: print('akwam', kind, 'page', n, len(its))
+        time.sleep(0.15)
     return got
 
 # ---------- parsers ----------
@@ -405,26 +408,22 @@ def build():
     if st == 200 and len(body) > 3000:
         root = fin if fin.endswith('/') else fin.rsplit('/', 1)[0] + '/'
         got = []
-        for kind, base_path, pages in [('m', 'movies', 150), ('s', 'series', 100)]:
-            page = 1
-            while page <= pages:
-                batch = list(range(page, min(pages, page + 5) + 1))
-                urls = []
-                for n in batch:
-                    if n == 1: urls.append(urllib.parse.urljoin(root, base_path))
-                    else: urls.append(urllib.parse.urljoin(root, '%s/page/%d/' % (base_path, n)))
-                res = parallel_get(urls, 6, 15)
-                stop = False
-                for n, (st2, _, b2) in zip(batch, res):
-                    if st2 != 200 or len(b2) <= 3000:
-                        stop = True; break
-                    its = parse_generic(b2, root, kind)
-                    if not its:
-                        stop = True; break
-                    got.extend(its)
-                    if n <= 2 or n % 20 == 0: print('egybest', kind, 'page', n, len(its))
-                if stop: break
-                page = batch[-1] + 1
+        for kind, base_path, pages in [('m', 'movies', 120), ('s', 'series', 80)]:
+            fails = 0
+            for n in range(1, pages + 1):
+                u = urllib.parse.urljoin(root, base_path) if n == 1 else urllib.parse.urljoin(root, '%s/page/%d/' % (base_path, n))
+                st2, _, b2 = get(u, 20)
+                its = parse_generic(b2, root, kind) if st2 == 200 and len(b2) > 3000 else []
+                if not its:
+                    fails += 1
+                    if fails >= 3:
+                        print('egybest', kind, 'stop at page', n, 'status', st2)
+                        break
+                    continue
+                fails = 0
+                got.extend(its)
+                if n <= 2 or n % 20 == 0: print('egybest', kind, 'page', n, len(its))
+                time.sleep(0.15)
         add_items(sid, got, 3000)
     else:
         stats[sid] = 'home %s' % st; print(sid, stats[sid])
@@ -445,12 +444,17 @@ def build():
     else:
         stats[sid] = 'home %s' % st; print(sid, stats[sid])
 
+    ntr = translate_items(all_items, workers=8)
+    print('titles translated to Arabic:', ntr)
+    stats['translated'] = ntr
     # ----- adult poster filter (poster image only) -----
     t0 = time.time()
     before = len(all_items)
-    print('poster check on', before, 'items...')
-    kept, dropped = filter_adult(all_items, workers=12)
-    all_items = kept
+    targets = [it for it in all_items if it.get('k') in ('s', 'p')]
+    print('poster check on', len(targets), 'series/plays items (films untouched)...')
+    kept, dropped = filter_adult(targets, workers=12)
+    kept_ids = set(id(x) for x in kept)
+    all_items = [it for it in all_items if (it.get('k') not in ('s', 'p')) or id(it) in kept_ids]
     stats['nsfw_dropped'] = dropped
     print('poster filter: removed', dropped, 'kept', len(all_items), 'in', round(time.time() - t0, 1), 's')
 
